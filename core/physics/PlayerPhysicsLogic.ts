@@ -12,10 +12,6 @@ import { validateLane } from '../../utils/laneUtils';
 import { logger } from '../../utils/logger';
 import { eventBus } from '../../utils/eventBus';
 
-/**
- * Player physics — stabilized + MVP jump feel.
- * Coyote + jump buffer for forgiving control; critical-damped lane spring.
- */
 export class PlayerPhysics {
     public position = new THREE.Vector3();
     public velocity = new THREE.Vector3();
@@ -42,11 +38,9 @@ export class PlayerPhysics {
         jumpForce: JUMP_FORCE_Y,
         doubleJumpForce: DOUBLE_JUMP_FORCE,
         laneSpeed: 28,
-        // Critical damping — settle without overshoot into adjacent lane
         laneDamping: 1.0,
         maxVelocity: 200,
         groundY: 0,
-        // ADR-0002-ish forgiveness
         jumpBuffer: 0.18,
         coyoteTime: 0.14,
         airControl: 0.8,
@@ -143,7 +137,6 @@ export class PlayerPhysics {
     }
 
     stopJump(): void {
-        // Variable jump height — cut ascent early if key released
         if (this.isJumping && this.velocity.y > 0) {
             this.velocity.y *= 0.45;
         }
@@ -176,7 +169,6 @@ export class PlayerPhysics {
             }
         }
 
-        // Lane spring (critically damped)
         const targetX = this.targetLane * LANE_WIDTH;
         const airMult = this.isGrounded ? 1.0 : this.config.airControl;
 
@@ -195,7 +187,6 @@ export class PlayerPhysics {
         this.recoilVelocity.multiplyScalar(this.config.recoilDamping);
         if (this.recoilVelocity.lengthSq() < 0.01) this.recoilVelocity.set(0, 0, 0);
 
-        // Vertical — slightly softer ascent, snappier fall for readable arcs
         if (!this.isGrounded) {
             const isFalling = this.velocity.y < 0;
             const gravityMult = isFalling ? 2.0 : 1.15;
@@ -227,6 +218,11 @@ export class PlayerPhysics {
                 this.slideTimer = 0;
                 this.recoilVelocity.set(0, 0, 0);
                 eventBus.emit('player:landed', { squashIntensity: impactSpeed / 20 });
+                eventBus.emit('system:play-sound', {
+                    sound: 'swipe',
+                    volume: 0.25 + Math.min(1, impactSpeed / 40) * 0.4,
+                    pitch: 0.7,
+                });
             }
         } else {
             this.isGrounded = false;
