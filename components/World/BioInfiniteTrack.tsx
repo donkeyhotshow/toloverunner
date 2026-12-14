@@ -37,10 +37,6 @@ export interface BioInfiniteTrackProps {
   wallHeight?: number;
 }
 
-// ============================================
-// GEOMETRY FACTORIES
-// ============================================
-
 function createRoadGeometry(
   width: number,
   segmentLength: number,
@@ -48,11 +44,6 @@ function createRoadGeometry(
   segL: number
 ): THREE.PlaneGeometry {
   const geo = new THREE.PlaneGeometry(width, segmentLength, segW, segL);
-
-  // PlaneGeometry is authored in the XY plane: local X is road width and
-  // local Y is track length. The instance matrix rotates it onto XZ while
-  // preserving the full segment length; collapsing local Y would create a
-  // degenerate line and make the road disappear.
   geo.computeVertexNormals();
   geo.computeBoundingSphere();
   return geo;
@@ -63,54 +54,36 @@ function createWallGeometry(
   segmentLength: number,
   segL: number
 ): THREE.BoxGeometry {
-  // A thin box keeps the tunnel walls physically side-on to the road. A plane
-  // can become a camera-facing billboard when its instanced rotation changes.
   const geo = new THREE.BoxGeometry(0.6, height, segmentLength, 1, 4, segL);
   geo.computeVertexNormals();
   geo.computeBoundingSphere();
   return geo;
 }
 
-// Safe Float32Array access
-function _getPosition(positions: Float32Array, index: number): number {
-  return positions[index] ?? 0;
-}
-
-// ============================================
-// COMPONENT
-// ============================================
-
 export const BioInfiniteTrack: React.FC<BioInfiniteTrackProps> = React.memo(
   ({
     playerZ,
     speed = 10,
     width = 10,
-    segmentLength = 200,
-    segmentCount = 7,
+    segmentLength = 120,
+    segmentCount = 10,
     enableWalls = true,
-    wallHeight = 0.9,
+    wallHeight = 1.35,
   }) => {
-    // --- Config ---
     const segmentsW = 4;
-    // The road shaders provide the visual detail; keep geometry subdivisions
-    // low so the infinite track does not dominate startup or frame time.
     const segmentsL = 64;
     const wallGap = 1.4;
-    // Keep the visual road on the same ground plane as physics.groundY = 0.
     const roadLift = 0.02;
 
-    // --- Refs ---
     const roadMeshRef = useRef<THREE.InstancedMesh>(null);
     const leftWallRef = useRef<THREE.InstancedMesh>(null);
     const rightWallRef = useRef<THREE.InstancedMesh>(null);
 
-    // Pool positions (use regular array for safe indexing)
     const positionsRef = useRef<number[]>(
       Array.from({ length: segmentCount }, (_, i) => -i * segmentLength)
     );
     const dummy = useMemo(() => new THREE.Object3D(), []);
 
-    // --- Geometries (created once) ---
     const roadGeometry = useMemo(
       () => createRoadGeometry(width, segmentLength, segmentsW, segmentsL),
       [width, segmentLength]
@@ -121,7 +94,6 @@ export const BioInfiniteTrack: React.FC<BioInfiniteTrackProps> = React.memo(
       [wallHeight, segmentLength]
     );
 
-    // --- Materials (created once, shared across instances) ---
     const roadMaterial = useMemo(
       () =>
         new THREE.ShaderMaterial({
@@ -181,7 +153,6 @@ export const BioInfiniteTrack: React.FC<BioInfiniteTrackProps> = React.memo(
       []
     );
 
-    // Cleanup materials on unmount
     useEffect(() => {
       return () => {
         roadMaterial.dispose();
@@ -189,7 +160,6 @@ export const BioInfiniteTrack: React.FC<BioInfiniteTrackProps> = React.memo(
       };
     }, [roadMaterial, wallMaterial]);
 
-    // --- Init instance matrices ---
     useEffect(() => {
       if (!roadMeshRef.current) return;
 
@@ -202,8 +172,6 @@ export const BioInfiniteTrack: React.FC<BioInfiniteTrackProps> = React.memo(
       }
       roadMeshRef.current.instanceMatrix.needsUpdate = true;
 
-      // Init walls — instance matrices define full placement (no offset on the
-      // parent instancedMesh), rotated to stand vertically facing inward.
       if (leftWallRef.current && rightWallRef.current) {
         const wX = width / 2 + wallGap;
         for (let i = 0; i < segmentCount; i++) {
@@ -222,17 +190,13 @@ export const BioInfiniteTrack: React.FC<BioInfiniteTrackProps> = React.memo(
       }
     }, [segmentCount, width, wallHeight, wallGap, roadLift, dummy]);
 
-    // --- Game loop ---
     const elapsedRef = useRef(0);
 
     useFrame(({ camera }, rawDelta) => {
-      // A tab switch or debugger pause can produce a multi-second delta. Clamp
-      // it so the track cannot teleport through several recycle boundaries.
       const delta = Math.min(rawDelta, 1 / 20);
       elapsedRef.current += delta;
       const elapsed = elapsedRef.current;
 
-      // Update uniforms — UV scroll driven by elapsed time, not mesh position
       const ru = roadMaterial.uniforms;
       if (ru.uTime) ru.uTime.value = elapsed;
       if (ru.uOffset) ru.uOffset.value = elapsed * speed;
@@ -244,7 +208,6 @@ export const BioInfiniteTrack: React.FC<BioInfiniteTrackProps> = React.memo(
       if (wu.uOffset) wu.uOffset.value = elapsed * speed;
       if (wu.uSpeed) wu.uSpeed.value = speed;
 
-      // Move segments and calculate the recycle target once per frame.
       const positions = positionsRef.current;
       const segLen = segmentLength;
       const movement = speed * delta;
@@ -256,15 +219,12 @@ export const BioInfiniteTrack: React.FC<BioInfiniteTrackProps> = React.memo(
       }
 
       for (let i = 0; i < segmentCount; i++) {
-        if ((positions[i] ?? 0) < playerZ - segLen * 2) {
-          // Snap-to-grid: eliminate float32 accumulation error on recycle.
+        if ((positions[i] ?? 0) < playerZ - segLen * 1.5) {
           positions[i] = Math.round((maxZ + segLen) * 1000) / 1000;
           maxZ = positions[i]!;
         }
       }
 
-      // Keep matrices synchronized with the moving segment positions. Updating
-      // only on recycle leaves the visible road frozen between recycle events.
       if (roadMeshRef.current) {
         for (let i = 0; i < segmentCount; i++) {
           dummy.position.set(0, roadLift, positions[i]!);
@@ -295,14 +255,12 @@ export const BioInfiniteTrack: React.FC<BioInfiniteTrackProps> = React.memo(
 
     return (
       <group>
-        {/* Road — 1 draw call */}
         <instancedMesh
           ref={roadMeshRef}
           args={[roadGeometry, roadMaterial, segmentCount]}
           frustumCulled={false}
         />
 
-        {/* Left wall — 1 draw call (placement fully defined by instance matrices) */}
         {enableWalls && (
           <instancedMesh
             ref={leftWallRef}
@@ -311,7 +269,6 @@ export const BioInfiniteTrack: React.FC<BioInfiniteTrackProps> = React.memo(
           />
         )}
 
-        {/* Right wall — 1 draw call (placement fully defined by instance matrices) */}
         {enableWalls && (
           <instancedMesh
             ref={rightWallRef}
