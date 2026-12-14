@@ -11,7 +11,7 @@ import { CHUNK_SIZE } from '../../../core/track/TrackSystem';
 /** Дистанція впереди игрока, которую держим сгенерированной */
 const CHUNK_REQUEST_MARGIN = 400;
 /** Количество чанков в одном запросе */
-const CHUNKS_PER_REQUEST = 15;
+const CHUNKS_PER_REQUEST = 18;
 
 // Map for safer lookups
 const ID_TO_TYPE_MAP: Record<number, ObjectType> = {
@@ -54,8 +54,6 @@ export const useChunkSystem = (
         } catch {
             // The request mark is unavailable in isolated unit tests.
         }
-        // ✅ STABILIZED SPAWNING LOGIC (Restored with checks)
-        // Ensure we don't process if data is empty or invalid
         if (!data || data.length === 0) {
             isProcessingChunk.current = false;
             scheduleInitialBatch.current?.();
@@ -70,11 +68,10 @@ export const useChunkSystem = (
             return;
         }
 
-        const MAX_OBJECTS = SAFETY_CONFIG.MAX_OBJECTS || 200; // Fallback safety
+        const MAX_OBJECTS = SAFETY_CONFIG.MAX_OBJECTS || 200;
         const currentLength = objectsRef.current.length;
         const spaceLeft = MAX_OBJECTS - currentLength;
 
-        // Prevent overflow - visual stability
         if (spaceLeft <= 0) {
             isProcessingChunk.current = false;
             scheduleInitialBatch.current?.();
@@ -90,10 +87,7 @@ export const useChunkSystem = (
                 const typeIdx = Math.floor(val) || 0;
                 let type = ID_TO_TYPE_MAP[typeIdx] ?? ObjectType.OBSTACLE;
 
-                // SPERN RUNNER v2.2.0 VARIATION LOGIC (DETERMINISTIC):
-                // Используем z позиции (data[idx + 3]) как сид для детерминированной генерации
                 const zPos = data[idx + 3] ?? 0;
-                // Простейшая хэш-функция для генерации псевдослучайного числа [0..1) из Z-координаты
                 const r = Math.abs(Math.sin(zPos * 12.9898 + i * 78.233)) - Math.floor(Math.abs(Math.sin(zPos * 12.9898 + i * 78.233)));
 
                 if (type === ObjectType.OBSTACLE) {
@@ -106,13 +100,9 @@ export const useChunkSystem = (
                     if (r < 0.5) type = ObjectType.BACTERIA_WALL;
                     else type = ObjectType.MEMBRANE_WALL;
                 } else if (type === ObjectType.OBSTACLE_JUMP) {
-                    if (r < 0.3) type = ObjectType.GLOBUS_BOSS; // Великий глист - перескок
-                } else if (type === ObjectType.OBSTACLE_SLIDE) {
-                    // Слиз (залишається як є або стає специфічною бактерією)
+                    if (r < 0.3) type = ObjectType.GLOBUS_BOSS;
                 }
 
-
-                // DATA LAYOUT: Type, X, Y, Z, Color, Height, Width
                 const rawPosition: [number, number, number] = [
                     data[idx + 1] ?? 0,
                     data[idx + 2] ?? 0,
@@ -138,7 +128,6 @@ export const useChunkSystem = (
 
                 objectsRef.current.push(newObj);
 
-                // Treat all non-pickup types as obstacles after variation mapping
                 const isPickupType =
                     type === ObjectType.COIN ||
                     type === ObjectType.GENE ||
@@ -200,7 +189,7 @@ export const useChunkSystem = (
         obstaclesRef.current = [];
         pickupsRef.current = [];
         lastChunkDistance.current = 0;
-        initialBatchesRemaining.current = 3;
+        initialBatchesRemaining.current = 4;
 
         const requestNextInitialBatch = () => {
             if (initialBatchesRemaining.current <= 0) return;
@@ -208,7 +197,7 @@ export const useChunkSystem = (
                 initialBatchTimer.current = null;
                 if (initialBatchesRemaining.current <= 0) return;
                 isProcessingChunk.current = true;
-                const batchSize = 10;
+                const batchSize = 12;
                 performance.mark('tolove:chunk-requested');
                 procGen.requestChunk(-lastChunkDistance.current, batchSize, laneCount, biome);
                 lastChunkDistance.current += batchSize * CHUNK_SIZE;
