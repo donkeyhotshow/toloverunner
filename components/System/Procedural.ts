@@ -60,7 +60,7 @@ export class ProceduralSystem {
      * Easy → Medium → Hard нарастают непрерывно, без резких скачков.
      */
      private getDifficultyProbabilities(dist: number) {
-         const t = Math.max(0, Math.min(1, dist / 1000)); // 0..1 на первых ~1000 м
+         const t = Math.max(0, Math.min(1, dist / 1400)); // 0..1 on first ~1400 m (gentler ramp)
          const ease = t * t * (3 - 2 * t); // smoothstep
 
          // В начале: easy=1, med=0, hard=0
@@ -160,31 +160,28 @@ export class ProceduralSystem {
         const targetZ = currentZ - BATCH_LENGTH;
 
         // Keep adding patterns until we cover the batch length
-        // С вероятностью 55% генерируем целым куском дороги (ROAD_CHUNK), иначе — мелкими паттернами
-        const USE_CHUNK_PROB = 0.55;
+        // Prefer whole road chunks for clearer prototype flow
+        const USE_CHUNK_PROB = 0.7;
 
         while (currentZ > targetZ) {
             const useChunk = this.generator.random() < USE_CHUNK_PROB && ROAD_CHUNKS.length > 0;
             const pattern = useChunk ? this.selectRoadChunk() : this.selectPattern(laneCount);
 
             if (!pattern || pattern.items.length === 0) {
-                // Если паттерна нет, спавним "заполнитель" (декор)
-                const fillerType = TYPE_MAP_KEYS.GENE; // Используем гены как мелкий декор или просто пропускаем
+                const fillerType = TYPE_MAP_KEYS.GENE;
                 pushObj(fillerType, (this.generator.random() - 0.5) * 8, 0.5, currentZ - 5, '#444444', 0.5, 0.5);
                 
-                currentZ -= 20; // Шаг для пустого места
+                currentZ -= 20;
                 currentZ = Math.floor(currentZ);
                 continue;
             }
 
-            // Generate Objects from Pattern
             pattern.items.forEach(item => {
                 const typeId = TYPE_MAP_KEYS[item.type] || 0;
-                const lane = Math.max(-2, Math.min(2, item.lane)); // Clamp -2 to 2
+                const lane = Math.max(-2, Math.min(2, item.lane));
                 
                 const z = currentZ - item.zOffset;
                 
-                // Align with curve IMMEDIATELY during generation
                 const curve = CurveHelper.getCurveAt(z);
                 const x = curve.x + lane * LANE_WIDTH;
                 const baseY = item.yOffset ?? (typeId === TYPE_MAP_KEYS.OBSTACLE ? 0.7 : 0.5);
@@ -195,26 +192,21 @@ export class ProceduralSystem {
 
                 let color = item.color;
 
-                // If it's an obstacle and no color set, use biome palette for variety
                 if (typeId === TYPE_MAP_KEYS.OBSTACLE && !color) {
                     const cfg = BIOME_CONFIG[_biome];
                     const cRoll = this.generator.random();
                     color = cRoll < 0.5 ? cfg.glowColor : (cRoll < 0.85 ? cfg.wallColor : cfg.accentColor);
                 }
 
-                // If Item is generic 'COIN' we might swap it for PowerUp randomly
-                if (item.type === 'COIN' && this.generator.random() < 0.02) { // 2% chance per coin to replace with powerup
+                if (item.type === 'COIN' && this.generator.random() < 0.02) {
                     const pRoll = this.generator.random();
                     let cumulative = 0;
                     for (const p of POWERUP_POOL) {
                         cumulative += p.weight;
                         if (pRoll < cumulative) {
-                            // Correctly map PowerUp name to ID
-                            // We don't have direct string-to-id for these mixed in items loop
-                            // Just manual overwrite
                             const pId = TYPE_MAP_KEYS[p.type];
                             if (pId) pushObj(pId, x, 0.6, z, p.color, 1, 1);
-                            return; // Skip adding the coin
+                            return;
                         }
                     }
                 }
@@ -223,12 +215,10 @@ export class ProceduralSystem {
             });
 
             currentZ -= pattern.length;
-            // ZERO GAP: Убираем зазоры между сегментами дороги для бесшовности
-            // Добавляем микро-вариативность дистанции только для мелких паттернов
             const varyDist = useChunk ? 0 : (this.generator.random() * 5); 
             currentZ -= varyDist;
             
-            currentZ = Math.floor(currentZ); // Строгое выравнивание для исключения float-щелей
+            currentZ = Math.floor(currentZ);
         }
 
         this.totalGeneratedDistance += BATCH_LENGTH;
