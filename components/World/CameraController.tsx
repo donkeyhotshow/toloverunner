@@ -3,11 +3,12 @@
  * Uses projection mathematics to guarantee player stays at fixed screen position.
  * Subscribes to game events via eventBus only (no window events).
  * FOV dynamically reacts to gameplay speed for sense of velocity.
+ * MVP: slight Y follow on jump so air time is readable.
  */
 
 import React, { useRef, useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
-import { Vector3, PerspectiveCamera } from 'three';
+import { Vector3, PerspectiveCamera, MathUtils } from 'three';
 import { useStore } from '../../store';
 import { GameStatus } from '../../types';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
@@ -17,34 +18,29 @@ import { eventBus } from '../../utils/eventBus';
 import { GAMEPLAY_CONFIG, RUN_SPEED_BASE } from '../../constants';
 import { damp, dampVec3 } from '../../utils/damp';
 
-// FIXED POSITION CAMERA CONFIGURATION
 const CAMERA_CONFIG = {
-  // Fixed screen position (NDC coordinates: -1 to 1)
-  FIXED_SCREEN_X: 0.0,    // Center horizontally
-  FIXED_SCREEN_Y: -0.2,   // Slightly below center
+  FIXED_SCREEN_X: 0.0,
+  FIXED_SCREEN_Y: -0.2,
 
-  // Distance settings
   BASE_DISTANCE: 8,
   BOOST_DISTANCE: 9.5,
   DASH_DISTANCE: 11,
 
-  // Deliberately shallow chase-camera angle: show the road ahead, not a top-down map.
   HEIGHT_OFFSET: 2.6,
   BOOST_HEIGHT_OFFSET: 2.9,
+  /** How much camera lifts with player Y while airborne (0..1) */
+  AIR_Y_FOLLOW: 0.45,
 
-  // FOV settings — dynamically lerped based on speed
-  BASE_FOV: 60,   // FOV at minimum speed
-  MAX_FOV: 68,    // Keep the road perspective stable at top speed
-  DASH_FOV: 72,   // Small speed cue without a framing jump
-  BOOST_FOV: 66,  // Small speed cue without a framing jump
+  BASE_FOV: 58,
+  MAX_FOV: 70,
+  DASH_FOV: 74,
+  BOOST_FOV: 68,
 
-  // Smoothing
   POSITION_LERP: 5.5,
-  FOV_LERP: 2.5,
+  FOV_LERP: 2.8,
   MAX_LATERAL_OFFSET: 1.25,
   MAX_SHAKE: 0.08,
 
-  // Look-ahead distance
   LOOK_AHEAD: 5.0
 };
 
@@ -52,8 +48,8 @@ const CameraController: React.FC = () => {
   const { camera } = useThree();
   const dutchTilt = useRef(0);
   const targetDutchTilt = useRef(0);
-  const dutchResetTimerA = useRef(0); // countdown for combat Dutch tilt reset (replaces setTimeout 200ms)
-  const dutchResetTimerB = useRef(0); // countdown for combo Dutch tilt reset (replaces setTimeout 400ms)
+  const dutchResetTimerA = useRef(0);
+  const dutchResetTimerB = useRef(0);
   const impactLag = useRef(0);
   const playerPosRef = useRef(new Vector3());
   const currentPos = useRef(new Vector3());
@@ -62,28 +58,26 @@ const CameraController: React.FC = () => {
   const lookAtTarget = useRef(new Vector3());
 
   const calculateCameraPosition = (playerPos: Vector3, distance: number, heightOffset: number) => {
-    // 🎥 STRICT CAMERA: Camera completely locks horizontally
     const lateralTarget = MathUtils.clamp(
       playerPos.x * 0.22,
       -CAMERA_CONFIG.MAX_LATERAL_OFFSET,
       CAMERA_CONFIG.MAX_LATERAL_OFFSET
     );
+    // Follow player height slightly in air so jumps read on screen
+    const airLift = Math.max(0, playerPos.y) * CAMERA_CONFIG.AIR_Y_FOLLOW;
     targetPos.current.set(
       lateralTarget,
-      heightOffset,
+      heightOffset + airLift,
       playerPos.z + distance
     );
   };
 
   useEffect(() => {
-    // Subscribe via eventBus — single event system, no window events
     const unsubHit = eventBus.on('player:hit', () => {
-      // Collision feedback is a short bounded impulse, never a camera teleport.
       useCameraShake.getState().shake(0.22, 0.18);
       impactLag.current = 1.0;
     });
     const unsubCollect = eventBus.on('player:collect', () => {
-      // Micro-pulse on coin collect for tactile feedback
       useCameraShake.getState().shake(0.08, 0.08);
     });
     const unsubGraze = eventBus.on('player:graze', () => {
@@ -124,23 +118,19 @@ const CameraController: React.FC = () => {
       const state = useStore.getState();
       const { status, localPlayerState } = state;
 
-      // Allow camera updates in MENU, COUNTDOWN, PLAYING, etc.
-      // Only skip heavy UI states or showcasing
-      const isIngameState = 
-        status === GameStatus.MENU || 
-        status === GameStatus.COUNTDOWN || 
-        status === GameStatus.PLAYING || 
-        status === GameStatus.PAUSED || 
-        status === GameStatus.GAME_OVER || 
+      const isIngameState =
+        status === GameStatus.MENU ||
+        status === GameStatus.COUNTDOWN ||
+        status === GameStatus.PLAYING ||
+        status === GameStatus.PAUSED ||
+        status === GameStatus.GAME_OVER ||
         status === GameStatus.VICTORY;
 
       if (!isIngameState) return;
-      if (status === GameStatus.PAUSED) return; // Prevent drift while paused if needed, but usually we want to keep looking
+      if (status === GameStatus.PAUSED) return;
 
-      // Dutch Angle Smoothing (frame-rate independent)
       dutchTilt.current = damp(dutchTilt.current, targetDutchTilt.current, 10, delta);
 
-      // Decrement Dutch tilt reset timers (frame-rate-independent replacement for setTimeout)
       if (dutchResetTimerA.current > 0) {
         dutchResetTimerA.current -= delta;
         if (dutchResetTimerA.current <= 0) {
@@ -156,7 +146,6 @@ const CameraController: React.FC = () => {
         }
       }
 
-      // Handle Impact Lag decay
       impactLag.current = Math.max(0, impactLag.current - delta * 3.0);
 
       const physicsStabilizer = getPhysicsStabilizer();
@@ -173,10 +162,15 @@ const CameraController: React.FC = () => {
       const playerPos = playerPosRef.current;
 
       const gameState = useStore.getState();
-      const targetDistance = CAMERA_CONFIG.BASE_DISTANCE;
-      const targetHeightOffset = CAMERA_CONFIG.HEIGHT_OFFSET;
+      const targetDistance = gameState.isDashing
+        ? CAMERA_CONFIG.DASH_DISTANCE
+        : gameState.speedBoostActive
+          ? CAMERA_CONFIG.BOOST_DISTANCE
+          : CAMERA_CONFIG.BASE_DISTANCE;
+      const targetHeightOffset = gameState.speedBoostActive
+        ? CAMERA_CONFIG.BOOST_HEIGHT_OFFSET
+        : CAMERA_CONFIG.HEIGHT_OFFSET;
 
-      // ── Speed-driven FOV: maps speed progression to BASE_FOV..MAX_FOV ──
       let targetFOV: number;
       if (gameState.isDashing) {
         targetFOV = CAMERA_CONFIG.DASH_FOV;
@@ -190,11 +184,8 @@ const CameraController: React.FC = () => {
 
       calculateCameraPosition(playerPos, targetDistance, targetHeightOffset);
 
-      // Smooth follow — high rate for near-instant follow, frame-rate independent
-      // so the camera can never overshoot the player during frame drops.
       dampVec3(currentPos.current, targetPos.current, 25.0, delta);
 
-      // Apply camera shake offset (zero when no shake active)
       const shakeMag = useCameraShake.getState().update(delta);
       if (shakeMag > 0) {
         if (shakeDirection.current.lengthSq() === 0) {
@@ -224,11 +215,10 @@ const CameraController: React.FC = () => {
         perspectiveCamera.updateProjectionMatrix();
       }
 
-      // Look slightly ahead of the player, with dutch tilt applied
-      // Aim near the road surface ahead so the horizon and lane remain visible.
+      // Look ahead; lift look target slightly with player height for air reads
       lookAtTarget.current.set(
         currentPos.current.x,
-        0.75,
+        0.75 + Math.max(0, playerPos.y) * 0.25,
         currentPos.current.z - 6.0
       );
       camera.lookAt(lookAtTarget.current);

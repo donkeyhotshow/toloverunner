@@ -3,77 +3,91 @@ import { MicroPlankton } from '../Effects/MicroPlankton';
 import { useStore } from '../../store';
 import { useBiomeTransition } from '../../hooks/useBiomeManager';
 import { useFrame } from '@react-three/fiber';
-import type { AmbientLight, PointLight } from 'three';
+import type { AmbientLight, PointLight, DirectionalLight } from 'three';
 
+/**
+ * MVP environment: organic vessel lighting + fog that hides chunk pop-in.
+ * Slight key/fill separation so the player and road read against the tunnel.
+ */
 export const Environment: React.FC = () => {
   const { colors, biomeData } = useBiomeTransition();
   const speed = useStore(s => s.speed || 30);
-  
+
   const ambientRef = useRef<AmbientLight>(null);
   const pointLightRef = useRef<PointLight>(null);
+  const keyLightRef = useRef<DirectionalLight>(null);
 
   useEffect(() => {
     performance.mark('tolove:environment-ready');
   }, []);
 
-  // 🌫️ DYNAMIC FOG: Higher speed = slightly more density (Increased baseline to hide clipping/popping)
-  const dynamicFogDensity = Math.max(0.004, biomeData.fogDensity) + (speed - 30) * 0.00008;
+  // Higher speed → slightly denser fog (hides far pop-in, sells velocity)
+  const dynamicFogDensity = Math.max(0.0045, biomeData.fogDensity) + (speed - 30) * 0.0001;
 
   useFrame((state) => {
     const time = state.clock.elapsedTime;
-    
-    // 💡 LIVING LIGHTS: Subtle flicker/pulse
+
     if (ambientRef.current) {
-        const flicker = Math.sin(time * 10) * 0.05 + 0.95;
-        ambientRef.current.intensity = 3.5 * flicker;
+      const flicker = Math.sin(time * 8) * 0.04 + 0.96;
+      ambientRef.current.intensity = 2.8 * flicker;
     }
 
     if (pointLightRef.current) {
-        // Point Light follows camera for intimate "inside vessel" lighting
-        pointLightRef.current.position.copy(state.camera.position);
-        pointLightRef.current.position.y += 2;
-        pointLightRef.current.position.z -= 5;
-        const flicker = Math.cos(time * 8) * 0.1 + 0.9;
-        pointLightRef.current.intensity = 2.0 * flicker;
+      pointLightRef.current.position.copy(state.camera.position);
+      pointLightRef.current.position.y += 1.5;
+      pointLightRef.current.position.z -= 4;
+      const flicker = Math.cos(time * 6) * 0.08 + 0.92;
+      pointLightRef.current.intensity = 2.4 * flicker;
+    }
+
+    if (keyLightRef.current) {
+      // Soft pulse on key so the road material catches light
+      keyLightRef.current.intensity = 2.2 + Math.sin(time * 1.5) * 0.15;
     }
   });
 
   return (
     <>
-      {/* 🌫️ DYNAMIC FOG: Dense fog for visual stability / chunk hiding */}
       <fogExp2 attach="fog" color={colors.fog} density={dynamicFogDensity} />
       <color attach="background" args={[colors.fog]} />
 
-      {/* 🌫️ LIVING PARTICLES: Depth and Speed */}
       <MicroPlankton />
 
-      {/* 🌍 LIGHTING SETUP - Dynamic & Living */}
-      {/* 1. Ambient Light - High base light, biome-synced */}
-      <ambientLight ref={ambientRef} intensity={3.5} color={colors.light} />
+      {/* Fill — biome tinted, not overblown */}
+      <ambientLight ref={ambientRef} intensity={2.8} color={colors.light} />
 
-      {/* 2. Hemisphere Light - Depth shading */}
+      {/* Hemisphere for depth (top vs ground) */}
       <hemisphereLight
-        intensity={1.2}
+        intensity={1.4}
         color={colors.primary}
         groundColor={colors.secondary}
       />
 
-      {/* 3. Point Light - Dynamic focal light */}
-      <pointLight 
-        ref={pointLightRef} 
-        intensity={2} 
-        distance={50} 
-        color={colors.accent} 
+      {/* Intimate vessel light following camera */}
+      <pointLight
+        ref={pointLightRef}
+        intensity={2.4}
+        distance={45}
+        decay={2}
+        color={colors.accent}
       />
 
-      {/* 4. Directional Light - Fixed Rim/Key lighting */}
+      {/* Key / rim — fixed, reads silhouette of player on road */}
       <directionalLight
-        position={[0, 50, 20]}
-        intensity={2.5}
+        ref={keyLightRef}
+        position={[4, 40, 12]}
+        intensity={2.2}
         color={colors.light}
+        castShadow={false}
+      />
+
+      {/* Soft back-rim so sperm outline separates from tunnel */}
+      <directionalLight
+        position={[-6, 8, -10]}
+        intensity={0.9}
+        color="#AEE3FF"
         castShadow={false}
       />
     </>
   );
 };
-

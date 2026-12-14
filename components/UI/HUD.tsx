@@ -9,12 +9,10 @@ import { GameStatus } from '../../types';
 import { useIsGameActive } from '../../hooks/useIsPlaying';
 import { UI_LAYERS } from '../../constants';
 
-// Comic HUD Components
 import { ComicTopBar } from './ComicHUD/ComicTopBar';
 import { ComicLeftPanel } from './ComicHUD/ComicLeftPanel';
 import { ComicRightPanel } from './ComicHUD/ComicRightPanel';
 
-// Feedback & Overlays
 import { PerfectTimingIndicator } from './HUD/PerfectTimingIndicator';
 import { JumpPopup } from './HUD/JumpPopup';
 import { MobileControls } from './HUD/MobileControls';
@@ -26,8 +24,8 @@ import { ShopScreen } from './HUD/ShopScreen';
 import { MainMenuScreen } from './HUD/MainMenuScreen';
 import { GrazeFeedback } from './GrazeFeedback';
 import { ComboDisplay } from './HUD/ComboDisplay';
+import { TutorialHint } from './HUD/TutorialHint';
 
-// Simple screen wrapper with CSS transition
 const ScreenTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <div className="w-full h-full flex items-center justify-center pointer-events-auto animate-fade-in">
         {children}
@@ -40,13 +38,8 @@ export const HUD: React.FC = React.memo(() => {
     const showPopups = useStore(s => s.showPopups);
     const isGameActive = useIsGameActive();
 
-    // if (status !== GameStatus.PLAYING || zenMode) return null; // REMOVED: Breaks menu
-
-
-
     return (
         <>
-            {/* Gameplay UI Layer */}
             <div
                 className="absolute inset-0 pointer-events-none overflow-hidden transition-opacity duration-300 ease-out"
                 style={{
@@ -55,30 +48,27 @@ export const HUD: React.FC = React.memo(() => {
                     visibility: (isGameActive || status === GameStatus.COUNTDOWN) && !zenMode ? 'visible' : 'hidden',
                     transition: 'opacity 0.25s ease-out',
                 }}
-
                 data-status={status}
                 data-active={isGameActive ? 'true' : 'false'}
             >
-                {/* HUD Elements */}
                 <ComicTopBar />
                 <ComicLeftPanel />
                 <ComicRightPanel />
 
-                {/* Feedback Overlays */}
                 {showPopups && (
                     <>
                         <PerfectTimingIndicator />
                         <JumpPopup />
-                                              <GrazeFeedback />
+                        <GrazeFeedback />
                         <ComboDisplay />
                     </>
                 )}
 
-                {/* Mobile controls only for touch devices */}
+                <TutorialHint />
+
                 {'ontouchstart' in window && <MobileControls />}
             </div>
 
-            {/* Screen Overlays */}
             <div
                 className="absolute inset-0"
                 style={{

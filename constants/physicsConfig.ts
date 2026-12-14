@@ -4,41 +4,36 @@
  * PhysicsConfig - Centralized parameters for player movement and collision.
  *
  * SINGLE SOURCE OF TRUTH for all physics values (ADR-0001 / ARCHITECTURE.md).
- * gameplay.ts re-exports GRAVITY_Y, JUMP_FORCE_Y, DOUBLE_JUMP_FORCE from here —
- * do NOT duplicate these values elsewhere.
+ * MVP tuning: jump arc ~ADR-0002 (readable clear height), coyote/buffer forgiving.
  */
 
 // ── Core jump / gravity scalars (used by PlayerPhysics.config) ────────────────
-export const GRAVITY_Y = 42;
-export const JUMP_FORCE_Y = 22;
-export const DOUBLE_JUMP_FORCE = 20;
+// Peak height ≈ force^2 / (2 * g * ascentMult). With g=38, force=18, ascentMult=1.15 ≈ ~3.7 units peak
+// before model offset — enough to clear JUMP obstacles (~1.0) with margin for timing.
+export const GRAVITY_Y = 38;
+export const JUMP_FORCE_Y = 18;
+export const DOUBLE_JUMP_FORCE = 16;
 
 export const PLAYER_PHYSICS = {
-    // Spring physics for movement/animations
-    SPRING_STIFFNESS: 280, // Покращена жорсткість пружини
-    SPRING_DAMPING: 18,    // Покращене демпфування
+    SPRING_STIFFNESS: 280,
+    SPRING_DAMPING: 18,
 
-    // Lerping factors
-    LANE_LERP_FACTOR: 10.0,  // Швидша реакція на переключення смуг
-    TILT_SMOOTHING: 16,     // Швидше згладжування нахилу
+    LANE_LERP_FACTOR: 10.0,
+    TILT_SMOOTHING: 16,
 
-    // Max limits
-    MAX_TILT_RAD: 0.35, // трохи більший нахил
+    MAX_TILT_RAD: 0.35,
     MAX_TILT_DEGREES: 20,
 
-    // Gameplay feedbacks
-    HIT_DECAY_RATE: 2.5,    // Швидше затухання удару
-    HIT_KNOCKBACK_AMP: 1.4, // Сильніший відкид
-    FEAR_DISTANCE: 6,       // Реакція на перешкоду раніше
-    FEAR_JITTER: 0.035,    // Менший джиттер
+    HIT_DECAY_RATE: 2.5,
+    HIT_KNOCKBACK_AMP: 1.4,
+    FEAR_DISTANCE: 6,
+    FEAR_JITTER: 0.035,
 
-    // Timings
-    DASH_DURATION: 0.35,   // shorter dash
+    DASH_DURATION: 0.35,
     DASH_INVINCIBILITY: 0.5,
     INVINCIBILITY_IFRAMES: 1.3,
 
-    // Aesthetic Tuning
-    STORE_READ_INTERVAL: 0, // Direct access
+    STORE_READ_INTERVAL: 0,
     ANTICIPATION_DURATION: 0.08,
     OVERSHOOT_DURATION: 0.12,
     OVERSHOOT_THRESHOLD: 0.08,
@@ -47,52 +42,40 @@ export const PLAYER_PHYSICS = {
 } as const;
 
 export const COLLISION_CONFIG = {
-    PLAYER_RADIUS: 0.25,
+    PLAYER_RADIUS: 0.28,
     OBSTACLE_RADIUS: 0.35,
-    PICKUP_RADIUS: 1.2,
-    GRAZE_RADIUS: 1.8,
-    JUMP_CLEAR_HEIGHT: 1.2,
+    PICKUP_RADIUS: 1.35,
+    GRAZE_RADIUS: 1.9,
+    JUMP_CLEAR_HEIGHT: 1.15,
 
-    /** Висота препятствия "прыжок" (ниже = перепрыгнул) */
     OBSTACLE_JUMP_HEIGHT: 1.0,
-    /** Ниже этой Y игрок проходит под SLIDE */
     OBSTACLE_SLIDE_UNDER_HEIGHT: 1.0,
-    /** Глубина препятствия по Z для CCD (вирус/стена) */
     OBSTACLE_DEPTH_Z: 0.6,
-    /** Глубина по Z для JUMP/SLIDE/DODGE */
     OBSTACLE_SPECIAL_DEPTH_Z: 0.8,
 
-    // Rendering/Culling limits
     CULL_BEHIND: 30,
     CULL_AHEAD: -900,
 
-    // CCD Settings
-    CCD_VELOCITY_THRESHOLD: 10,  // Мінімальна швидкість для CCD
-    CCD_MAX_RAY_STEPS: 8,        // Максимальні кроки raycast
+    CCD_VELOCITY_THRESHOLD: 10,
+    CCD_MAX_RAY_STEPS: 8,
 } as const;
 
-// Adaptive Physics Configuration
 export const ADAPTIVE_PHYSICS_CONFIG = {
-    // Timestep based on FPS
-    TIMESTEP_LOW_FPS: 1 / 30,      // < 30 FPS
-    TIMESTEP_MEDIUM_FPS: 1 / 60,   // 30-60 FPS
-    TIMESTEP_HIGH_FPS: 1 / 90,     // 60-90 FPS
-    TIMESTEP_ULTRA_FPS: 1 / 120,   // > 90 FPS
+    TIMESTEP_LOW_FPS: 1 / 30,
+    TIMESTEP_MEDIUM_FPS: 1 / 60,
+    TIMESTEP_HIGH_FPS: 1 / 90,
+    TIMESTEP_ULTRA_FPS: 1 / 120,
 
-    // Time Catch-up
-    CATCHUP_LAG_THRESHOLD_MS: 100, // Поріг затримки
-    CATCHUP_MIN_MULTIPLIER: 1.5,   // Мінімальне прискорення
-    CATCHUP_MAX_MULTIPLIER: 3.0,   // Максимальне прискорення
+    CATCHUP_LAG_THRESHOLD_MS: 100,
+    CATCHUP_MIN_MULTIPLIER: 1.5,
+    CATCHUP_MAX_MULTIPLIER: 3.0,
 
-    // Extrapolation
-    MAX_EXTRAPOLATION_ALPHA: 1.5,   // Максимальний коефіцієнт
-    MAX_EXTRAPOLATION_PERCENT: 0.1, // 10% від швидкості
+    MAX_EXTRAPOLATION_ALPHA: 1.5,
+    MAX_EXTRAPOLATION_PERCENT: 0.1,
 
-    // Sub-stepping
     MIN_SUB_STEPS: 1,
     MAX_SUB_STEPS: 4,
-    MAX_DELTA_TIME: 0.1,            // 100ms
+    MAX_DELTA_TIME: 0.1,
 
-    // Smooth transitions
     SMOOTH_TRANSITION_SPEED: 2.0,
 } as const;
