@@ -4,9 +4,8 @@
  *
  * PatternDefinitions - Gold Master Level Patterns
  * Library of pre-designed chunks for procedural generation.
+ * MVP: proto_* teaching patterns bias early game toward readable lessons.
  */
-
-// PatternDefinitions.ts
 
 export enum PatternDifficulty {
     EASY = 0,
@@ -16,21 +15,19 @@ export enum PatternDifficulty {
 }
 
 export interface PatternItem {
-    type: keyof typeof TYPE_MAP_KEYS; // 'OBSTACLE' | 'COIN' | 'GENE' | 'JUMP_BAR' | etc
-    lane: number; // -2 to 2
-    zOffset: number; // Relative to start of chunk
+    type: keyof typeof TYPE_MAP_KEYS;
+    lane: number;
+    zOffset: number;
     yOffset?: number;
     color?: string;
-    /** Высота препятствия (для коллизий и визуала), 1 = норма */
     height?: number;
-    /** Ширина (для DODGE стены), 1 = норма */
     width?: number;
 }
 
 export interface PatternDef {
     id: string;
     difficulty: PatternDifficulty;
-    length: number; // Length of chunk in Z units
+    length: number;
     items: PatternItem[];
 }
 
@@ -38,7 +35,7 @@ export const TYPE_MAP_KEYS = {
     OBSTACLE: 0,
     GENE: 1,
     DNA_HELIX: 2,
-    JUMP_BAR: 3, // Legacy, can map to JUMP
+    JUMP_BAR: 3,
     COIN: 4,
     SHIELD: 5,
     SPEED_BOOST: 6,
@@ -48,17 +45,85 @@ export const TYPE_MAP_KEYS = {
     OBSTACLE_DODGE: 10
 } as const;
 
-// NOTE: Colors should be consistent with Design
 const COLORS = {
-    OBSTACLE: '#8B0000', // Deep Red
-    COIN: '#FFD700',     // Gold
-    GENE: '#00FFFF',     // Cyan
+    OBSTACLE: '#8B0000',
+    COIN: '#FFD700',
+    GENE: '#00FFFF',
     SHIELD: '#2196F3',
     SPEED: '#FFEB3B'
 };
 
 export const PATTERNS: PatternDef[] = [
-    // Паттерн А — «ЗИГЗАГ»
+    // --- PROTOTYPE TEACHING PATTERNS (clear read, guaranteed path) ---
+    {
+        id: 'proto_run_intro',
+        difficulty: PatternDifficulty.EASY,
+        length: 45,
+        items: [
+            { type: 'COIN', lane: 0, zOffset: 8 },
+            { type: 'COIN', lane: 0, zOffset: 14 },
+            { type: 'COIN', lane: 0, zOffset: 20 },
+            { type: 'COIN', lane: -1, zOffset: 28 },
+            { type: 'COIN', lane: 1, zOffset: 28 },
+            { type: 'GENE', lane: 0, zOffset: 36 },
+        ]
+    },
+    {
+        id: 'proto_lane_shift',
+        difficulty: PatternDifficulty.EASY,
+        length: 50,
+        items: [
+            { type: 'COIN', lane: 0, zOffset: 6 },
+            { type: 'COIN', lane: -1, zOffset: 14 },
+            { type: 'OBSTACLE', lane: 0, zOffset: 18, color: COLORS.OBSTACLE },
+            { type: 'COIN', lane: -1, zOffset: 24 },
+            { type: 'COIN', lane: 1, zOffset: 30 },
+            { type: 'OBSTACLE', lane: 0, zOffset: 34, color: COLORS.OBSTACLE },
+            { type: 'COIN', lane: 0, zOffset: 42 },
+        ]
+    },
+    {
+        id: 'proto_jump_lesson',
+        difficulty: PatternDifficulty.EASY,
+        length: 55,
+        items: [
+            { type: 'COIN', lane: 0, zOffset: 8 },
+            { type: 'COIN', lane: 0, zOffset: 14 },
+            { type: 'OBSTACLE_JUMP', lane: 0, zOffset: 22, height: 1 },
+            { type: 'COIN', lane: 0, zOffset: 22, yOffset: 1.5 },
+            { type: 'COIN', lane: 0, zOffset: 32 },
+            { type: 'OBSTACLE_JUMP', lane: 0, zOffset: 40, height: 1 },
+            { type: 'COIN', lane: 0, zOffset: 40, yOffset: 1.5 },
+            { type: 'GENE', lane: 0, zOffset: 48 },
+        ]
+    },
+    {
+        id: 'proto_slide_lesson',
+        difficulty: PatternDifficulty.EASY,
+        length: 50,
+        items: [
+            { type: 'COIN', lane: 0, zOffset: 8 },
+            { type: 'OBSTACLE_SLIDE', lane: 0, zOffset: 18 },
+            { type: 'COIN', lane: 0, zOffset: 18, yOffset: 0.2 },
+            { type: 'COIN', lane: -1, zOffset: 28 },
+            { type: 'COIN', lane: 1, zOffset: 28 },
+            { type: 'GENE', lane: 0, zOffset: 38 },
+        ]
+    },
+    {
+        id: 'proto_dodge_open',
+        difficulty: PatternDifficulty.EASY,
+        length: 48,
+        items: [
+            { type: 'COIN', lane: -1, zOffset: 8 },
+            { type: 'COIN', lane: 1, zOffset: 8 },
+            { type: 'OBSTACLE_DODGE', lane: 0, zOffset: 18, width: 1 },
+            { type: 'COIN', lane: -1, zOffset: 26 },
+            { type: 'COIN', lane: 1, zOffset: 26 },
+            { type: 'GENE', lane: 0, zOffset: 36 },
+        ]
+    },
+
     {
         id: 'gdd_zigzag',
         difficulty: PatternDifficulty.EASY,
@@ -74,7 +139,6 @@ export const PATTERNS: PatternDef[] = [
             { type: 'OBSTACLE_JUMP', lane: -1, zOffset: 40 },
         ]
     },
-    // Паттерн Б — «ТУНЕЛЬ»
     {
         id: 'gdd_tunnel',
         difficulty: PatternDifficulty.MEDIUM,
@@ -82,28 +146,26 @@ export const PATTERNS: PatternDef[] = [
         items: [
             { type: 'OBSTACLE_DODGE', lane: -2, zOffset: 10 },
             { type: 'OBSTACLE_DODGE', lane: -1, zOffset: 10 },
-            { type: 'OBSTACLE_SLIDE', lane: 0, zOffset: 15 }, // Слизь сверху
+            { type: 'OBSTACLE_SLIDE', lane: 0, zOffset: 15 },
             { type: 'COIN', lane: 0, zOffset: 15, yOffset: 0.2 },
             { type: 'OBSTACLE_DODGE', lane: 1, zOffset: 10 },
             { type: 'OBSTACLE_DODGE', lane: 2, zOffset: 10 },
             { type: 'GENE', lane: 0, zOffset: 25 },
         ]
     },
-    // Паттерн В — «ВЕРТИКАЛЬ»
     {
         id: 'gdd_vertical',
         difficulty: PatternDifficulty.MEDIUM,
         length: 50,
         items: [
-            { type: 'OBSTACLE_DODGE', lane: 0, zOffset: 10 }, // Стіна
-            { type: 'OBSTACLE_JUMP', lane: -1, zOffset: 20 }, // За нею низький перескок
+            { type: 'OBSTACLE_DODGE', lane: 0, zOffset: 10 },
+            { type: 'OBSTACLE_JUMP', lane: -1, zOffset: 20 },
             { type: 'OBSTACLE_JUMP', lane: 1, zOffset: 20 },
-            { type: 'COIN', lane: -1, zOffset: 20, yOffset: 2.0 }, // Монета дуже високо
+            { type: 'COIN', lane: -1, zOffset: 20, yOffset: 2.0 },
             { type: 'COIN', lane: 1, zOffset: 20, yOffset: 2.0 },
             { type: 'GENE', lane: 0, zOffset: 35 },
         ]
     },
-    // Паттерн Г — «СХОДИНКА»
     {
         id: 'gdd_staircase',
         difficulty: PatternDifficulty.HARD,
@@ -111,14 +173,12 @@ export const PATTERNS: PatternDef[] = [
         items: [
             { type: 'OBSTACLE_JUMP', lane: 0, zOffset: 10 },
             { type: 'COIN', lane: 0, zOffset: 10, yOffset: 1.5 },
-            { type: 'OBSTACLE_JUMP', lane: 0, zOffset: 25 }, // Друга сходинка
-            { type: 'GENE', lane: 0, zOffset: 25, yOffset: 3.0 }, // Високо над другою
-            // Блокуємо боки
+            { type: 'OBSTACLE_JUMP', lane: 0, zOffset: 25 },
+            { type: 'GENE', lane: 0, zOffset: 25, yOffset: 3.0 },
             { type: 'OBSTACLE_DODGE', lane: -1, zOffset: 15 },
             { type: 'OBSTACLE_DODGE', lane: 1, zOffset: 15 },
         ]
     },
-    // Паттерн Д — «ХВИЛЯ» 
     {
         id: 'gdd_wave',
         difficulty: PatternDifficulty.HARD,
@@ -136,7 +196,6 @@ export const PATTERNS: PatternDef[] = [
             { type: 'SHIELD', lane: 0, zOffset: 60 },
         ]
     },
-    // Класичний шлях для новачків
     {
         id: 'gdd_classic_easy',
         difficulty: PatternDifficulty.EASY,
@@ -154,18 +213,40 @@ export const PATTERNS: PatternDef[] = [
 export const POWERUP_POOL = [
     { type: 'SHIELD' as const, weight: 0.05, color: COLORS.SHIELD },
     { type: 'SPEED_BOOST' as const, weight: 0.08, color: COLORS.SPEED },
-    { type: 'MAGNET' as const, weight: 0.10, color: '#FF00FF' } // Magenta for Magnet
+    { type: 'MAGNET' as const, weight: 0.10, color: '#FF00FF' }
 ];
-
-// --- ROAD CHUNKS (как в Subway Surfers: целые куски дороги, не случайный набор) ---
-// Генерируются сразу одним сегментом: монеты → преграда/путь → монеты. Продуманные цепочки.
 
 export const ROAD_CHUNK_LENGTH_MIN = 50;
 export const ROAD_CHUNK_LENGTH_MAX = 85;
 
-/** Полноценные куски дороги (одним куском при генерации) */
 export const ROAD_CHUNKS: PatternDef[] = [
-    // Подход: монеты ведут к препятствию, после — награда
+    {
+        id: 'chunk_open_coins',
+        difficulty: PatternDifficulty.EASY,
+        length: 48,
+        items: [
+            { type: 'COIN', lane: 0, zOffset: 6 },
+            { type: 'COIN', lane: 0, zOffset: 12 },
+            { type: 'COIN', lane: -1, zOffset: 18 },
+            { type: 'COIN', lane: 1, zOffset: 18 },
+            { type: 'COIN', lane: 0, zOffset: 26 },
+            { type: 'GENE', lane: 0, zOffset: 36 },
+        ]
+    },
+    {
+        id: 'chunk_jump_train',
+        difficulty: PatternDifficulty.EASY,
+        length: 60,
+        items: [
+            { type: 'COIN', lane: 0, zOffset: 6 },
+            { type: 'OBSTACLE_JUMP', lane: 0, zOffset: 16, height: 1 },
+            { type: 'COIN', lane: 0, zOffset: 16, yOffset: 1.5 },
+            { type: 'COIN', lane: 0, zOffset: 26 },
+            { type: 'OBSTACLE_JUMP', lane: 0, zOffset: 36, height: 1 },
+            { type: 'COIN', lane: 0, zOffset: 36, yOffset: 1.5 },
+            { type: 'GENE', lane: 0, zOffset: 48 },
+        ]
+    },
     {
         id: 'chunk_coins_then_jump',
         difficulty: PatternDifficulty.EASY,
