@@ -1,7 +1,7 @@
 .comic-cover-shell { position:absolute; inset:0; display:grid; place-items:safe center; overflow:auto; overscroll-behavior:contain; background:#271324; color:#291725; pointer-events:auto; box-sizing:border-box; padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); }
 .comic-cover { width:min(100%,770px); border:4px solid #1a101a; background:#fff0d5; box-shadow:7px 8px #150d16; border-radius:10px 4px 9px 5px; overflow:hidden; display:grid; }
 .comic-cover-art { position:relative; overflow:hidden; isolation:isolate; min-height:240px; height:clamp(255px,48dvh,410px); border-bottom:4px solid #241222; }
-.comic-cover-art svg:first-child { display:block; width:100%; height:100%; }
+.comic-cover-art > svg:first-child { display:block; width:100%; height:100%; }
 .comic-cover-issue { position:absolute; left:14px; top:12px; background:#a0e8d3; border:2px solid #241222; box-shadow:2px 3px #241222; font-size:11px; font-weight:900; padding:4px 7px; transform:rotate(-4deg); }
 .comic-cover-art h1 { position:absolute; top:44px; left:12px; margin:0; display:flex; flex-direction:column; align-items:flex-start; gap:.025em; color:#ffe8ba; font-size:clamp(39px,9.7vw,79px); font-weight:1000; font-style:italic; line-height:.91; letter-spacing:-.072em; transform:rotate(-9deg); text-transform:uppercase; paint-order:stroke fill; -webkit-text-stroke:3px #241222; text-shadow:3px 5px #241222; }
 .comic-cover-art h1 span:nth-child(2) { color:#ffc86b; }
