@@ -9,8 +9,8 @@ import React, { useEffect, useState } from 'react';
 import { useStore } from '../../../store';
 import { GameStatus } from '../../../types';
 
-const STORAGE_KEY = 'tolove_tutorial_seen_v1';
-const VISIBLE_MS = 9000;
+const STORAGE_KEY = 'tolove_tutorial_seen_v2';
+const VISIBLE_MS = 11300;
 
 export const TutorialHint: React.FC = () => {
   const status = useStore((s) => s.status);
@@ -31,7 +31,8 @@ export const TutorialHint: React.FC = () => {
     }, 0);
     const t1 = window.setTimeout(() => setStep(1), 2800);
     const t2 = window.setTimeout(() => setStep(2), 5600);
-    const t3 = window.setTimeout(() => {
+    const t3 = window.setTimeout(() => setStep(3), 8200);
+    const t4 = window.setTimeout(() => {
       setVisible(false);
       try {
         localStorage.setItem(STORAGE_KEY, '1');
@@ -44,6 +45,7 @@ export const TutorialHint: React.FC = () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
       window.clearTimeout(t3);
+      window.clearTimeout(t4);
     };
   }, [status]);
 
@@ -53,6 +55,7 @@ export const TutorialHint: React.FC = () => {
     { title: 'Смуги', body: 'A / D або ← → — зміна смуги', touch: 'Свайп або кнопки ← →' },
     { title: 'Стрибок', body: 'Space / W / ↑ — стрибок (подвійний у повітрі)', touch: '↑ для стрибка, ще раз у повітрі' },
     { title: 'Ковзання', body: 'S / ↓ — ковзання під бар’єром', touch: '↓ щоб проковзнути під бар’єром' },
+    { title: 'Жовті бактерії', body: 'Збивай жовтих крихіток підкатом: S / ↓', touch: 'Збий жовту крихітку кнопкою ↓' },
   ] as const;
   const current = lines[step] ?? lines[0];
 

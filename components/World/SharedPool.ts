@@ -19,6 +19,7 @@ export const gameObjectPool = new ObjectPool<GameObject>(
         obj.height = undefined;
         obj.width = undefined;
         obj.bounced = undefined;
+        obj.collecting = undefined;
         obj.jumpBonusGiven = undefined;
     },
     SAFETY_CONFIG.MAX_OBJECTS

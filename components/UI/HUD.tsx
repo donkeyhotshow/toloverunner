@@ -37,6 +37,10 @@ export const HUD: React.FC = React.memo(() => {
     const zenMode = useStore(s => s.zenMode);
     const showPopups = useStore(s => s.showPopups);
     const isGameActive = useIsGameActive();
+    const skipFinish = () => {
+        const game = useStore.getState();
+        if (game.status === GameStatus.FINISHING) game.setStatus(GameStatus.VICTORY);
+    };
     const startGameplay = useStore(s => s.startGameplay);
 
     return (
@@ -93,6 +97,13 @@ export const HUD: React.FC = React.memo(() => {
                     <ScreenTransition>
                         <GameOverScreen />
                     </ScreenTransition>
+                )}
+
+                {status === GameStatus.FINISHING && (
+                    <div className="finish-caption" data-testid="finish-cinematic">
+                        <strong>ФІНІШ!</strong>
+                        <button type="button" className="strip-paper" onClick={skipFinish}>До результату</button>
+                    </div>
                 )}
 
                 {status === GameStatus.VICTORY && (

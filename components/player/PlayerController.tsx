@@ -54,6 +54,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
   const lastX = useRef<number | null>(null);
   const lastGrounded = useRef(true);
   const frozen = useStore(s => s.status !== GameStatus.PLAYING && s.status !== GameStatus.COUNTDOWN);
+  const cinematic = useStore(s => s.status === GameStatus.FINISHING);
 
   useEffect(() => {
     if (reduceMotion) return;
@@ -61,9 +62,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
       beat.current = { kind: lives === 0 ? 'wipeout' : 'hit', t: 0 };
     });
     const offStatus = useStore.subscribe((state, previous) => {
-      if (previous.status !== GameStatus.VICTORY && state.status === GameStatus.VICTORY) {
-        beat.current = { kind: 'finish', t: 0 };
-      } else if (previous.status === GameStatus.GAME_OVER && state.status === GameStatus.PLAYING) {
+      if (state.status === GameStatus.FINISHING || (previous.status === GameStatus.GAME_OVER && state.status === GameStatus.PLAYING)) {
         beat.current = null;
       }
     });
@@ -72,6 +71,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
 
   useFrame((_, rawDelta) => {
     const status = useStore.getState().status;
+    if (status === GameStatus.FINISHING || status === GameStatus.VICTORY) return;
     if (status !== GameStatus.PAUSED && costumeRef.current) {
       const current = beat.current;
       const model = costumeRef.current;
@@ -139,7 +139,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
         scale={1}
         sliding={slidingRef}
         dash={dashRef}
-        frozen={frozen}
+        frozen={frozen && !cinematic}
         animState={animStateRef}
         landSquash={landSquashRef}
         lateralTilt={lateralTiltRef}

@@ -6,6 +6,7 @@ import { debugError } from '../../../utils/debug';
 import { validatePosition, validateScale } from '../../../utils/validation';
 import { gameObjectPool } from '../SharedPool';
 import { Color } from 'three';
+import { WEAK_BACTERIUM } from '../../../core/physics/slideKnockout';
 import { CHUNK_SIZE } from '../../../core/track/TrackSystem';
 
 /** Дистанція впереди игрока, которую держим сгенерированной */
@@ -25,7 +26,8 @@ const ID_TO_TYPE_MAP: Record<number, ObjectType> = {
     7: ObjectType.MAGNET,
     8: ObjectType.OBSTACLE_JUMP,
     9: ObjectType.OBSTACLE_SLIDE,
-    10: ObjectType.OBSTACLE_DODGE
+    10: ObjectType.OBSTACLE_DODGE,
+    11: ObjectType.BACTERIA_HAPPY
 };
 
 const intToHex = (int: number) => '#' + new Color(int).getHexString();
@@ -112,6 +114,12 @@ export const useChunkSystem = (
                 const w = data[idx + 6];
                 if (h != null && Number.isFinite(h) && h > 0) newObj.height = h;
                 if (w != null && Number.isFinite(w) && w > 0) newObj.width = w;
+
+                if (type === ObjectType.BACTERIA_HAPPY) {
+                    newObj.position[1] = WEAK_BACTERIUM.height / 2;
+                    newObj.width = WEAK_BACTERIUM.width;
+                    newObj.height = WEAK_BACTERIUM.height;
+                }
 
                 objectsRef.current.push(newObj);
 

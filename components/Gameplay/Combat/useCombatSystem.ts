@@ -4,6 +4,7 @@
  */
 
 import { useCallback, useRef } from 'react';
+import { LANE_WIDTH } from '../../../constants';
 import { useStore } from '../../../store';
 import { eventBus } from '../../../utils/eventBus';
 import type { GameObject, CombatAttack } from '../../../types';
@@ -31,23 +32,16 @@ export const ATTACK_CONFIGS: Record<'up' | 'down', CombatAttack> = {
 const DESTRUCTIBLE_TYPES: string[] = [
     'GLOBUS_NORMAL',
     'GLOBUS_ANGRY',
-    'BACTERIA_LOW',
-    'BACTERIA_MID',
-    'BACTERIA_WALL',
-    'BACTERIA_HAPPY',
     'COMBAT'
 ];
 
 // Enemies requiring UP attack (flying/low)
 const UP_ATTACK_EFFECTIVE: string[] = ['GLOBUS_NORMAL', 'GLOBUS_ANGRY'];
-// Enemies requiring DOWN attack (ground)
-const DOWN_ATTACK_EFFECTIVE: string[] = ['BACTERIA_LOW', 'BACTERIA_MID', 'BACTERIA_WALL', 'BACTERIA_HAPPY'];
 
 export const useCombatSystem = () => {
     const combatScoreRef = useRef<number>(0);
     const setAttack = useStore(s => s.setAttack);
     const incrementCombo = useStore(s => s.incrementCombo);
-    const resetCombo = useStore(s => s.resetCombo);
     const activateSpeedBoost = useStore(s => s.activateSpeedBoost);
     const setLocalPlayerState = useStore(s => s.setLocalPlayerState);
 
@@ -95,7 +89,7 @@ export const useCombatSystem = () => {
         const [enemyX, enemyY, enemyZOrig] = enemy.position;
         const enemyZ = zOverride !== undefined ? zOverride : enemyZOrig;
 
-        const overlapX = Math.abs(attackX - enemyX) < (hitbox.width / 2 + 1.2);
+        const overlapX = Math.abs(attackX - enemyX) < Math.min(hitbox.width / 2 + .25, LANE_WIDTH * .64);
         const overlapY = Math.abs(attackY - enemyY) < (hitbox.height / 2 + 1.2);
         const overlapZ = Math.abs(attackZ - enemyZ) < (hitbox.depth / 2 + 1.5);
 
@@ -114,8 +108,6 @@ export const useCombatSystem = () => {
 
         if (attack === 'up') {
             return UP_ATTACK_EFFECTIVE.includes(enemyType);
-        } else if (attack === 'down') {
-            return DOWN_ATTACK_EFFECTIVE.includes(enemyType);
         }
 
         return false;
@@ -130,8 +122,6 @@ export const useCombatSystem = () => {
         }
 
         if (!isAttackEffective(enemyType)) {
-            eventBus.emit('combat:damage', { damage: 1 });
-            resetCombo(); // Reset combo on improper attack
             return false;
         }
 
@@ -169,7 +159,7 @@ export const useCombatSystem = () => {
         // Speed boost for successful kill
         activateSpeedBoost();
         return true;
-    }, [isAttackEffective, incrementCombo, resetCombo, activateSpeedBoost, setLocalPlayerState]);
+    }, [isAttackEffective, incrementCombo, activateSpeedBoost, setLocalPlayerState]);
 
     const resetCombat = useCallback(() => {
         combatScoreRef.current = 0;

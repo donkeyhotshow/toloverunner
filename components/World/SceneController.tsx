@@ -15,6 +15,8 @@ import WorldLevelManager from './WorldLevelManager';
 import { Environment } from './Environment';
 import { PlayerController } from '../player/PlayerController';
 import CameraController from './CameraController';
+import { FinishDirector } from './FinishDirector';
+import { SlideKnockoutEffect } from './SlideKnockoutEffect';
 import { GameLoopRunner } from '../System/GameLoopRunner';
 import { RemotePlayer } from './RemotePlayer';
 
@@ -35,7 +37,9 @@ export const SceneController: React.FC = () => {
       {showWorld && <Environment />}
       {showWorld && <PlayerController key={runKey} visible={true} speed={speed} />}
       {showWorld && <CameraController key={`camera-${runKey}`} />}
+      {showWorld && <FinishDirector key={`finish-${runKey}`} />}
       {showWorld && <WorldLevelManager key={`world-${runKey}`} />}
+      {showWorld && <SlideKnockoutEffect key={`knockouts-${runKey}`} />}
       <RemotePlayer />
     </>
   );

@@ -6,6 +6,7 @@
  * Uses predefined patterns for better gameplay flow.
  */
 import { RUNNER_HAZARDS } from '../../core/physics/runnerHazards';
+import { WEAK_BACTERIUM } from '../../core/physics/slideKnockout';
 import { BiomeType } from '../../types';
 import { LANE_WIDTH, BIOME_CONFIG } from '../../constants';
 import { PATTERNS, PatternDef, PatternDifficulty, TYPE_MAP_KEYS, POWERUP_POOL, ROAD_CHUNKS } from './PatternDefinitions';
@@ -13,7 +14,7 @@ import { CurveHelper } from '../../core/utils/CurveHelper';
 
 import { entersSafeLane } from './SafeCourse';
 
-const HAZARDS = new Set(['OBSTACLE', 'JUMP_BAR', 'OBSTACLE_JUMP', 'OBSTACLE_SLIDE', 'OBSTACLE_DODGE']);
+const HAZARDS = new Set(['OBSTACLE', 'JUMP_BAR', 'OBSTACLE_JUMP', 'OBSTACLE_SLIDE', 'OBSTACLE_DODGE', 'BACTERIA_HAPPY']);
 
 class SimpleRNG {
     private seed: number;
@@ -189,7 +190,8 @@ export class ProceduralSystem {
                 const z = currentZ - item.zOffset;
                 const hazard = item.type === 'OBSTACLE_JUMP' ? RUNNER_HAZARDS.jump
                     : item.type === 'OBSTACLE_SLIDE' ? RUNNER_HAZARDS.slide
-                    : item.type === 'OBSTACLE_DODGE' ? RUNNER_HAZARDS.dodge : undefined;
+                    : item.type === 'OBSTACLE_DODGE' ? RUNNER_HAZARDS.dodge
+                    : item.type === 'BACTERIA_HAPPY' ? WEAK_BACTERIUM : undefined;
                 const width = item.width ?? hazard?.width ?? 1;
                 if (z <= targetZ) return;
                 if (HAZARDS.has(item.type)) {
@@ -201,11 +203,11 @@ export class ProceduralSystem {
                 const curve = CurveHelper.getCurveAt(z);
                 const x = curve.x + lane * LANE_WIDTH;
                 const isSpecial = typeId === TYPE_MAP_KEYS.OBSTACLE_JUMP || typeId === TYPE_MAP_KEYS.OBSTACLE_SLIDE || typeId === TYPE_MAP_KEYS.OBSTACLE_DODGE;
-                const baseY = item.yOffset ?? (isSpecial ? 0 : typeId === TYPE_MAP_KEYS.OBSTACLE ? 0.7 : 0.5);
+                const baseY = item.yOffset ?? (item.type === 'BACTERIA_HAPPY' ? WEAK_BACTERIUM.height / 2 : isSpecial ? 0 : typeId === TYPE_MAP_KEYS.OBSTACLE ? 0.7 : 0.5);
                 const y = curve.y + baseY;
                 
                 const height = item.height ?? hazard?.height ?? 1;
-                let color = item.color;
+                let color = item.color ?? (item.type === 'BACTERIA_HAPPY' ? WEAK_BACTERIUM.color : undefined);
 
                 if (typeId === TYPE_MAP_KEYS.OBSTACLE && !color) {
                     const cfg = BIOME_CONFIG[_biome];

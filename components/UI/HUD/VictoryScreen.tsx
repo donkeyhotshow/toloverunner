@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { RotateCcw, Home, Trophy, Sparkles } from 'lucide-react';
 import { useStore } from '../../../store';
@@ -14,19 +14,6 @@ export const VictoryScreen: React.FC = () => {
     const score = useStore(s => (typeof s.score === 'number' ? s.score : 0));
     const distance = useStore(s => (typeof s.distance === 'number' ? s.distance : 0));
     const genesCollected = useStore(s => (typeof s.runGenes === 'number' ? s.runGenes : 0));
-    const timePlayed = useStore(s => s.timePlayed);
-    const endGameSession = useStore(s => s.endGameSession);
-
-    // Record the session exactly once when the victory screen appears.
-    // hasRecordedRef prevents double-firing in React StrictMode and when
-    // `score` / `endGameSession` identity changes after mount.
-    const hasRecordedRef = useRef(false);
-    useEffect(() => {
-        if (hasRecordedRef.current) return;
-        hasRecordedRef.current = true;
-        endGameSession(Number(score), Math.round(timePlayed * 1000));
-    }, [score, timePlayed, endGameSession]);
-
     return (
         <div
             data-testid="victory-screen"
@@ -85,7 +72,7 @@ export const VictoryScreen: React.FC = () => {
                     
                     <p className="text-center text-sm font-black text-black/50 uppercase tracking-widest mb-4 flex items-center justify-center gap-2">
                         <Sparkles className="w-4 h-4 text-[#ffd700]" />
-                        Яйцеклітина: «Ще п’ять хвилин».
+                        Яйцеклітина: «О. Це ти?»
                         <Sparkles className="w-4 h-4 text-[#ffd700]" />
                     </p>
 

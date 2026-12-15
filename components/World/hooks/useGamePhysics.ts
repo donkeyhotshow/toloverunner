@@ -1,6 +1,7 @@
 import React, { useMemo, useEffect, useRef } from 'react';
 import { Vector3 } from 'three';
 import PhysicsEngine from '../../../core/physics/PhysicsEngine';
+import { canKnockOutWithSlide } from '../../../core/physics/slideKnockout';
 import { getPhysicsStabilizer } from '../../../core/physics/PhysicsStabilizer';
 import { useStore } from '../../../store';
 import { SAFETY_CONFIG, PLAYER_PHYSICS, SHOP_BALANCE } from '../../../constants';
@@ -90,6 +91,7 @@ export const useGamePhysics = () => {
         const stabilizer = getPhysicsStabilizer();
         const touchedPickups = new Set<GameObject>();
         const touchedObstacles = new Set<GameObject>();
+        let slideKnockouts: Set<GameObject> | undefined;
 
         const safeDelta = safeDeltaTime(delta, SAFETY_CONFIG.MAX_DELTA_TIME, 0.001);
         if (safeDelta > 0.001) {
@@ -156,7 +158,13 @@ export const useGamePhysics = () => {
                 }
 
                 collision?.pickupObjects?.forEach(obj => touchedPickups.add(obj));
-                if (collision?.obstacleObject) touchedObstacles.add(collision.obstacleObject);
+                const obstacle = collision?.obstacleObject;
+                if (obstacle && !touchedObstacles.has(obstacle)) {
+                    touchedObstacles.add(obstacle);
+                    if (canKnockOutWithSlide(obstacle.type, p.isSliding, p.isGrounded)) {
+                        (slideKnockouts ??= new Set()).add(obstacle);
+                    }
+                }
                 if (collision?.graze && !collision.obstacleObject) store.graze();
 
                 // Trampoline and jump-over results come with hit=false, so handle them here,
@@ -299,6 +307,17 @@ export const useGamePhysics = () => {
             const isObstacleType = touchedObstacles.has(obj);
 
             if (isObstacleType) {
+                if (slideKnockouts?.has(obj)) {
+                    const [x, y, z] = obj.position;
+                    const points = 50;
+                    store.incrementCombo();
+                    store.addScore(points);
+                    const direction = x === 0 ? (pos.x <= 0 ? 1 : -1) : Math.sign(x);
+                    eventBus.emit('player:slide-knockout', { position: [x, y, z + totalDistanceRef.current], direction, points });
+                    eventBus.emit('system:play-sound', { sound: 'membrane_pop', volume: 0.65 });
+                    gameObjectPool.release(obj);
+                    continue;
+                }
                 const {
                     shieldActive,
                     isImmortalityActive,

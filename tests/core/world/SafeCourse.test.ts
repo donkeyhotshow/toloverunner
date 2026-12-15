@@ -3,7 +3,7 @@ import { entersSafeLane, safeLanes } from '../../../components/System/SafeCourse
 import { ProceduralSystem } from '../../../components/System/Procedural';
 import { BiomeType } from '../../../types';
 
-const HAZARD_TYPES = new Set([0, 3, 8, 9, 10]);
+const HAZARD_TYPES = new Set([0, 3, 8, 9, 10, 11]);
 
 describe('single-player course', () => {
     test('each sector transition leaves both adjacent safe lanes clear', () => {

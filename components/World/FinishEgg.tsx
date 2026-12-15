@@ -1,97 +1,81 @@
 /**
  * @license SPDX-License-Identifier: Apache-2.0
  */
-import React, { useLayoutEffect, useRef, type MutableRefObject } from 'react';
+import { useRef, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Color, Matrix4, type Group, type InstancedMesh } from 'three';
+import { Vector2, type Group } from 'three';
 import { GameStatus } from '../../types';
 import { useStore } from '../../store';
 import { InkOutline } from './InkOutline';
 import { distantEggZ, EGG_HEIGHT } from './organicCourse';
+import { EGG_MOUTH_Y, EGG_MOUTH_Z } from './finishChoreography';
 
-interface FinishEggProps {
-  distanceRef: MutableRefObject<number>;
-}
+const profile = [
+    [0, -3.05], [1.02, -2.88], [1.9, -2.45], [2.52, -1.8], [2.78, -0.94],
+    [2.76, -0.16], [2.54, 0.70], [2.14, 1.50], [1.64, 2.24], [1.09, 2.82],
+    [0.55, 3.15], [0, 3.26],
+].map(([r, y]) => new Vector2(r, y));
+const SPECKLES = [
+    [-1.62, -1.44, 1.13, .10], [-2.0, -1.03, 1.03, .08], [-1.87, -.76, 1.11, .09],
+    [1.82, -1.51, 1.07, .12], [2.14, -1.09, 1.0, .075], [1.69, -2.0, .90, .085],
+] as const;
 
-const CORONA = Array.from({ length: 15 }, (_, i) => {
-  const angle = i / 15 * Math.PI * 2;
-  return {
-    position: [Math.cos(angle) * 4.2, Math.sin(angle) * 3.65, -0.22] as [number, number, number],
-    size: 0.53 + (i % 3) * 0.055,
-  };
-});
-
-/** A living landmark on the vanishing point, never an object to collect. */
-export function FinishEgg({ distanceRef }: FinishEggProps) {
-  const group = useRef<Group>(null);
-  const corona = useRef<InstancedMesh>(null);
-  const t = useRef(0);
-  useLayoutEffect(() => {
-    const mesh = corona.current;
-    if (!mesh) return;
-    const transform = new Matrix4();
-    const amber = new Color('#FFAD68');
-    const gold = new Color('#F8C47D');
-    CORONA.forEach((cell, index) => {
-      transform.makeScale(cell.size, cell.size, cell.size).setPosition(...cell.position);
-      mesh.setMatrixAt(index, transform);
-      mesh.setColorAt(index, index % 4 === 0 ? amber : gold);
+export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<number> }) {
+    const group = useRef<Group>(null);
+    const t = useRef(0);
+    useFrame((_, dt) => {
+        const landmark = group.current;
+        const { status } = useStore.getState();
+        if (!landmark || status === GameStatus.FINISHING || status === GameStatus.VICTORY) return;
+        if (status === GameStatus.PLAYING) t.current += Math.min(dt, 0.05);
+        landmark.position.z = distantEggZ(distanceRef.current);
+        landmark.position.y = EGG_HEIGHT + Math.sin(t.current * 1.45) * 0.21;
+        landmark.scale.setScalar(1 + Math.sin(t.current * 2.1) * 0.016);
     });
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    mesh.computeBoundingSphere();
-  }, []);
-  useFrame((_, dt) => {
-    const landmark = group.current;
-    if (!landmark) return;
-    if (useStore.getState().status === GameStatus.PLAYING) t.current += Math.min(dt, 0.05);
-    landmark.position.z = distantEggZ(distanceRef.current);
-    landmark.position.y = EGG_HEIGHT + Math.sin(t.current * 1.45) * 0.28;
-    landmark.scale.setScalar(1 + Math.sin(t.current * 2.1) * 0.025);
-  });
 
-  return (
-    <group name="DistantEggLandmark" ref={group} position={[0, EGG_HEIGHT, distantEggZ(0)]}>
-      <mesh scale={[1.18, 1.04, 0.20]} position={[0, 0, -0.6]}>
-        <sphereGeometry args={[4.25, 24, 14]} />
-        <meshBasicMaterial color="#DC784D" toneMapped={false} />
-        <InkOutline pixels={2.2} name="EggCoronaInk" />
-      </mesh>
-      <instancedMesh ref={corona} args={[undefined, undefined, CORONA.length]}>
-        <sphereGeometry args={[1, 9, 6]} />
-        <meshBasicMaterial color="#FFFFFF" toneMapped={false} />
-      </instancedMesh>
-      <mesh scale={[1.12, 1.0, 0.36]} position={[0, 0, 0.28]} name="LandmarkEggBody">
-        <sphereGeometry args={[3.62, 24, 14]} />
-        <meshBasicMaterial color="#FFE8A6" toneMapped={false} />
-        <InkOutline pixels={1.6} name="EggBodyInk" />
-      </mesh>
-      <mesh scale={[1.13, 0.94, 0.27]} position={[0, -0.30, 1.44]}>
-        <sphereGeometry args={[2.72, 22, 13]} />
-        <meshBasicMaterial color="#FFB683" toneMapped={false} />
-      </mesh>
-      {[-1, 1].map(side => (
-        <React.Fragment key={side}>
-          <mesh position={[side * 0.91, 0.39, 2.1]} scale={[0.37, 0.52, 0.16]}>
-            <sphereGeometry args={[1, 10, 8]} /><meshBasicMaterial color="#321C32" toneMapped={false} />
-          </mesh>
-          <mesh position={[side * 0.91 - 0.09, 0.53, 2.25]} scale={[0.11, 0.15, 0.08]}>
-            <sphereGeometry args={[1, 8, 6]} /><meshBasicMaterial color="#FFF8E6" toneMapped={false} />
-          </mesh>
-          <mesh position={[side * 1.59, -0.24, 2.07]} scale={[0.31, 0.15, 0.08]}>
-            <sphereGeometry args={[1, 9, 6]} /><meshBasicMaterial color="#E6817F" toneMapped={false} />
-          </mesh>
-        </React.Fragment>
-      ))}
-      <mesh position={[0, -0.34, 2.25]} rotation={[0, 0, Math.PI * 1.16]}>
-        <torusGeometry args={[0.43, 0.095, 6, 12, Math.PI * 0.68]} />
-        <meshBasicMaterial color="#321C32" toneMapped={false} />
-      </mesh>
-      <mesh position={[-1.65, 2.13, 1.1]} rotation={[0, 0, 0.4]} scale={[0.78, 0.22, 0.15]}>
-        <sphereGeometry args={[1, 10, 8]} /><meshBasicMaterial color="#FFF5D2" toneMapped={false} />
-      </mesh>
-    </group>
-  );
+    return (
+        <group name="DistantEggLandmark" ref={group} position={[0, EGG_HEIGHT, distantEggZ(0)]}>
+            <mesh scale={[1, 1, 0.55]} name="LandmarkEggBody">
+                <latheGeometry args={[profile, 40]} />
+                <meshBasicMaterial color="#ffcf87" toneMapped={false} />
+                <InkOutline pixels={2.8} name="EggBodyInk" />
+            </mesh>
+            <mesh position={[-1.15, 1.45, 0.98]} rotation={[0.06, -0.34, -0.43]} scale={[0.23, 0.77, 0.12]}>
+                <sphereGeometry args={[1, 12, 8]} />
+                <meshBasicMaterial color="#fff3c8" toneMapped={false} />
+            </mesh>
+            {SPECKLES.map(([x, y, z, r]) => (
+                <mesh key={x} position={[x, y, z]}>
+                    <sphereGeometry args={[r, 7, 5]} /><meshBasicMaterial color="#b76b4f" toneMapped={false} />
+                </mesh>
+            ))}
+            {[-1, 1].map(side => (
+                <group key={side} position={[side * 0.78, side === -1 ? .55 : .76, 1.37]} rotation-z={side * .13}>
+                    <mesh scale={[side === -1 ? 0.57 : 0.47, side === -1 ? 0.65 : 0.53, 0.20]}>
+                        <sphereGeometry args={[1, 15, 10]} />
+                        <meshBasicMaterial color="#fff9e9" toneMapped={false} />
+                        <InkOutline pixels={2.1} name={`EggEyeInk${side}`} />
+                    </mesh>
+                    <mesh position={[side === -1 ? .17 : -.21, side === -1 ? -.21 : .13, .187]} scale={[.16, .19, .07]}>
+                        <sphereGeometry args={[1, 10, 7]} /><meshBasicMaterial color="#30182c" toneMapped={false} />
+                    </mesh>
+                    <mesh position={[side * .025, .77, .035]} rotation-z={side * .21} scale={[.28, .075, .062]}>
+                        <sphereGeometry args={[1, 10, 7]} /><meshBasicMaterial color="#6d3532" toneMapped={false} />
+                    </mesh>
+                </group>
+            ))}
+            <group name="EggMouth" position={[0, EGG_MOUTH_Y, EGG_MOUTH_Z]}>
+                <mesh scale={[.80, .61, .12]}>
+                    <sphereGeometry args={[1, 20, 12]} /><meshBasicMaterial color="#30162a" toneMapped={false} />
+                </mesh>
+                <mesh position={[.12, -.26, .104]} scale={[.39, .20, .036]}>
+                    <sphereGeometry args={[1, 13, 8]} /><meshBasicMaterial color="#ec796c" toneMapped={false} />
+                </mesh>
+                <mesh position={[-.29, .37, .102]} rotation-z={-.23}>
+                    <boxGeometry args={[.25, .25, .052]} /><meshBasicMaterial color="#fff6d9" toneMapped={false} />
+                </mesh>
+            </group>
+        </group>
+    );
 }
-
 export default FinishEgg;

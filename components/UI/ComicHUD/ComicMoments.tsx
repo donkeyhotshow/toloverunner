@@ -44,6 +44,14 @@ export const ComicMoments: React.FC = () => {
         const unsub = [
             eventBus.on('player:dash', () => show('dash')),
             eventBus.on('player:boost', () => show('boost')),
+            eventBus.on('player:slide-knockout', ({ points }) => {
+                if (!popups) return;
+                const key = ++sequence.current;
+                lastLineAt = useStore.getState().gameClock;
+                setLine({ key, text: `Збито! +${points} · А казало, що міцне.` });
+                clearTimeout(lineTimer);
+                lineTimer = setTimeout(() => setLine(null), 1900);
+            }),
             eventBus.on('player:graze', () => show('graze')),
             eventBus.on('player:collect', ({ type }) => {
                 if (type === 'shield' || type === 'magnet') show(type);

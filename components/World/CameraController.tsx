@@ -124,8 +124,7 @@ const CameraController: React.FC = () => {
         status === GameStatus.COUNTDOWN ||
         status === GameStatus.PLAYING ||
         status === GameStatus.PAUSED ||
-        status === GameStatus.GAME_OVER ||
-        status === GameStatus.VICTORY;
+        status === GameStatus.GAME_OVER;
 
       if (!isIngameState) return;
       if (status === GameStatus.PAUSED) return;

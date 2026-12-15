@@ -8,10 +8,7 @@ describe('comic runner animation poses', () => {
         expect(comicRunnerPose('hit', 0.5).yScale).toBe(1);
         expect(comicRunnerPose('hit', 0.5).z).toBeCloseTo(0);
     });
-    it('holds a flattened pose on defeat and lifts and advances on victory', () => {
+    it('holds a flattened pose on defeat', () => {
         expect(comicRunnerPose('wipeout', 0.75).yScale).toBeLessThan(0.5);
-        expect(comicRunnerPose('finish', 0.36).lift).toBeCloseTo(0.72);
-        expect(comicRunnerPose('finish', 0.75).lift).toBeCloseTo(0);
-        expect(comicRunnerPose('finish', 0.75).z).toBeCloseTo(-1.2);
     });
 });

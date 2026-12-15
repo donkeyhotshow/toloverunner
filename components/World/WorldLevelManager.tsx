@@ -46,6 +46,7 @@ import { getDynamicCullingManager } from '../../infrastructure/rendering/Dynamic
 
 export const WorldLevelManager: React.FC = React.memo(() => {
     const isPlaying = useIsPlaying();
+    const clearFinishView = useStore(s => s.status === GameStatus.FINISHING || s.status === GameStatus.VICTORY);
     const laneCount = useStore(state => state.laneCount);
     const hasStarted = useStore(state => state.sessionStartTime !== 0);
     const biome = useStore(state => state.biome);
@@ -249,7 +250,12 @@ export const WorldLevelManager: React.FC = React.memo(() => {
                     store.increaseDistance(accumulatedScoreDistance.current, accumulatedScoreDt.current);
                     accumulatedScoreDistance.current = 0;
                     accumulatedScoreDt.current = 0;
-                    if (alive) store.setStatus(GameStatus.VICTORY);
+                    if (alive) {
+                        store.setStatus(GameStatus.FINISHING);
+                        // Save the finish even if the player closes the page during the shot.
+                        const finished = useStore.getState();
+                        finished.endGameSession(finished.score, Math.round(finished.timePlayed * 1000));
+                    }
                 }
             } catch (e) {
                 debugError('WorldUpdate Error:', e);
@@ -268,31 +274,13 @@ export const WorldLevelManager: React.FC = React.memo(() => {
             {/* 🛡️ DECORATION (New Biome Decor) */}
             <BiomeDecorRenderer biome={biome} totalDistanceRef={totalDistanceRef} />
 
-            {/* 4. Instanced Objects (Coins, Genes) */}
-            {/* LaneMarkers removed in favor of texture-based markings for better performance/bending */}
-            {/* <LaneMarkers totalDistanceRef={totalDistanceRef} /> */}
-
-            {/* 🛑 OBSTACLES & PICKUPS RESTORED (Stabilized) */}
-            <InstancedLevelObjects
-                pickupsRef={pickupsRef}
-                totalDistanceRef={totalDistanceRef}
-            />
-            <VirusObstacles
-                objectsRef={obstaclesRef}
-                totalDistanceRef={totalDistanceRef}
-            />
-            {/* 🛑 SPECIALIZED OBSTACLES (Jump/Slide/Dodge) */}
-            <NewObstaclesRenderer
-                objectsRef={specialObstaclesRef}
-                totalDistanceRef={totalDistanceRef}
-            />
-            {/* 🦠 BIOLOGIC ENEMIES (Globus, Virus, Bacteria) */}
-            <BiologicEnemiesRenderer
-                objectsRef={biologicEnemiesRef}
-                totalDistanceRef={totalDistanceRef}
-            />
-            <WarningIndicator objectsRef={obstaclesRef} totalDistanceRef={totalDistanceRef} />
-
+            <group name="InteractiveTrackObjects" visible={!clearFinishView}>
+                <InstancedLevelObjects pickupsRef={pickupsRef} totalDistanceRef={totalDistanceRef} />
+                <VirusObstacles objectsRef={obstaclesRef} totalDistanceRef={totalDistanceRef} />
+                <NewObstaclesRenderer objectsRef={specialObstaclesRef} totalDistanceRef={totalDistanceRef} />
+                <BiologicEnemiesRenderer objectsRef={biologicEnemiesRef} totalDistanceRef={totalDistanceRef} />
+                <WarningIndicator objectsRef={obstaclesRef} totalDistanceRef={totalDistanceRef} />
+            </group>
 
             <FinishEgg distanceRef={visualDistanceRef} />
         </group>

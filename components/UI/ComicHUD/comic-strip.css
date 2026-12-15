@@ -126,3 +126,7 @@
 .strip-victory-trophy { display: flex; justify-content: center; margin-top: -37px; }
 .strip-victory-trophy > div { width: 80px; height: 80px; }
 .strip-victory-panel button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; }
+
+.finish-caption { position: absolute; inset: 0; pointer-events: none; }
+.finish-caption strong { position:absolute; top:max(18px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%) rotate(-5deg); color:#ffe2a5; font-size:clamp(25px,5vw,52px); font-weight:950; text-shadow:3px 4px #211020,-2px -2px #211020; }
+.finish-caption button { position:absolute; bottom:max(13px, env(safe-area-inset-bottom)); right:max(13px, env(safe-area-inset-right)); pointer-events:auto; min-height:44px; padding:4px 10px; }

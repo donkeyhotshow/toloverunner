@@ -1,3 +1,4 @@
+import { WEAK_BACTERIUM } from './slideKnockout';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -219,7 +220,8 @@ export class CollisionSystem {
 
             const comic = obj.type === ObjectType.OBSTACLE_JUMP ? RUNNER_HAZARDS.jump
                 : obj.type === ObjectType.OBSTACLE_SLIDE ? RUNNER_HAZARDS.slide
-                : obj.type === ObjectType.OBSTACLE_DODGE ? RUNNER_HAZARDS.dodge : undefined;
+                : obj.type === ObjectType.OBSTACLE_DODGE ? RUNNER_HAZARDS.dodge
+                : obj.type === ObjectType.BACTERIA_HAPPY ? WEAK_BACTERIUM : undefined;
 
             // Глубина по Z в зависимости от типа (для стабильного CCD)
             let objDepth = CollisionSystem.OBSTACLE_DEPTH_Z;
@@ -324,7 +326,7 @@ export class CollisionSystem {
             const renderedHalfWidth = obj.width != null && obj.width > 0
                 ? obj.width * 0.5
                 : (comic?.width ?? 0) * 0.5;
-            const usesExplicitWidth = obj.type === ObjectType.OBSTACLE_JUMP ||
+            const usesExplicitWidth = obj.type === ObjectType.BACTERIA_HAPPY || obj.type === ObjectType.OBSTACLE_JUMP ||
                 obj.type === ObjectType.OBSTACLE_SLIDE ||
                 obj.type === ObjectType.OBSTACLE_DODGE ||
                 obj.type === ObjectType.CELL_MEMBRANE ||

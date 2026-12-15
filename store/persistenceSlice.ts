@@ -59,7 +59,8 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
         endGameSession: (finalScore: number, durationMs: number) => {
             const id = get().sessionStartTime;
             const previous = id !== 0 && recorded?.id === id ? recorded : undefined;
-            const won = get().status === GameStatus.VICTORY;
+            const status = get().status;
+            const won = status === GameStatus.FINISHING || status === GameStatus.VICTORY;
             recorded = { id, score: finalScore, duration: durationMs, won };
             set(s => ({
                 stats: {

@@ -1,8 +1,12 @@
 import { InkOutline } from './InkOutline';
 import React, { useRef, useMemo, useEffect } from 'react';
-import { InstancedMesh, Object3D, MeshToonMaterial } from 'three';
+import { Color, InstancedMesh, Object3D, MeshToonMaterial } from 'three';
 
 import { GameObject, ObjectType } from '../../types';
+import { WEAK_BACTERIUM } from '../../core/physics/slideKnockout';
+
+const normalBacterium = new Color('#3d6b3d');
+const weakBacterium = new Color(WEAK_BACTERIUM.color);
 import { getGeometryPool } from '../../infrastructure/rendering/GeometryPool';
 import { scheduleMatrixUpdate } from '../System/InstanceUpdateScheduler';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
@@ -64,7 +68,7 @@ export const BiologicEnemiesRenderer: React.FC<{
     }, []);
     const bacteriaMat = useMemo(() => {
         const mat = new MeshToonMaterial({ 
-            color: '#3d6b3d', // Matte olive green
+            color: '#ffffff', // individual colors set per instance
         }); // GREEN - no emissive
         applyWorldBending(mat); return mat;
     }, []);
@@ -192,7 +196,11 @@ export const BiologicEnemiesRenderer: React.FC<{
                     if (bacteriaCount >= MAX_COUNT) continue;
                     
                     const breathe = 1.0 + Math.sin(time * 3 + phase) * 0.1;
-                    if (type === ObjectType.BACTERIA_WALL) {
+                    if (type === ObjectType.BACTERIA_HAPPY) {
+                        _dummy.scale.set(WEAK_BACTERIUM.width / 2 * breathe, WEAK_BACTERIUM.height / 2 * breathe, WEAK_BACTERIUM.halfDepth);
+                        _dummy.position.y = curve.y + WEAK_BACTERIUM.height / 2;
+                        _dummy.rotation.z = Math.sin(time * 4 + phase) * 0.18;
+                    } else if (type === ObjectType.BACTERIA_WALL) {
                         _dummy.scale.set(3.0 * breathe, 4.0 * breathe, 2.0 * breathe); // Higher wall
                         _dummy.position.y = curve.y + 2.0;
                         _dummy.rotation.z = Math.sin(time + phase) * 0.1;
@@ -205,6 +213,7 @@ export const BiologicEnemiesRenderer: React.FC<{
                     }
 
                     _dummy.updateMatrix();
+                    bacteriaMeshRef.current?.setColorAt(bacteriaCount, type === ObjectType.BACTERIA_HAPPY ? weakBacterium : normalBacterium);
                     bacteriaMeshRef.current?.setMatrixAt(bacteriaCount++, _dummy.matrix);
                 }
                 // 🔴 ПАТОГЕНИ (ВИРУСЫ)
@@ -248,7 +257,11 @@ export const BiologicEnemiesRenderer: React.FC<{
             }
 
             if (wormMeshRef.current) { wormMeshRef.current.count = wormCount; scheduleMatrixUpdate(wormMeshRef.current); }
-            if (bacteriaMeshRef.current) { bacteriaMeshRef.current.count = bacteriaCount; scheduleMatrixUpdate(bacteriaMeshRef.current); }
+            if (bacteriaMeshRef.current) {
+                bacteriaMeshRef.current.count = bacteriaCount;
+                if (bacteriaMeshRef.current.instanceColor) bacteriaMeshRef.current.instanceColor.needsUpdate = true;
+                scheduleMatrixUpdate(bacteriaMeshRef.current);
+            }
             if (virusMeshRef.current) { virusMeshRef.current.count = virusCount; scheduleMatrixUpdate(virusMeshRef.current); }
             if (immuneMeshRef.current) { immuneMeshRef.current.count = immuneCount; scheduleMatrixUpdate(immuneMeshRef.current); }
             if (membraneMeshRef.current) { membraneMeshRef.current.count = membraneCount; scheduleMatrixUpdate(membraneMeshRef.current); }

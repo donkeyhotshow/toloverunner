@@ -163,6 +163,7 @@ const AppContent: React.FC = () => {
     status === GameStatus.PLAYING ||
     status === GameStatus.COUNTDOWN ||
     status === GameStatus.PAUSED ||
+    status === GameStatus.FINISHING ||
     status === GameStatus.VICTORY ||
     status === GameStatus.GAME_OVER;
 

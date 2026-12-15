@@ -8,6 +8,7 @@ type GameEvents = {
     // Player events
     'player:collect': { type: string; points: number; color?: string };
     'player:collect-strong': { position: [number, number, number] };
+    'player:slide-knockout': { position: [number, number, number]; direction: number; points: number };
     'player:hit': { lives: number; damage: number };
     'player:hit-vfx': { position: [number, number, number] };
     'player:death': { score: number; distance: number };

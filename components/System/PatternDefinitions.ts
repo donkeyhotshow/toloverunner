@@ -42,7 +42,8 @@ export const TYPE_MAP_KEYS = {
     MAGNET: 7,
     OBSTACLE_JUMP: 8,
     OBSTACLE_SLIDE: 9,
-    OBSTACLE_DODGE: 10
+    OBSTACLE_DODGE: 10,
+    BACTERIA_HAPPY: 11
 } as const;
 
 const COLORS = {
@@ -58,7 +59,7 @@ export const PATTERNS: PatternDef[] = [
     {
         id: 'proto_run_intro',
         difficulty: PatternDifficulty.EASY,
-        length: 45,
+        length: 55,
         items: [
             { type: 'COIN', lane: 0, zOffset: 8 },
             { type: 'COIN', lane: 0, zOffset: 14 },
@@ -70,6 +71,7 @@ export const PATTERNS: PatternDef[] = [
             { type: 'OBSTACLE_JUMP', lane: -1, zOffset: 25, width: 1.3, height: 1 },
             { type: 'OBSTACLE_SLIDE', lane: 1, zOffset: 33, width: 1.55 },
             { type: 'OBSTACLE_DODGE', lane: -1, zOffset: 41, width: 1.4 },
+            { type: 'BACTERIA_HAPPY', lane: 1, zOffset: 49 },
         ]
     },
     {
