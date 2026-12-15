@@ -1,5 +1,5 @@
 import { devices, expect, test } from '@playwright/test';
-import type { Camera, Mesh, Scene, ShaderMaterial } from 'three';
+import type { Camera, InstancedMesh, Mesh, Scene, ShaderMaterial } from 'three';
 import { openRunner, startRun, state } from './support';
 
 test.use({ ...devices['iPhone 13'], defaultBrowserType: 'chromium', video: 'off' });
@@ -35,6 +35,9 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
       roadY: road.position.y,
       pitch: road.rotation.x,
       textureDistance: Number(road.material.uniforms.uOffset?.value),
+      headInk: Boolean(scene?.getObjectByName('RunnerHeadInk')),
+      tailInk: Boolean(scene?.getObjectByName('RunnerTailInk')),
+      coinInk: (scene?.getObjectByName('CoinInk') as InstancedMesh | undefined)?.count ?? 0,
       leftWall: scene?.getObjectByName('RunnerWallLeft')?.position.x ?? 0,
       rightWall: scene?.getObjectByName('RunnerWallRight')?.position.x ?? 0,
       squash: head.parent?.scale.y ?? 0,
@@ -52,6 +55,8 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
   expect(standing!.textureDistance).toBeGreaterThan(0);
   expect(standing!.leftWall).toBeLessThan(-2);
   expect(standing!.rightWall).toBeGreaterThan(2);
+  expect(standing).toMatchObject({ headInk: true, tailInk: true });
+  await expect.poll(async () => (await model())?.coinInk).toBeGreaterThan(0);
   expect(standing).toMatchObject({ facePointsForward: true, cameraBehindFace: true, faceVisible: false });
 
   await page.getByTestId('touch-right').tap();

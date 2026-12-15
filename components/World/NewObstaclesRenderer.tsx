@@ -9,13 +9,13 @@ import React, { useRef, useMemo, useEffect } from 'react';
 import { InstancedMesh, Object3D, MeshToonMaterial, Color } from 'three';
 
 const WHITE_TINT = new Color('#FFFFFF');
-import { SelectiveOutline } from './SelectiveOutline';
+import { InkOutline } from './InkOutline';
 import { GameObject, ObjectType, BiomeType, BiomeConfig } from '../../types';
 import { getGeometryPool } from '../../infrastructure/rendering/GeometryPool';
 import { scheduleMatrixUpdate } from '../System/InstanceUpdateScheduler';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
 import { safeDispose } from '../../utils/errorHandler';
-import { getPerformanceManager, QualityLevel } from '../../infrastructure/performance/PerformanceManager';
+import { getPerformanceManager } from '../../infrastructure/performance/PerformanceManager';
 import { CurveHelper } from '../../core/utils/CurveHelper';
 import { applyWorldBending } from './WorldBendingShader';
 import { getDynamicCullingManager } from '../../infrastructure/rendering/DynamicCullingManager';
@@ -33,8 +33,6 @@ export const NewObstaclesRenderer: React.FC<{
     const dodgeMeshRef = useRef<InstancedMesh>(null);
 
     const MAX_COUNT = 100; // Cap for special obstacles
-    const pm = getPerformanceManager();
-    const showOutlines = pm.getCurrentQuality() >= QualityLevel.MEDIUM;
 
     const _dummy = useMemo(() => new Object3D(), []);
 
@@ -64,9 +62,7 @@ export const NewObstaclesRenderer: React.FC<{
         const mat = new MeshToonMaterial({
             color: '#DAA520', // 🍯 Golden Mucus
             emissive: '#8B4513',
-            emissiveIntensity: 0.2,
-            transparent: true,
-            opacity: 0.7
+            emissiveIntensity: 0.2
         });
         applyWorldBending(mat);
         return mat;
@@ -237,13 +233,13 @@ export const NewObstaclesRenderer: React.FC<{
     return (
         <group>
             <instancedMesh ref={jumpMeshRef} args={[jumpGeo, jumpMat, MAX_COUNT]} frustumCulled={true}>
-                {showOutlines && <SelectiveOutline thickness={0.12} color="#000000" />}
+                <InkOutline name="JumpHazardInk" pixels={2.2} />
             </instancedMesh>
             <instancedMesh ref={slideMeshRef} args={[slideGeo, slideMat, MAX_COUNT]} frustumCulled={true}>
-                {showOutlines && <SelectiveOutline thickness={0.08} color="#000000" />}
+                <InkOutline name="SlideHazardInk" pixels={2.2} />
             </instancedMesh>
             <instancedMesh ref={dodgeMeshRef} args={[dodgeGeo, dodgeMat, MAX_COUNT]} frustumCulled={true}>
-                {showOutlines && <SelectiveOutline thickness={0.18} color="#000000" />}
+                <InkOutline name="DodgeHazardInk" pixels={2.2} />
             </instancedMesh>
         </group>
     );

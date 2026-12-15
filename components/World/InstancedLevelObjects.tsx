@@ -8,7 +8,7 @@
 import React, { useRef, useMemo, useEffect } from 'react';
 import { Object3D, MeshToonMaterial } from 'three';
 import { InstancedMesh } from 'three';
-import { Outlines } from '../System/OutlinesShim';
+import { InkOutline } from './InkOutline';
 import { GameObject, ObjectType } from '../../types';
 import { SAFETY_CONFIG } from '../../constants';
 import { getGeometryPool } from '../../infrastructure/rendering/GeometryPool';
@@ -32,7 +32,6 @@ export const InstancedLevelObjects: React.FC<{
 
     const MAX_COUNT = SAFETY_CONFIG.MAX_OBJECTS;
     const pm = getPerformanceManager();
-    const showOutlines = pm.getCurrentQuality() >= QualityLevel.MEDIUM;
 
     // Smart culling: use frustum culling for performance
     // Only disable for very high quality mode where we want everything visible
@@ -72,8 +71,7 @@ export const InstancedLevelObjects: React.FC<{
         const mat = new MeshToonMaterial({
             color: '#1E90FF', // DodgerBlue
             emissive: '#00008B',
-            transparent: true,
-            opacity: 0.6
+            emissiveIntensity: 0.24
         });
         applyWorldBending(mat);
         return mat;
@@ -194,25 +192,25 @@ export const InstancedLevelObjects: React.FC<{
 
         registerGameLoopCallback('renderUpdate', callback);
         return () => unregisterGameLoopCallback('renderUpdate', callback);
-    }, [pickupsRef, totalDistanceRef, MAX_COUNT, showOutlines, _dummy]);
+    }, [pickupsRef, totalDistanceRef, MAX_COUNT, _dummy]);
 
     return (
         <group>
             {/* Pickups */}
             <instancedMesh ref={coinMeshRef} args={[coinGeo, coinMat, MAX_COUNT / 2]} frustumCulled={false} renderOrder={8}>
-                {showOutlines && <Outlines thickness={0.05} color="#000000" />}
+                <InkOutline name="CoinInk" pixels={1.8} />
             </instancedMesh>
             <instancedMesh ref={geneMeshRef} args={[geneGeo, geneMat, MAX_COUNT / 4]} frustumCulled={false} renderOrder={8}>
-                {showOutlines && <Outlines thickness={0.05} color="#000000" />}
+                <InkOutline name="GeneInk" pixels={1.8} />
             </instancedMesh>
             <instancedMesh ref={shieldMeshRef} args={[shieldGeo, shieldMat, MAX_COUNT / 8]} frustumCulled={false} renderOrder={8}>
-                {showOutlines && <Outlines thickness={0.05} color="#000000" />}
+                <InkOutline name="ShieldInk" pixels={1.8} />
             </instancedMesh>
             <instancedMesh ref={boostMeshRef} args={[boostGeo, boostMat, MAX_COUNT / 8]} frustumCulled={false} renderOrder={8}>
-                {showOutlines && <Outlines thickness={0.05} color="#000000" />}
+                <InkOutline name="BoostInk" pixels={1.8} />
             </instancedMesh>
             <instancedMesh ref={magnetMeshRef} args={[magnetGeo, magnetMat, MAX_COUNT / 8]} frustumCulled={false} renderOrder={8}>
-                {showOutlines && <Outlines thickness={0.05} color="#000000" />}
+                <InkOutline name="MagnetInk" pixels={1.8} />
             </instancedMesh>
         </group>
     );

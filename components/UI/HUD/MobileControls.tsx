@@ -18,7 +18,7 @@ export const MobileControls: React.FC = () => {
         store.setLocalPlayerState({ lane: Math.max(-edge, Math.min(edge, store.localPlayerState.lane + direction)) });
     };
     const stopSlide = () => useStore.getState().setLocalPlayerState({ isSliding: false });
-    const button = 'h-12 w-12 sm:h-14 sm:w-14 bg-slate-950/75 text-cyan-50 rounded-xl border border-cyan-300/50 grid place-items-center touch-none select-none active:bg-cyan-700 focus-visible:outline-2 focus-visible:outline-cyan-300';
+    const button = 'h-12 w-12 sm:h-14 sm:w-14 bg-[#d5e8ff] text-[#151731] rounded-xl border-[2.5px] border-black shadow-[2px_3px_0_#04030a] grid place-items-center touch-none select-none active:bg-[#7eeadb] focus-visible:outline-2 focus-visible:outline-cyan-300';
 
     return (
         <div

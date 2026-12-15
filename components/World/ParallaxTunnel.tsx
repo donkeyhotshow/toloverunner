@@ -32,10 +32,10 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
         uDistance: { value: 0 },
         uPulse: { value: 0 },
         // Deep blue-violet shell and bioluminescent ribs
-        uColorFlesh:  { value: new THREE.Color('#27203F') },
-        uColorDeep:   { value: new THREE.Color('#17172C') },
-        uColorHighlight: { value: new THREE.Color('#407D8E') },
-        uColorGroove: { value: new THREE.Color('#111427') },
+        uColorFlesh:  { value: new THREE.Color('#302948') },
+        uColorDeep:   { value: new THREE.Color('#211C37') },
+        uColorHighlight: { value: new THREE.Color('#629FA7') },
+        uColorGroove: { value: new THREE.Color('#18152E') },
         uPatternLength: { value: PATTERN_LENGTH },
       },
       vertexShader: `
@@ -88,7 +88,9 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
 
           // Curved ribs and dim veins read as depth instead of flashing bands.
           float foldPhase = uv.y * 10.0 + 0.07 * sin(vAngle * 3.0 + uv.y);
-          float rib = pow(0.5 + 0.5 * cos(foldPhase * 6.28318), 7.0);
+          float ribSignal = 0.5 + 0.5 * cos(foldPhase * 6.28318);
+          float rib = smoothstep(0.86, 0.94, ribSignal);
+          float ribInk = smoothstep(0.75, 0.86, ribSignal) * (1.0 - rib);
           float tissue = 0.5 + 0.5 * cos(vAngle * 3.0 - uv.y * 7.5 + sin(uv.y * 4.0));
           float wallLight = 0.5 + 0.5 * sin(vAngle + 0.45);
           vec3 baseColor = mix(uColorGroove, uColorFlesh, tissue * 0.48 + wallLight * 0.24);
@@ -97,7 +99,8 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
           float n = hash(floor(uv * vec2(88.0, 130.0)));
           float glints = step(0.988, n) * seam * 0.16;
           float pulse = 0.92 + 0.08 * sin(uTime * 1.2 - uv.y * 12.0);
-          baseColor += uColorHighlight * (rib * (0.12 + wallLight * 0.21) * pulse + glints + uPulse * 0.08);
+          baseColor = mix(baseColor, vec3(0.008, 0.005, 0.014), ribInk * 0.68);
+          baseColor += uColorHighlight * (rib * (0.15 + wallLight * 0.19) * pulse + glints + uPulse * 0.08);
           float haze = smoothstep(18.0, 125.0, vViewDepth);
           baseColor = mix(baseColor, uColorGroove * 0.58, haze * 0.78);
           gl_FragColor = vec4(baseColor, 1.0);

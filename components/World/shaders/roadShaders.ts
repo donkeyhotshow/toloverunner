@@ -36,11 +36,16 @@ export const roadFragmentShader = /* glsl */ `
     // like the coins and hazards. No seams or speed-dependent texture jumps.
     float track = uOffset - vWorldPos.z;
     float depthFade = smoothstep(2.0, 40.0, vViewDepth);
-    float strand = sin(vWorldPos.x * 1.4 + sin(track * 0.35) * 0.8) * 0.5 + 0.5;
-    float weave = sin(track * 1.18 + vWorldPos.x * 0.45) * 0.5 + 0.5;
     float shoulder = smoothstep(0.31, 0.49, abs(vUv.x - 0.5));
-    vec3 col = mix(uColor1, uColor2, 0.22 + strand * 0.14 + weave * 0.10);
-    col *= 1.0 - shoulder * 0.28;
+    float panel = fract(track / 8.0);
+    float panelShade = smoothstep(0.63, 0.67, panel) * (1.0 - smoothstep(0.95, 0.98, panel));
+    vec3 ink = vec3(0.006, 0.005, 0.013);
+    vec3 col = mix(uColor2, uColor1, 0.42 + panelShade * 0.23 + shoulder * 0.16);
+    // Halftone in the gutters only; keep the middle of the track visually quiet.
+    vec2 grid = vec2(vWorldPos.x, track) * vec2(12.0, 9.0);
+    float dotEdge = length(fract(grid) - 0.5);
+    float dots = (1.0 - smoothstep(0.15, 0.28, dotEdge)) * (1.0 - smoothstep(12.0, 30.0, vViewDepth));
+    col = mix(col, ink, dots * shoulder * 0.40);
     float lane = vUv.x * max(uLanes, 1.0);
     float lineDistance = abs(lane - floor(lane + 0.5));
     float aa = clamp(fwidth(lane), 0.006, 0.11);
@@ -52,7 +57,10 @@ export const roadFragmentShader = /* glsl */ `
     float reflectors = smoothstep(0.12, 0.18, warningPhase) * (1.0 - smoothstep(0.27, 0.33, warningPhase));
     float softLine = 1.0 - smoothstep(0.03, 0.11 + aa, lineDistance);
     float laneLight = laneLine * (0.15 + dash * 0.45);
-    col = mix(col, uAccent, max(laneLight + softLine * dash * 0.055, edge * (0.28 + 0.28 * reflectors)) * (1.0 - 0.40 * depthFade));
+    float laneInk = 1.0 - smoothstep(0.037, 0.050 + aa, lineDistance);
+    float edgeInk = 1.0 - smoothstep(0.017, 0.043, min(vUv.x, 1.0 - vUv.x));
+    col = mix(col, ink, max(laneInk * (0.24 + dash * 0.62), edgeInk * 0.94));
+    col = mix(col, uAccent, max(laneLight + softLine * dash * 0.055, edge * (0.44 + 0.24 * reflectors)) * (1.0 - 0.40 * depthFade));
     gl_FragColor = vec4(mix(col, uFogColor, smoothstep(25.0, 100.0, vViewDepth)), 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

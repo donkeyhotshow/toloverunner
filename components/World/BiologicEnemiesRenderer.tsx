@@ -1,3 +1,4 @@
+import { InkOutline } from './InkOutline';
 import React, { useRef, useMemo, useEffect } from 'react';
 import { InstancedMesh, Object3D, MeshToonMaterial } from 'three';
 
@@ -265,13 +266,21 @@ export const BiologicEnemiesRenderer: React.FC<{
 
     return (
         <group>
-            <instancedMesh ref={wormMeshRef} args={[wormBodyGeo, wormMat, MAX_COUNT]} frustumCulled={false} />
+            <instancedMesh ref={wormMeshRef} args={[wormBodyGeo, wormMat, MAX_COUNT]} frustumCulled={false}>
+                <InkOutline name="wormCellInk" pixels={1.9} />
+            </instancedMesh>
 
-            <instancedMesh ref={bacteriaMeshRef} args={[bacteriaBodyGeo, bacteriaMat, MAX_COUNT]} frustumCulled={false} />
+            <instancedMesh ref={bacteriaMeshRef} args={[bacteriaBodyGeo, bacteriaMat, MAX_COUNT]} frustumCulled={false}>
+                <InkOutline name="bacteriaCellInk" pixels={1.9} />
+            </instancedMesh>
 
-            <instancedMesh ref={virusMeshRef} args={[virusGeo, virusMat, MAX_COUNT]} frustumCulled={false} />
+            <instancedMesh ref={virusMeshRef} args={[virusGeo, virusMat, MAX_COUNT]} frustumCulled={false}>
+                <InkOutline name="virusCellInk" pixels={1.9} />
+            </instancedMesh>
 
-            <instancedMesh ref={immuneMeshRef} args={[immuneCellGeo, immuneMat, MAX_COUNT]} frustumCulled={false} />
+            <instancedMesh ref={immuneMeshRef} args={[immuneCellGeo, immuneMat, MAX_COUNT]} frustumCulled={false}>
+                <InkOutline name="immuneCellInk" pixels={1.9} />
+            </instancedMesh>
 
             <instancedMesh ref={membraneMeshRef} args={[membraneGeo, membraneMat, MAX_COUNT]} frustumCulled={false} />
 

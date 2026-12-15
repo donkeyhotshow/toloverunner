@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { AnimState } from './PlayerController';
 import { runnerScaleY } from './runnerPose';
 import { damp } from '../../utils/damp';
+import { InkOutline } from '../World/InkOutline';
 
 export interface ToonSpermProps {
   speed?: number;
@@ -21,7 +22,7 @@ const TAIL_RINGS = 22;
 const TAIL_SIDES = 8;
 const TAIL_LENGTH = 2.55;
 const HEAD_RADIUS = 0.57;
-const HEAD_OUTLINE_SCALE = 1.055;
+const HEAD_OUTLINE_SCALE = 1.04;
 
 function createTailGeometry() {
   const geometry = new THREE.BufferGeometry();
@@ -67,71 +68,38 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
   const styleRef = useRef({ amplitude: 0.32, drag: 0, length: TAIL_LENGTH });
 
   const headGeo = useMemo(() => new THREE.SphereGeometry(HEAD_RADIUS, 24, 20), []);
-  const headOutlineGeo = useMemo(() => new THREE.SphereGeometry(HEAD_RADIUS, 24, 20), []);
   const eyeGeo = useMemo(() => new THREE.SphereGeometry(0.116, 16, 12), []);
   const pupilGeo = useMemo(() => new THREE.SphereGeometry(0.060, 10, 10), []);
   const hlGeo = useMemo(() => new THREE.SphereGeometry(0.022, 8, 8), []);
-  const outerGlowGeo = useMemo(() => new THREE.SphereGeometry(0.62, 24, 24), []);
   const tailGeo = useMemo(() => createTailGeometry(), []);
 
-  const bodyMat = useMemo(() => {
-    const material = new THREE.MeshStandardMaterial({
-      color: '#CFE5F0',
-      roughness: 0.31,
-      metalness: 0,
-      emissive: '#729DC3',
-      emissiveIntensity: 0.22,
-    });
-    // Soft teal edge light reads the silhouette even with the face turned away.
-    // This stays in the head pass and adds no extra mesh or transparency sorting.
-    material.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>
-        float pearlRim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.6);
-        float pearlSplit = smoothstep(-0.65, 0.65, normal.x);
-        totalEmissiveRadiance += mix(vec3(0.17, 0.34, 0.60), vec3(0.17, 0.76, 0.84), pearlSplit) * pearlRim * 0.38;`
-      );
-    };
-    return material;
+  const toonGradient = useMemo(() => {
+    const texture = new THREE.DataTexture(new Uint8Array([82, 82, 82, 255, 155, 155, 155, 255, 249, 249, 249, 255]), 3, 1, THREE.RGBAFormat);
+    texture.minFilter = THREE.NearestFilter;
+    texture.magFilter = THREE.NearestFilter;
+    texture.generateMipmaps = false;
+    texture.needsUpdate = true;
+    return texture;
   }, []);
-
-  const outlineMat = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        color: '#313358',
-        side: THREE.BackSide,
-      }),
-    []
-  );
+  const bodyMat = useMemo(() => new THREE.MeshToonMaterial({
+    color: '#F1F7FF',
+    gradientMap: toonGradient,
+    emissive: '#6A82AE',
+    emissiveIntensity: 0.25,
+  }), [toonGradient]);
 
   const smileGeo = useMemo(() => new THREE.TorusGeometry(0.107, 0.021, 6, 16, Math.PI * 0.72), []);
   const eyeWhiteMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#FFFFFF' }), []);
   const eyeBlackMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#111111' }), []);
   const eyeHlMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#FFFFFF' }), []);
 
-  const outerGlowMat = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        color: '#AEE3FF',
-        transparent: true,
-        opacity: 0.1,
-        side: THREE.BackSide,
-        depthWrite: false,
-      }),
-    []
-  );
-  const tailMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: '#BCECF5',
-        roughness: 0.28,
-        metalness: 0,
-        emissive: '#497DA5',
-        emissiveIntensity: 0.16,
-      }),
-    []
-  );
+  const tailMat = useMemo(() => new THREE.MeshToonMaterial({
+    color: '#B5E5F0',
+    gradientMap: toonGradient,
+    emissive: '#497DA5',
+    emissiveIntensity: 0.19,
+  }), [toonGradient]);
+  React.useEffect(() => () => toonGradient.dispose(), [toonGradient]);
 
   useFrame(({ camera }, delta) => {
     if (frozen) return;
@@ -218,9 +186,8 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     <group ref={groupRef} scale={scale * 0.82} frustumCulled={false} renderOrder={10}>
 
       <group ref={bodyRef} position={[0, HEAD_RADIUS * HEAD_OUTLINE_SCALE + 0.026, 0]}>
-        <mesh geometry={outerGlowGeo} material={outerGlowMat} frustumCulled={false} />
         <mesh ref={headRef} name="RunnerHead" geometry={headGeo} material={bodyMat} position={[0, 0, -0.015]} renderOrder={11} frustumCulled={false}>
-          <mesh geometry={headOutlineGeo} material={outlineMat} scale={HEAD_OUTLINE_SCALE} frustumCulled={false} />
+          <InkOutline name="RunnerHeadInk" pixels={2.7} />
 
           <group name="RunnerFaceForward" ref={faceRef} rotation={[0, Math.PI, 0]} visible={false}>
             <group ref={leftEye} position={[-0.213, 0.18, 0.492]}>
@@ -239,7 +206,9 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
             <mesh geometry={smileGeo} material={eyeBlackMat} position={[0, 0.055, 0.56]} rotation={[0, 0, Math.PI * 1.14]} />
           </group>
         </mesh>
-        <mesh name="RunnerTail" geometry={tailGeo} material={tailMat} frustumCulled={false} />
+        <mesh name="RunnerTail" geometry={tailGeo} material={tailMat} frustumCulled={false}>
+          <InkOutline name="RunnerTailInk" pixels={1.55} />
+        </mesh>
       </group>
     </group>
   );
