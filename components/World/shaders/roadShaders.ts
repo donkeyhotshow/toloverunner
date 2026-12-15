@@ -41,6 +41,8 @@ export const roadFragmentShader = /* glsl */ `
     float panelShade = smoothstep(0.63, 0.67, panel) * (1.0 - smoothstep(0.95, 0.98, panel));
     vec3 ink = vec3(0.006, 0.005, 0.013);
     vec3 col = mix(uColor2, uColor1, 0.42 + panelShade * 0.23 + shoulder * 0.16);
+    float membrane = 0.5 + 0.5 * cos(track * 1.45 + sin(vWorldPos.x * 2.7) * 1.1);
+    col = mix(col, uColor2, membrane * 0.10);
     // Halftone in the gutters only; keep the middle of the track visually quiet.
     vec2 grid = vec2(vWorldPos.x, track) * vec2(12.0, 9.0);
     float dotEdge = length(fract(grid) - 0.5);

@@ -31,11 +31,11 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
         uTime: { value: 0 },
         uDistance: { value: 0 },
         uPulse: { value: 0 },
-        // Deep blue-violet shell and bioluminescent ribs
-        uColorFlesh:  { value: new THREE.Color('#302948') },
-        uColorDeep:   { value: new THREE.Color('#211C37') },
-        uColorHighlight: { value: new THREE.Color('#629FA7') },
-        uColorGroove: { value: new THREE.Color('#18152E') },
+        // Inked terracotta folds and lilac shadows: a stylized living wall.
+        uColorFlesh:  { value: new THREE.Color('#853B5A') },
+        uColorDeep:   { value: new THREE.Color('#471E47') },
+        uColorHighlight: { value: new THREE.Color('#E78981') },
+        uColorGroove: { value: new THREE.Color('#37132D') },
         uPatternLength: { value: PATTERN_LENGTH },
       },
       vertexShader: `
@@ -87,10 +87,10 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
           vec2 uv = vec2(vUv.x, (uDistance - vWorldPos.z) / uPatternLength);
 
           // Curved ribs and dim veins read as depth instead of flashing bands.
-          float foldPhase = uv.y * 10.0 + 0.07 * sin(vAngle * 3.0 + uv.y);
+          float foldPhase = uv.y * 14.0 + 0.25 * sin(vAngle * 2.0 + uv.y * 2.1) + 0.10 * sin(vAngle * 5.0 - uv.y * 3.0);
           float ribSignal = 0.5 + 0.5 * cos(foldPhase * 6.28318);
-          float rib = smoothstep(0.86, 0.94, ribSignal);
-          float ribInk = smoothstep(0.75, 0.86, ribSignal) * (1.0 - rib);
+          float rib = smoothstep(0.58, 0.84, ribSignal);
+          float ribInk = smoothstep(0.43, 0.55, ribSignal) * (1.0 - rib);
           float tissue = 0.5 + 0.5 * cos(vAngle * 3.0 - uv.y * 7.5 + sin(uv.y * 4.0));
           float wallLight = 0.5 + 0.5 * sin(vAngle + 0.45);
           vec3 baseColor = mix(uColorGroove, uColorFlesh, tissue * 0.48 + wallLight * 0.24);
@@ -100,7 +100,11 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
           float glints = step(0.988, n) * seam * 0.16;
           float pulse = 0.92 + 0.08 * sin(uTime * 1.2 - uv.y * 12.0);
           baseColor = mix(baseColor, vec3(0.008, 0.005, 0.014), ribInk * 0.68);
-          baseColor += uColorHighlight * (rib * (0.15 + wallLight * 0.19) * pulse + glints + uPulse * 0.08);
+          baseColor += uColorHighlight * (rib * (0.10 + wallLight * 0.25) * pulse + glints + uPulse * 0.08);
+          float vein = abs(sin(vAngle * 3.0 + uv.y * 7.0 + sin(uv.y * 14.0) * 0.56));
+          float veinLine = (1.0 - smoothstep(0.019, 0.050, vein)) * (1.0 - smoothstep(24.0, 75.0, vViewDepth));
+          baseColor = mix(baseColor, uColorDeep * 0.62, veinLine * 0.43);
+          baseColor += uColorHighlight * pow(smoothstep(0.82, 1.0, ribSignal), 3.0) * 0.095;
           float haze = smoothstep(18.0, 125.0, vViewDepth);
           baseColor = mix(baseColor, uColorGroove * 0.58, haze * 0.78);
           gl_FragColor = vec4(baseColor, 1.0);

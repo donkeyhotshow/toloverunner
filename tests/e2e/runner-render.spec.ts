@@ -14,6 +14,25 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
   await startRun(page);
   await expect.poll(async () => (await state(page)).distance).toBeGreaterThan(0);
 
+  const organicScene = () => page.evaluate(() => {
+    const { __TOLOVERUNNER_SCENE__: scene, __TOLOVERUNNER_CAMERA__: camera } = window as Window & {
+      __TOLOVERUNNER_SCENE__?: Scene;
+      __TOLOVERUNNER_CAMERA__?: Camera;
+    };
+    const egg = scene?.getObjectByName('DistantEggLandmark');
+    if (!scene || !camera || !egg) return null;
+    const projection = egg.getWorldPosition(egg.position.clone()).project(camera);
+    return {
+      eggZ: egg.position.z,
+      visible: Math.abs(projection.x) < 1 && Math.abs(projection.y) < 1 && projection.z < 1,
+      virusCounts: ['jump', 'slide', 'dodge'].map(kind => (scene.getObjectByName(`ComicVirus-${kind}`) as InstancedMesh | undefined)?.count ?? 0),
+    };
+  });
+  await expect.poll(async () => (await organicScene())?.virusCounts.every(count => count > 0)).toBe(true);
+  const opening = (await organicScene())!;
+  expect(opening.visible).toBe(true);
+  expect(opening.eggZ).toBeLessThan(-80);
+
   const model = () => page.evaluate(() => {
     const debug = window as Window & {
       __TOLOVERUNNER_SCENE__?: Scene;
@@ -82,5 +101,6 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
   await expect.poll(async () => (await model())?.squash, { intervals: [25, 35, 50] }).toBeLessThan(0.81);
   expect(await model()).toMatchObject({ facePointsForward: true, cameraBehindFace: true, faceVisible: false });
   await release();
+  expect((await organicScene())!.eggZ).toBeLessThan(-80);
   expect(renderErrors).toEqual([]);
 });

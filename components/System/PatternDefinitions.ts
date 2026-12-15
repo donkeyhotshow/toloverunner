@@ -66,6 +66,10 @@ export const PATTERNS: PatternDef[] = [
             { type: 'COIN', lane: -1, zOffset: 28 },
             { type: 'COIN', lane: 1, zOffset: 28 },
             { type: 'GENE', lane: 0, zOffset: 36 },
+            // Side-lane previews teach the three silhouettes without blocking the opener.
+            { type: 'OBSTACLE_JUMP', lane: -1, zOffset: 25, width: 1.3, height: 1 },
+            { type: 'OBSTACLE_SLIDE', lane: 1, zOffset: 33, width: 1.55 },
+            { type: 'OBSTACLE_DODGE', lane: -1, zOffset: 41, width: 1.4 },
         ]
     },
     {

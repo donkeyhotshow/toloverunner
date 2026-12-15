@@ -90,11 +90,6 @@ export const useChunkSystem = (
                     else if (r < 0.6) type = ObjectType.VIRUS_KILLER_LOW;
                     else if (r < 0.8) type = ObjectType.BACTERIA_LOW;
                     else type = ObjectType.BACTERIA_HAPPY;
-                } else if (type === ObjectType.OBSTACLE_DODGE) {
-                    if (r < 0.5) type = ObjectType.BACTERIA_WALL;
-                    else type = ObjectType.MEMBRANE_WALL;
-                } else if (type === ObjectType.OBSTACLE_JUMP) {
-                    if (r < 0.3) type = ObjectType.GLOBUS_BOSS;
                 }
 
                 const rawPosition: [number, number, number] = [
@@ -177,11 +172,11 @@ export const useChunkSystem = (
         const timer = window.setTimeout(() => {
             performance.mark('tolove:track-ready');
             performance.mark('tolove:chunk-requested');
-            procGen.requestChunk(0, CHUNKS_PER_REQUEST, laneCount, biome);
+            procGen.requestChunk(0, CHUNKS_PER_REQUEST, laneCount, useStore.getState().biome);
             lastChunkDistance.current = CHUNKS_PER_REQUEST * CHUNK_SIZE;
         }, 0);
         return () => window.clearTimeout(timer);
-    }, [isPlaying, procGen, laneCount, biome, objectsRef, obstaclesRef, pickupsRef]);
+    }, [isPlaying, procGen, laneCount, objectsRef, obstaclesRef, pickupsRef]);
 
     return {
         checkChunkGeneration

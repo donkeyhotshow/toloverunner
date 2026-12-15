@@ -285,8 +285,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
             <WarningIndicator objectsRef={obstaclesRef} totalDistanceRef={totalDistanceRef} />
 
 
-            {/* 🏁 🎨 VQC: Гигантское яйцо на финише */}
-            <FinishEgg totalDistanceRef={totalDistanceRef} winDistance={WIN_DISTANCE} />
+            <FinishEgg distanceRef={visualDistanceRef} />
         </group>
     );
 });

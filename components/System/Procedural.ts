@@ -173,7 +173,9 @@ export class ProceduralSystem {
 
         while (currentZ > targetZ) {
             const useChunk = this.generator.random() < USE_CHUNK_PROB && ROAD_CHUNKS.length > 0;
-            const pattern = useChunk ? this.selectRoadChunk() : this.selectPattern(laneCount);
+            const firstPattern = this.totalGeneratedDistance === 0 && currentZ === 0;
+            const pattern = firstPattern ? PATTERNS[0] : useChunk ? this.selectRoadChunk() : this.selectPattern(laneCount);
+            const isIntro = firstPattern && pattern?.id === 'proto_run_intro';
 
             if (!pattern || pattern.items.length === 0) {
                 const fillerType = TYPE_MAP_KEYS.GENE;
@@ -188,20 +190,23 @@ export class ProceduralSystem {
                 const typeId = TYPE_MAP_KEYS[item.type] || 0;
                 // Drop former outer-lane entries rather than piling them on the inner lanes.
                 if (Math.abs(item.lane) > laneLimit) return;
-                const lane = item.lane;
-                
+                let lane = item.lane;
                 const z = currentZ - item.zOffset;
-                if (z <= targetZ || (HAZARDS.has(item.type) &&
-                    (-z < 24 || entersSafeLane(lane, item.width ?? 1, -z, laneLimit, this.routeOffset)))) return;
+                const width = item.width ?? 1;
+                if (z <= targetZ) return;
+                if (HAZARDS.has(item.type)) {
+                    if (-z < 24) return;
+                    if (isIntro && entersSafeLane(lane, width, -z, laneLimit, this.routeOffset)) lane = -lane;
+                    if (entersSafeLane(lane, width, -z, laneLimit, this.routeOffset)) return;
+                }
                 
                 const curve = CurveHelper.getCurveAt(z);
                 const x = curve.x + lane * LANE_WIDTH;
-                const baseY = item.yOffset ?? (typeId === TYPE_MAP_KEYS.OBSTACLE ? 0.7 : 0.5);
+                const isSpecial = typeId === TYPE_MAP_KEYS.OBSTACLE_JUMP || typeId === TYPE_MAP_KEYS.OBSTACLE_SLIDE || typeId === TYPE_MAP_KEYS.OBSTACLE_DODGE;
+                const baseY = item.yOffset ?? (isSpecial ? 0 : typeId === TYPE_MAP_KEYS.OBSTACLE ? 0.7 : 0.5);
                 const y = curve.y + baseY;
                 
                 const height = item.height ?? 1;
-                const width = item.width ?? 1;
-
                 let color = item.color;
 
                 if (typeId === TYPE_MAP_KEYS.OBSTACLE && !color) {
@@ -227,7 +232,7 @@ export class ProceduralSystem {
             });
 
             currentZ -= pattern.length;
-            const varyDist = useChunk ? 0 : (this.generator.random() * 5); 
+            const varyDist = useChunk || isIntro ? 0 : (this.generator.random() * 5);
             currentZ -= varyDist;
             
             currentZ = Math.floor(currentZ);

@@ -82,7 +82,7 @@ export const VictoryScreen: React.FC = () => {
                     
                     <p className="text-center text-sm font-black text-black/50 uppercase tracking-widest mb-8 flex items-center justify-center gap-2">
                         <Sparkles className="w-4 h-4 text-[#ffd700]" />
-                        Ціль досягнуто
+                        Дистанцію подолано
                         <Sparkles className="w-4 h-4 text-[#ffd700]" />
                     </p>
 
