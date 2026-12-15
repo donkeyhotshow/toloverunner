@@ -44,8 +44,7 @@ export class PlayerPhysics {
         gravity: GRAVITY_Y,
         jumpForce: JUMP_FORCE_Y,
         doubleJumpForce: DOUBLE_JUMP_FORCE,
-        laneSpeed: 28,
-        laneDamping: 1.0,
+        laneSpeed: 31,
         maxVelocity: 200,
         groundY: 0,
         jumpBuffer: 0.15,
@@ -104,8 +103,11 @@ export class PlayerPhysics {
     requestJump(fromSwipe = false): void {
         // Near the floor, an upward swipe is a landing jump, not an accidental double jump.
         const descent = -this.velocity.y;
-        this.jumpOnLanding = fromSwipe && !this.isGrounded && descent > 0 &&
-            this.position.y / descent <= this.config.jumpBuffer;
+        const height = Math.max(0, this.position.y);
+        // Stable quadratic root for distance covered under the same falling gravity used by the simulation.
+        const closingSpeed = Math.sqrt(descent * descent + 4 * this.config.gravity * height);
+        const landingSeconds = descent > 0 ? 2 * height / (descent + closingSpeed) : Infinity;
+        this.jumpOnLanding = fromSwipe && !this.isGrounded && landingSeconds <= this.config.jumpBuffer;
         this.diveQueued = false;
         this.slideBuffer = 0;
         this.jumpBufferTimer = this.config.jumpBuffer;
@@ -221,14 +223,18 @@ export class PlayerPhysics {
         }
 
         const targetX = this.targetLane * LANE_WIDTH;
-        const airMult = this.isGrounded ? 1.0 : this.config.airControl;
-
-        const springK = Math.pow(this.config.laneSpeed, 2);
-        const dampingD = 2 * this.config.laneSpeed * this.config.laneDamping;
-
-        const accel = (springK * (targetX - this.currentLanePos) - dampingD * this.laneVelocity) * airMult;
-        this.laneVelocity += accel * safeDt;
-        this.currentLanePos += this.laneVelocity * safeDt;
+        // Exact critically damped solution: direction changes are smooth and don't
+        // overshoot under long frames. 30 and 120 Hz trace the same lane trajectory.
+        const frequency = this.config.laneSpeed * (this.isGrounded ? 1 : this.config.airControl);
+        const error = this.currentLanePos - targetX;
+        const term = this.laneVelocity + frequency * error;
+        const decay = Math.exp(-frequency * safeDt);
+        this.currentLanePos = targetX + (error + term * safeDt) * decay;
+        this.laneVelocity = (this.laneVelocity - frequency * term * safeDt) * decay;
+        if (Math.abs(this.currentLanePos - targetX) < .0001 && Math.abs(this.laneVelocity) < .01) {
+            this.currentLanePos = targetX;
+            this.laneVelocity = 0;
+        }
 
         const maxLaneX = LANE_WIDTH * 2;
         this.currentLanePos = Math.max(-maxLaneX, Math.min(maxLaneX, this.currentLanePos));
@@ -239,7 +245,7 @@ export class PlayerPhysics {
         this.position.x = Math.max(-maxLaneX, Math.min(maxLaneX, this.position.x));
         // Recoil is visual/vertical; the runner and colliders share the same Z plane.
         this.position.z = 0;
-        this.recoilVelocity.multiplyScalar(this.config.recoilDamping);
+        this.recoilVelocity.multiplyScalar(this.config.recoilDamping ** (safeDt * 60));
         if (this.recoilVelocity.lengthSq() < 0.01) this.recoilVelocity.set(0, 0, 0);
 
         if (!this.isGrounded) {

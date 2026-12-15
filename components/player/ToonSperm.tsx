@@ -186,7 +186,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     style.lift = damp(style.lift, isSliding ? -0.14 : anim === 'jump' ? -0.22 : anim === 'fall' ? 0.24 : 0.035, 10, dt);
     // Anchor the first ring under the animated head after its banks and squash.
     const pose = bodyRef.current;
-    tailRoot.set(0, headBob - 0.32, 0.40);
+    tailRoot.set(0, headBob - 0.42, 0.34);
     if (pose) {
       pose.updateMatrix();
       tailRoot.applyMatrix4(pose.matrix);
@@ -196,10 +196,10 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     for (let i = 0; i < TAIL_RINGS; i++) {
       const t = i / (TAIL_RINGS - 1);
       const wave = phase - t * 6.8;
-      const drop = Math.sin(Math.PI * Math.min(1, t * 2.3) / 2) * (isSliding ? .075 : .29);
+      const drop = Math.sin(Math.PI * Math.min(1, t * 3.1) / 2) * (isSliding ? .10 : .35);
       tailCenters[i]!.set(
         tailRoot.x + ((.36 + Math.sin(wave) * style.amplitude) - style.drag * .60) * t + .32 * Math.sin(Math.PI * t),
-        Math.max(.07, tailRoot.y - drop + (Math.cos(wave) * (isSliding ? .035 : .105) + style.lift) * t),
+        Math.max(.105 - .027 * t, tailRoot.y - drop + (Math.cos(wave) * (isSliding ? .023 : .064) + style.lift * .47) * t),
         tailRoot.z + style.length * 1.16 * t,
       );
     }
@@ -209,7 +209,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
       tangent.subVectors(tailCenters[Math.min(TAIL_RINGS - 1, i + 1)]!, tailCenters[Math.max(0, i - 1)]!).normalize();
       across.set(tangent.z, 0, -tangent.x).normalize();
       up.crossVectors(tangent, across);
-      const radius = 0.139 * (1 - i / (TAIL_RINGS - 1)) ** 1.40 + 0.010;
+      const radius = 0.125 * (1 - i / (TAIL_RINGS - 1)) ** 1.38 + 0.010;
       for (let j = 0; j < TAIL_SIDES; j++) {
         const u = RING_COS[j]! * radius;
         const v = RING_SIN[j]! * radius;
@@ -251,7 +251,9 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
                 <mesh geometry={hlGeo} material={eyeHlMat} position={[-0.034, 0.008, 0.148]} frustumCulled={false} />
               </mesh>
             </group>
-            <mesh geometry={smileGeo} material={eyeBlackMat} position={[0, 0.055, 0.56]} rotation={[0, 0, Math.PI * 1.14]} />
+            <mesh geometry={stripeGeo} material={eyeBlackMat} position={[-.19,.325,.475]} scale={[.078,.024,.024]} rotation-z={.22} />
+            <mesh geometry={stripeGeo} material={eyeBlackMat} position={[.19,.31,.487]} scale={[.072,.023,.025]} rotation-z={-.13} />
+            <mesh name="RunnerSmile" geometry={smileGeo} material={eyeBlackMat} position={[0, .032, .598]} rotation-z={Math.PI * 1.14} />
           </group>
         </mesh>
         <mesh name="RunnerTail" geometry={tailGeo} material={tailMat} frustumCulled={false}>

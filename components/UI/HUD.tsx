@@ -39,7 +39,6 @@ export const HUD: React.FC = React.memo(() => {
         const game = useStore.getState();
         if (game.status === GameStatus.FINISHING) game.setStatus(GameStatus.VICTORY);
     };
-    const startGameplay = useStore(s => s.startGameplay);
 
     return (
         <>
@@ -113,7 +112,7 @@ export const HUD: React.FC = React.memo(() => {
                 )}
 
                 {status === GameStatus.COUNTDOWN && (
-                    <CountdownScreen onComplete={startGameplay} />
+                    <CountdownScreen />
                 )}
 
                 {status === GameStatus.PAUSED && (

@@ -55,13 +55,16 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                 gameMode: mode,
                 lives: s.maxLives,
                 score: 0,
-                distance: 0
+                distance: 0,
+                isDashing: false,
+                dashCooldown: 0,
             }));
         },
 
         setGameMode: (mode: GameMode) => set({ gameMode: mode }),
 
         startGameplay: () => {
+            if (get().status !== GameStatus.COUNTDOWN) return;
             debugLog("⭐ startGameplay() CALLED");
             get().clearPendingGameplayTimeouts?.();
             const newSeed = Math.random().toString(36).substring(2, 15);

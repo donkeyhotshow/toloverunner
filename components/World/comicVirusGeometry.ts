@@ -22,6 +22,7 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
             layers[1]!.push(new ConeGeometry(.13, .68, 9).translate(x, .095, -.075));
             if (i % 2 === 0) sphere(2, x - .032, .102, .028, .018, .14, .013);
         }
+        for (const x of [-.44, .44]) sphere(1, x, -.38, .31, .035, .065, .038);
         for (const x of [-.39, -.20, -.01, .18, .37]) {
             layers[3]!.push(new BoxGeometry(.080, .17, .032).rotateZ(-.54).translate(x, -.379, .318));
         }
@@ -38,6 +39,10 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
         eye(-.17, .065, .293, .082, .111, .022);
         eye(.17, .05, .293, .096, .104, -.021);
         sphere(3, .014, -.09, .299, .066, .044, .039);
+        for (const [idx, x] of [-.43,-.31,.32,.44].entries()) {
+            sphere(1, x, -.01 + .025 * (idx % 2), .24, .064, .034, .07);
+            sphere(2, x, .023 + .025 * (idx % 2), .295, .02, .013, .018);
+        }
     } else if (kind === 'dodge') {
         // A solid backing joins the ribs into a closed, unmistakably tall wall.
         rod(0, 0, .015, -.072, .255, .62, 0, 1.12);
@@ -51,6 +56,12 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
         eye(-.15, .245, .279, .096, .082, .018);
         eye(.15, .255, .279, .096, .081, -.023);
         rod(3, 0, .12, .299, .026, .16, Math.PI / 2, .57);
+        for (const y of [-.32,-.105]) {
+            for (const x of [-.18,0,.18]) {
+                sphere(1, x, y + x * .13, .27, .074, .032, .055);
+                sphere(3, x, y + x * .13, .315, .026, .015, .011);
+            }
+        }
     } else {
         // A tiny budding yeast cell: soft round body, two little buds, no spikes.
         sphere(0, -.08, -.05, 0, .41, .39, .36);
@@ -61,6 +72,10 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
         eye(.066, .08, .33, .08, .095, .027);
         layers[3]!.push(new TorusGeometry(.073, .023, 6, 10, Math.PI).rotateZ(Math.PI).translate(-.04, -.092, .353));
         sphere(2, .025, -.125, .376, .032, .036, .017);
+        for (const [x, y, z] of [[-.29,-.15,.292],[.19,-.10,.276],[.32,.164,.268]] as const) {
+            sphere(1, x, y, z, .062, .034, .026);
+            sphere(2, x - .015, y + .01, z + .025, .015, .010, .009);
+        }
     }
 
     const merged = layers.map(parts => {

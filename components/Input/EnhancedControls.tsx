@@ -13,6 +13,7 @@ import { debugLog } from '../../utils/debug';
 import { getPerformanceManager } from '../../infrastructure/performance/PerformanceManager';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
 import { useCombatSystem } from '../Gameplay/Combat/useCombatSystem';
+import { resolveRunnerSwipe } from './runnerSwipe';
 
 interface InputState {
     keys: Set<string>;
@@ -220,26 +221,20 @@ export class EnhancedInputManager {
         const deltaX = currentX - startX;
         const deltaY = currentY - startY;
 
-        this.commitSwipe(deltaX, deltaY);
+        this.commitSwipe(deltaX, deltaY, true);
 
         this.triggerEvent('touchend', { deltaX, deltaY });
     }
 
-    private commitSwipe(deltaX: number, deltaY: number) {
+    private commitSwipe(deltaX: number, deltaY: number, release = false) {
         const gesture = this.inputState.touch;
-        if (gesture.swiped || useStore.getState().status !== GameStatus.PLAYING ||
-            Math.max(Math.abs(deltaX), Math.abs(deltaY)) < 34) return;
+        if (gesture.swiped || useStore.getState().status !== GameStatus.PLAYING) return;
+        const direction = resolveRunnerSwipe(deltaX, deltaY, window.innerWidth, release);
+        if (!direction) return;
         gesture.swiped = true;
-        this.triggerEvent('swipe', { direction: this.getSwipeDirection(deltaX, deltaY), deltaX, deltaY });
+        this.triggerEvent('swipe', { direction, deltaX, deltaY });
+        eventBus.emit('system:play-sound', { sound: 'swipe', volume: .28 });
         this.playHaptic({ duration: 45, strongMagnitude: 0.35, weakMagnitude: 0.18 });
-    }
-
-    private getSwipeDirection(deltaX: number, deltaY: number): string {
-        if (Math.abs(deltaX) > Math.abs(deltaY)) {
-            return deltaX > 0 ? 'right' : 'left';
-        } else {
-            return deltaY > 0 ? 'down' : 'up';
-        }
     }
 
     // Обработчики геймпада

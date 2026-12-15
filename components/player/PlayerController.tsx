@@ -19,6 +19,7 @@ import { getRunnerPhase, shadowOpacity, type RunnerPhase } from './runnerPose';
 import { eventBus } from '../../utils/eventBus';
 import { comicRunnerPose, type ComicBeat } from './comicRunnerPose';
 import { ROAD_SURFACE_Y } from '../World/trackLayout';
+import { runnerOpeningPose } from './runnerOpening';
 
 interface PlayerControllerProps {
   visible?: boolean;
@@ -42,6 +43,8 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
 }) => {
   const reduceMotion = useReducedMotion();
   const costumeRef = useRef<THREE.Group>(null);
+  const headingRef = useRef<THREE.Group>(null);
+  const openingElapsed = useRef(0);
   const beat = useRef<{ kind: ComicBeat, t: number } | null>(null);
   const groupRef = useRef<THREE.Group>(null);
   const animStateRef = useRef<AnimState>('run');
@@ -54,6 +57,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
   const lastX = useRef<number | null>(null);
   const lastGrounded = useRef(true);
   const frozen = useStore(s => s.status !== GameStatus.PLAYING && s.status !== GameStatus.COUNTDOWN);
+  const counting = useStore(s => s.status === GameStatus.COUNTDOWN);
   const cinematic = useStore(s => s.status === GameStatus.FINISHING);
 
   useEffect(() => {
@@ -70,7 +74,19 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
   }, [reduceMotion]);
 
   useFrame((_, rawDelta) => {
-    const status = useStore.getState().status;
+    const state = useStore.getState();
+    const { status } = state;
+    if (status === GameStatus.COUNTDOWN) {
+      // Keep physics and the opening animation separate. Paused/hidden tabs do not eat the face reveal.
+      groupRef.current?.position.set(0, 0, 0);
+      if (!headingRef.current || document.hidden) return;
+      const pose = runnerOpeningPose(openingElapsed.current, Boolean(reduceMotion));
+      headingRef.current.rotation.y = pose.yaw;
+      if (pose.ready) state.startGameplay();
+      else openingElapsed.current += Math.min(rawDelta, .05);
+      return;
+    }
+    openingElapsed.current = 0;
     if (status === GameStatus.FINISHING || status === GameStatus.VICTORY) return;
     if (status !== GameStatus.PAUSED && costumeRef.current) {
       const current = beat.current;
@@ -91,7 +107,6 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
     if (frozen || !groupRef.current) return;
     const delta = Math.min(rawDelta, 1 / 20);
     const interpolated = getPhysicsStabilizer().getInterpolatedState();
-    const state = useStore.getState();
     const storeState = state.localPlayerState;
     dashRef.current = state.isDashing;
 
@@ -134,6 +149,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
         <shaderMaterial {...SHADOW_SHADER} uniforms={shadowUniforms.current} transparent depthWrite={false} />
       </mesh>
       <group ref={costumeRef} name="RunnerComicPose">
+        <group ref={headingRef} name="RunnerHeading" rotation-y={counting ? Math.PI : 0}>
       <ToonSperm
         speed={speed}
         scale={1}
@@ -144,6 +160,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
         landSquash={landSquashRef}
         lateralTilt={lateralTiltRef}
       />
+        </group>
       </group>
     </group>
   );

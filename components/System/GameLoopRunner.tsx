@@ -57,10 +57,11 @@ export const GameLoopRunner: React.FC = () => {
         const isPaused = currentStatus === GameStatus.PAUSED;
         const isMenu = currentStatus === GameStatus.MENU;
         const isPlaying = currentStatus === GameStatus.PLAYING;
+        const isCountdown = currentStatus === GameStatus.COUNTDOWN;
         const isGameOver = currentStatus === GameStatus.GAME_OVER;
         const isVictory = currentStatus === GameStatus.VICTORY;
 
-        if (!isPlaying && !isMenu && !isPaused && !isGameOver && !isVictory) return;
+        if (!isPlaying && !isCountdown && !isMenu && !isPaused && !isGameOver && !isVictory) return;
 
         const hitStopScale = hitStopManager.update(delta);
         const registryScale = getTimeScale();

@@ -144,3 +144,21 @@
 .strip-dash-progress { position:absolute; height:4px; bottom:0; left:0; right:0; background:#bdac9c; pointer-events:none; }
 .strip-dash-progress > i { display:block; height:100%; background:#237867; transition:width .095s linear; }
 @media (prefers-reduced-motion:reduce) { .strip-dash-progress > i { transition:none; } }
+
+.runner-start-card {
+  position: absolute;
+  top: calc(max(75px, env(safe-area-inset-top, 0px) + 64px) + min(4dvh, 30px));
+  left: 50%;
+  transform: translateX(-50%) rotate(-4deg);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.runner-start-card strong {
+  display: block;
+  padding: 5px 14px;
+  background: #ffe388;
+  font-size: clamp(20px, 5vw, 39px);
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+@media (max-height: 420px) { .runner-start-card { left: 22%; } }

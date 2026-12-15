@@ -160,7 +160,8 @@ const CameraController: React.FC = () => {
         localPlayerState.position[1],
         localPlayerState.position[2]
       );
-      if (interpolated) {
+      if (status === GameStatus.COUNTDOWN) playerPosRef.current.set(0, 0, 0);
+      else if (interpolated) {
         playerPosRef.current.set(interpolated.position.x, interpolated.position.y, interpolated.position.z);
       }
       const playerPos = playerPosRef.current;
