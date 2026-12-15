@@ -20,6 +20,26 @@ test.describe('mobile startup recovery', () => {
     await startRun(page);
   });
 
+  test('recovers once from a module error after the React app already loaded', async ({ page }) => {
+    let retries = 0;
+    page.on('request', request => {
+      if (request.isNavigationRequest() && request.url().includes('_runner_boot=')) retries++;
+    });
+    await page.addInitScript(() => {
+      if (new URL(location.href).searchParams.has('_runner_boot')) return;
+      const originalMark = performance.mark.bind(performance);
+      performance.mark = (name, options) => {
+        if (name === 'tolove:scene-mounted') throw new TypeError('Importing a module script failed.');
+        return originalMark(name, options);
+      };
+    });
+    await page.goto('/');
+    await expect(page.getByTestId('start-button')).toBeVisible({ timeout: 30_000 });
+    await expect.poll(() => retries).toBe(1);
+    await expect(page).not.toHaveURL(/_runner_boot/);
+    await startRun(page);
+  });
+
   test('stops after one automatic retry and offers a manual retry', async ({ page }) => {
     let requests = 0;
     let serverAvailable = false;
