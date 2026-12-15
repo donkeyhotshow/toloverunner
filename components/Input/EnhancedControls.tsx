@@ -502,9 +502,7 @@ export const EnhancedControls: React.FC = () => {
         const resetInputState = () => {
             const store = useStore.getState();
             // Flush InputManager's internal held-key set so no ghost presses survive
-            if (inputManager['inputState']?.keys?.clear) {
-                inputManager['inputState'].keys.clear();
-            }
+            inputManager['inputState']?.keys.clear();
             store.setLocalPlayerState({ isSliding: false, isJumping: false });
             store.stopJump();
         };

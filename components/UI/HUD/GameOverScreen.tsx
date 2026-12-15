@@ -39,6 +39,7 @@ export const GameOverScreen: React.FC = () => {
 
     return (
         <div
+            data-testid="game-over"
             className="absolute inset-0 flex items-center justify-center p-4 pointer-events-auto select-none"
             style={{
                 zIndex: UI_LAYERS.MODAL_CONTENT,
@@ -165,6 +166,7 @@ export const GameOverScreen: React.FC = () => {
                         )}
 
                         <ComicButton
+                            data-testid="retry-button"
                             onClick={() => restartGame()}
                             variant="danger"
                             size="lg"

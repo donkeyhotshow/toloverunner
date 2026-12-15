@@ -271,6 +271,8 @@ export interface GameObject {
   width?: number;   // For different obstacle widths
   properties?: Record<string, unknown>;
   collecting?: number; // 🎯 SPEC: Time remaining for "suck-in" animation (0..1)
+  bounced?: boolean; // Trampoline already used: no further collision
+  jumpBonusGiven?: boolean; // Jump-over bonus is awarded once per object
 }
 
 // --- Shop Item ---

@@ -15,28 +15,16 @@ interface CountdownScreenProps {
 
 export const CountdownScreen: React.FC<CountdownScreenProps> = ({ onComplete }) => {
     const [count, setCount] = useState(3);
-    const [showGo, setShowGo] = useState(false);
+    const showGo = count === 0;
 
     useEffect(() => {
-        const timer = setInterval(() => {
-            setCount(prev => {
-                if (prev <= 0) return 0;
-                if (prev === 1) {
-                    setShowGo(true);
-                    setTimeout(() => {
-                        onComplete();
-                    }, 800); // Show "GO!" for 0.8s
-                    return 0;
-                }
-                return prev - 1;
-            });
-        }, 1000);
-
-        return () => clearInterval(timer);
+        const timers = [2, 1, 0].map((value, i) => window.setTimeout(() => setCount(value), (i + 1) * 1000));
+        timers.push(window.setTimeout(() => onComplete(), 3800));
+        return () => timers.forEach(window.clearTimeout);
     }, [onComplete]);
 
     return (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/60 pointer-events-none font-comic overflow-hidden" style={{ zIndex: UI_LAYERS.MODAL }}>
+        <div data-testid="countdown" className="absolute inset-0 flex items-center justify-center bg-black/60 pointer-events-none font-comic overflow-hidden" style={{ zIndex: UI_LAYERS.MODAL }}>
             <div className="absolute inset-0 bg-ben-day opacity-25 pointer-events-none" />
             <AnimatePresence mode="wait">
                 {count > 0 && (
@@ -78,7 +66,7 @@ export const CountdownScreen: React.FC<CountdownScreenProps> = ({ onComplete }) 
                             textShadow: '8px 8px 0px #000, -8px -8px 0px #000, 8px -8px 0px #000, -8px 8px 0px #000'
                         }}
                     >
-                        GO!
+                        РУШ!
                     </motion.div>
                 )}
             </AnimatePresence>

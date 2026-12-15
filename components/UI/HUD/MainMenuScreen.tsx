@@ -145,7 +145,7 @@ export const MainMenuScreen: React.FC = () => {
                         color: 'rgba(255,255,255,0.35)',
                         textTransform: 'uppercase',
                     }}>
-                        v2.4.0
+                        v{import.meta.env.VITE_APP_VERSION}
                     </div>
                 </div>
 
@@ -158,6 +158,7 @@ export const MainMenuScreen: React.FC = () => {
                 {/* Buttons */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     <button
+                        data-testid="start-button"
                         onClick={handleStartGame}
                         className="menu-btn-primary"
                         style={{
@@ -183,6 +184,7 @@ export const MainMenuScreen: React.FC = () => {
                     </button>
 
                     <button
+                        data-testid="shop-button"
                         onClick={handleOpenShop}
                         style={{
                             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,

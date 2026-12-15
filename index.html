@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="uk">
 
 <head>
   <meta charset="UTF-8" />
@@ -15,7 +15,7 @@
       style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
       img-src 'self' data: https: blob:;
       font-src 'self' https://fonts.gstatic.com data:;
-      worker-src blob: data:;
+      worker-src 'self' blob:;
       connect-src 'self' https://*.sentry.io https://0.peerjs.com wss://0.peerjs.com ws://localhost:* http://localhost:* https://cdn.jsdelivr.net;
       media-src 'self' data: blob:;
       object-src 'none';
@@ -35,7 +35,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ToLOVERunner" />
   <meta name="description"
-    content="ToLoveRunner - AAA 3D Endless Runner Game built with React, Three.js and WebGL. Run, jump, and dodge obstacles in this high-speed adventure!" />
+    content="ToLoveRunner - Тривимірний раннер: стрибай, ковзай та збирай гени." />
   <meta name="keywords" content="3d game, endless runner, webgl, three.js, react game, browser game" />
   <meta name="author" content="ToLoveRunner Team" />
 
@@ -109,7 +109,7 @@
 
 <body>
   <div id="root">
-    <div class="loading">Loading ToLOVERunner...</div>
+    <div class="loading">Завантаження ToLOVERunner…</div>
   </div>
   <script type="module" src="/index.tsx"></script>
 </body>

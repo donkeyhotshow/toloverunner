@@ -176,6 +176,26 @@ export const useGamePhysics = () => {
                     store.graze();
                 }
 
+                // Trampoline and jump-over results come with hit=false, so handle them here,
+                // inside the substep, rather than after it from lastCollision.
+                // GDD ObstacleType.TRAMPOLINE: WormType contact from above → bounce + BOING!
+                const worm = collision?.trampolineObject;
+                if (worm) {
+                    worm.bounced = true; // otherwise the rising player is hit on the next step
+                    p.velocity.y = Math.max(p.velocity.y, p.config.jumpForce * 1.3);
+                    p.isGrounded = false;
+                    p.isJumping = true;
+                    p.jumpsRemaining = 2; // Restore both jumps
+                    eventBus.emit('player:jump', undefined);
+                    store.bacteriaJumpBonus();
+                }
+
+                const cleared = collision?.jumpedOverObject;
+                if (cleared && !cleared.jumpBonusGiven) {
+                    cleared.jumpBonusGiven = true;
+                    store.bacteriaJumpBonus();
+                }
+
                 // 2. Magnetic Pull Physics
                 if (store.magnetActive) {
                     const magnetRadius = 15;
@@ -367,11 +387,6 @@ export const useGamePhysics = () => {
                         });
                     eventBus.emit('system:play-sound', { sound: 'shield', volume: 0.9 });
                 }
-
-                if (collision.jumpedOverObject && willTakeDamage) {
-                    // Бонус за перепрыгнутую бактерию только при реальном ударе после траектории
-                    store.bacteriaJumpBonus();
-                }
             } else {
                 // 🎯 SPEC: Don't release immediately, start suck-in
                 obj.collecting = 0.35;
@@ -413,18 +428,6 @@ export const useGamePhysics = () => {
 
                 eventBus.emit('player:collect-strong', { position: [pos.x, pos.y, pos.z] });
             }
-        }
-
-        // GDD ObstacleType.TRAMPOLINE: WormType contact from above → bounce player upward + BOING!
-        if (collision?.trampolineObject) {
-            const playerPhysics = physicsEngine.getPlayerPhysics();
-            const bounceForce = playerPhysics.config.jumpForce * 1.3;
-            playerPhysics.velocity.y = Math.max(playerPhysics.velocity.y, bounceForce);
-            playerPhysics.isGrounded = false;
-            playerPhysics.isJumping = true;
-            playerPhysics.jumpsRemaining = 2; // Restore both jumps after worm trampoline bounce (GDD ObstacleType.TRAMPOLINE)
-            eventBus.emit('player:jump', undefined); // Triggers BOING! in ComicPopupSystem
-            store.bacteriaJumpBonus(); // Score bonus for worm bounce
         }
     };
 

@@ -185,7 +185,7 @@ export class CollisionSystem {
 
         for (let i = 0; i < count; i++) {
             const obj = objects[i];
-            if (!obj || !obj.active || obj.collecting) continue;
+            if (!obj || !obj.active || obj.collecting || obj.bounced) continue;
 
             const isObstacle = obj.type === ObjectType.OBSTACLE || 
                              obj.type === ObjectType.VIRUS_KILLER || 
@@ -244,6 +244,10 @@ export class CollisionSystem {
                 continue;
             }
 
+            // Lane overlap, needed by the trampoline / jump-over checks below as well as by the hit test
+            const dx = Math.abs(obj.position[0] - playerX);
+            const sameLane = dx < CollisionSystem.OBSTACLE_RADIUS + playerRadius;
+
             // 2. Y-AXIS (HEIGHT) CHECK
             const objY = obj.position[1];
             const obstacleHeight = (obj.height != null && obj.height > 0) ? obj.height : 1.0;
@@ -271,7 +275,7 @@ export class CollisionSystem {
                     WORM_TYPE_SET.has(obj.type) || BACTERIUM_TYPE_SET.has(obj.type);
                 const clearHeight = (isJumpable ? CollisionSystem.OBSTACLE_JUMP_HEIGHT : CollisionSystem.JUMP_CLEAR_HEIGHT) * obstacleHeight;
                 if (playerY > objY + clearHeight) {
-                    if (obj.type === ObjectType.BACTERIA_BLOCKER) {
+                    if (obj.type === ObjectType.BACTERIA_BLOCKER && sameLane) {
                         result.jumpedOverObject = obj;
                     }
                     continue; // Jumped over safely
@@ -281,7 +285,7 @@ export class CollisionSystem {
                 // false bounce when the player jumps upward through the worm's top surface
                 // — the old check fired whenever playerY > TRAMPOLINE_MIN_Y regardless of
                 // whether the player was ascending or descending, causing spurious bounces.
-                if (WORM_TYPE_SET.has(obj.type) && playerY > objY + TRAMPOLINE_MIN_Y && playerVelocityY <= 0) {
+                if (sameLane && WORM_TYPE_SET.has(obj.type) && playerY > objY + TRAMPOLINE_MIN_Y && playerVelocityY <= 0) {
                     result.trampolineObject = obj;
                     continue; // Trampoline bounce, no hit
                 }
@@ -294,8 +298,6 @@ export class CollisionSystem {
             }
 
             // 3. X-AXIS (LANE) CHECK — для DODGE можно чуть расширить ширину столкновения
-            const objX = obj.position[0];
-            const dx = Math.abs(objX - playerX);
             const isPickup = !isObstacle && !isSpecialObstacle;
 
             // Keep collision width aligned with the rendered obstacle scale.

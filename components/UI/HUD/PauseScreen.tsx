@@ -23,6 +23,7 @@ export const PauseScreen: React.FC = () => {
             </div>
             
             <div
+                data-testid="pause-screen"
                 className="absolute inset-0 flex items-center justify-center p-4 pointer-events-auto select-none"
                 style={{
                     zIndex: UI_LAYERS.MODAL_CONTENT,
@@ -74,6 +75,7 @@ export const PauseScreen: React.FC = () => {
 
                         <div className="w-full space-y-4">
                             <ComicButton
+                                data-testid="resume-button"
                                 onClick={handleResume}
                                 variant="primary"
                                 size="lg"
