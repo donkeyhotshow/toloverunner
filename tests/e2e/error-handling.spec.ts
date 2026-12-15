@@ -35,3 +35,26 @@ test('the menu does not depend on external font servers', async ({ page }) => {
   await expect(gameCanvas(page)).toBeVisible();
   expect(externalFonts).toEqual([]);
 });
+
+test('exports a useful startup crash report even if the 3D recorder never mounts', async ({ page }) => {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, options?: unknown) {
+      if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') return null;
+      return Reflect.apply(getContext, this, [type, options]);
+    } as typeof getContext;
+  });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Не вдалося запустити 3D-графіку' })).toBeVisible({ timeout: 30_000 });
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Зберегти звіт', exact: true }).click();
+  const download = await downloadPromise;
+  const stream = await download.createReadStream();
+  const parts: Buffer[] = [];
+  for await (const part of stream!) parts.push(Buffer.from(part));
+  const report = JSON.parse(Buffer.concat(parts).toString());
+  expect(report.errors).toEqual(expect.arrayContaining([
+    expect.objectContaining({ message: expect.stringMatching(/Error creating WebGL context/i) }),
+  ]));
+  expect(report.screenshots).toEqual([]);
+});

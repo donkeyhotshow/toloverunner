@@ -16,6 +16,7 @@ import React, { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useStore } from '../../store';
 import { GameStatus } from '../../types';
+import { errorDetails } from '../../utils/runnerRecovery';
 
 interface DebugRecording {
     logs: { type: string; message: string; timestamp: string }[];
@@ -23,6 +24,7 @@ interface DebugRecording {
     performanceMetrics: { fps: number; memory: number; timestamp: string }[];
     screenshots: { data: string; timestamp: string }[];
     errors: { message: string; stack?: string; timestamp: string }[];
+    entryScript?: string;
     startTime: string;
     endTime?: string;
 }
@@ -38,6 +40,17 @@ declare global {
         };
     }
 }
+
+const freshRecording = (): DebugRecording => ({
+    logs: [],
+    stateSnapshots: [],
+    performanceMetrics: [],
+    screenshots: [],
+    errors: [],
+    entryScript: Array.from(document.querySelectorAll<HTMLScriptElement>('script[type="module"][src]'))
+        .map(script => new URL(script.src).pathname).find(path => path.startsWith('/assets/index-')),
+    startTime: new Date().toISOString(),
+});
 
 const MAX_SCREENSHOTS = 100;
 const MAX_LOGS = 500;
@@ -56,21 +69,15 @@ export const DebugRecorder: React.FC = () => {
     const lastStateCaptureTime = useRef(0);
     const lastMetricsCaptureTime = useRef(0);
     const fpsHistory = useRef<number[]>([]);
-    const recordingRef = useRef<DebugRecording>({
-        logs: [],
-        stateSnapshots: [],
-        performanceMetrics: [],
-        screenshots: [],
-        errors: [],
-        startTime: new Date().toISOString()
-    });
+    const recordingRef = useRef<DebugRecording | null>(null);
+    const recording = recordingRef.current ??= freshRecording();
 
     const isRecording = status === GameStatus.PLAYING || status === GameStatus.COUNTDOWN;
 
     // 0. Error handler for global errors
     useEffect(() => {
         const handleError = (event: ErrorEvent) => {
-            recordingRef.current.errors.push({
+            recording.errors.push({
                 message: event.message,
                 stack: event.error?.stack,
                 timestamp: new Date().toISOString()
@@ -78,7 +85,7 @@ export const DebugRecorder: React.FC = () => {
         };
 
         const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
-            recordingRef.current.errors.push({
+            recording.errors.push({
                 message: `Unhandled Promise Rejection: ${event.reason}`,
                 stack: event.reason?.stack,
                 timestamp: new Date().toISOString()
@@ -92,7 +99,7 @@ export const DebugRecorder: React.FC = () => {
             window.removeEventListener('error', handleError);
             window.removeEventListener('unhandledrejection', handleUnhandledRejection);
         };
-    }, []);
+    }, [recording]);
 
     // 1. Console Monkey-patching
     useEffect(() => {
@@ -101,18 +108,13 @@ export const DebugRecorder: React.FC = () => {
         const originalError = console.error;
 
         const capture = (type: string, args: unknown[]) => {
-            const message = args.map((arg: unknown) => {
-                if (typeof arg === 'object') {
-                    try { return JSON.stringify(arg); } catch { return String(arg); }
-                }
-                return String(arg);
-            }).join(' ');
+            const message = args.map((arg) => errorDetails(arg).message).join(' ');
 
             const entry = { type, message, timestamp: new Date().toISOString() };
-            recordingRef.current.logs.push(entry);
+            recording.logs.push(entry);
             
-            if (recordingRef.current.logs.length > MAX_LOGS) {
-                recordingRef.current.logs.shift();
+            if (recording.logs.length > MAX_LOGS) {
+                recording.logs.shift();
             }
         };
 
@@ -134,10 +136,10 @@ export const DebugRecorder: React.FC = () => {
             console.warn = originalWarn;
             console.error = originalError;
         };
-    }, []);
+    }, [recording]);
 
     // 2. Periodic Screenshots, State Capture and Performance Metrics
-    useFrame((state) => {
+    useFrame((state, delta) => {
         if (!isRecording) return;
         
         const now = state.clock.elapsedTime;
@@ -157,17 +159,17 @@ export const DebugRecorder: React.FC = () => {
                 },
                 timestamp: new Date().toISOString()
             };
-            recordingRef.current.stateSnapshots.push(stateSnapshot);
+            recording.stateSnapshots.push(stateSnapshot);
             
-            if (recordingRef.current.stateSnapshots.length > MAX_STATE_SNAPSHOTS) {
-                recordingRef.current.stateSnapshots.shift();
+            if (recording.stateSnapshots.length > MAX_STATE_SNAPSHOTS) {
+                recording.stateSnapshots.shift();
             }
             lastStateCaptureTime.current = now;
         }
 
         // Capture performance metrics every 1 second
         if (now - lastMetricsCaptureTime.current >= 1) {
-            const fps = state.clock.getDelta() > 0 ? Math.round(1 / state.clock.getDelta()) : 60;
+            const fps = delta > 0 ? Math.round(1 / delta) : 60;
             fpsHistory.current.push(fps);
             if (fpsHistory.current.length > 10) {
                 fpsHistory.current.shift();
@@ -181,14 +183,14 @@ export const DebugRecorder: React.FC = () => {
                 memoryUsage = Math.round(mem.usedJSHeapSize / (1024 * 1024)); // MB
             }
 
-            recordingRef.current.performanceMetrics.push({
+            recording.performanceMetrics.push({
                 fps: Math.round(avgFps),
                 memory: memoryUsage,
                 timestamp: new Date().toISOString()
             });
 
-            if (recordingRef.current.performanceMetrics.length > MAX_PERFORMANCE_METRICS) {
-                recordingRef.current.performanceMetrics.shift();
+            if (recording.performanceMetrics.length > MAX_PERFORMANCE_METRICS) {
+                recording.performanceMetrics.shift();
             }
             lastMetricsCaptureTime.current = now;
         }
@@ -199,13 +201,13 @@ export const DebugRecorder: React.FC = () => {
                 // toDataURL must be called in the same frame as render
                 const data = gl.domElement.toDataURL('image/jpeg', 0.5);
                 
-                recordingRef.current.screenshots.push({
+                recording.screenshots.push({
                     data,
                     timestamp: new Date().toISOString()
                 });
 
-                if (recordingRef.current.screenshots.length > MAX_SCREENSHOTS) {
-                    recordingRef.current.screenshots.shift();
+                if (recording.screenshots.length > MAX_SCREENSHOTS) {
+                    recording.screenshots.shift();
                 }
                 lastScreenshotTime.current = now;
             } catch (err) {
@@ -219,35 +221,27 @@ export const DebugRecorder: React.FC = () => {
     useEffect(() => {
         window.__TOLOVERUNNER_RECORDER__ = {
             getData: () => ({
-                ...recordingRef.current,
+                ...recording,
                 endTime: new Date().toISOString()
             }),
             clear: () => {
-                recordingRef.current = {
-                    logs: [],
-                    stateSnapshots: [],
-                    performanceMetrics: [],
-                    screenshots: [],
-                    errors: [],
-                    startTime: new Date().toISOString()
-                };
+                Object.assign(recording, freshRecording());
                 fpsHistory.current = [];
             },
             captureError: (error: Error) => {
-                recordingRef.current.errors.push({
-                    message: error.message,
-                    stack: error.stack,
+                recording.errors.push({
+                    ...errorDetails(error),
                     timestamp: new Date().toISOString()
                 });
             },
             captureState: (type: string, data: Record<string, unknown>) => {
-                recordingRef.current.stateSnapshots.push({
+                recording.stateSnapshots.push({
                     type,
                     data,
                     timestamp: new Date().toISOString()
                 });
-                if (recordingRef.current.stateSnapshots.length > MAX_STATE_SNAPSHOTS) {
-                    recordingRef.current.stateSnapshots.shift();
+                if (recording.stateSnapshots.length > MAX_STATE_SNAPSHOTS) {
+                    recording.stateSnapshots.shift();
                 }
             }
         };
@@ -255,60 +249,40 @@ export const DebugRecorder: React.FC = () => {
         return () => {
             // We keep it on window for ErrorBoundary access
         };
-    }, []);
+    }, [recording]);
 
     return null; // Visual-less component
 };
 
-/**
- * Utility to download the debug data as a JSON bundle
- */
-export const downloadDebugData = () => {
-    const data = window.__TOLOVERUNNER_RECORDER__?.getData();
-    if (!data) {
-        alert('No debug data available.');
-        return;
+function downloadReport(includeScreenshots: boolean, crash?: unknown) {
+    const captured = window.__TOLOVERUNNER_RECORDER__?.getData() ?? freshRecording();
+    const errors = captured.errors.slice(-30);
+    if (crash != null) {
+        const detail = errorDetails(crash);
+        if (!errors.some(error => error.message === detail.message && error.stack === detail.stack)) {
+            errors.push({ ...detail, timestamp: new Date().toISOString() });
+        }
     }
-
-    // Create a clean version without screenshots for smaller file size
-    const cleanData = {
-        ...data,
-        screenshots: data.screenshots.length > 0 
-            ? `[${data.screenshots.length} screenshots captured - use getRawData() for full data]`
-            : [],
-        logs: data.logs.slice(-100), // Last 100 logs
-        performanceMetrics: data.performanceMetrics.slice(-50), // Last 50 metrics
-        stateSnapshots: data.stateSnapshots.slice(-20) // Last 20 snapshots
+    const report = includeScreenshots ? { ...captured, errors } : {
+        ...captured,
+        errors,
+        screenshots: [],
+        logs: captured.logs.slice(-100),
+        performanceMetrics: captured.performanceMetrics.slice(-50),
+        stateSnapshots: captured.stateSnapshots.slice(-20),
     };
 
-    const blob = new Blob([JSON.stringify(cleanData, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `toloverunner-debug-${new Date().toISOString().replace(/:/g, '-')}.json`;
+    link.download = `toloverunner-debug${includeScreenshots ? '-full' : ''}-${new Date().toISOString().replace(/:/g, '-')}.json`;
     document.body.appendChild(link);
     link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-};
+    link.remove();
+    // Safari may start reading the Blob after the click handler returns.
+    window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
 
-/**
- * Utility to download full raw debug data including screenshots
- */
-export const downloadRawDebugData = () => {
-    const data = window.__TOLOVERUNNER_RECORDER__?.getData();
-    if (!data) {
-        alert('No debug data available.');
-        return;
-    }
-
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `toloverunner-debug-full-${new Date().toISOString().replace(/:/g, '-')}.json`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-};
+export const downloadDebugData = (crash?: unknown) => downloadReport(false, crash);
+export const downloadRawDebugData = (crash?: unknown) => downloadReport(true, crash);

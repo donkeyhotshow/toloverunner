@@ -8,6 +8,7 @@
 import React, { ReactNode, ErrorInfo } from 'react';
 import { ShieldAlert, RotateCcw, Download, FileJson } from 'lucide-react';
 import { downloadDebugData, downloadRawDebugData } from '../../infrastructure/debug/DebugRecorder';
+import { canRetryModuleLoad, errorDetails, freshRunnerURL, isModuleLoadError } from '../../utils/runnerRecovery';
 import * as Sentry from '@sentry/browser';
 
 interface Props {
@@ -32,7 +33,13 @@ export class UIErrorBoundary extends React.Component<Props, State> {
     }
 
     public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+        const details = errorDetails(error);
+        window.__TOLOVERUNNER_RECORDER__?.captureError(error);
         console.error("UI Error:", error, errorInfo);
+
+        if (canRetryModuleLoad(details.message, window.location.href, navigator.onLine !== false)) {
+            this.handleReload();
+        }
 
         // Report to Sentry
         if (import.meta.env.PROD) {
@@ -48,12 +55,14 @@ export class UIErrorBoundary extends React.Component<Props, State> {
     }
 
     public handleReload = () => {
-        window.location.reload();
+        window.location.replace(freshRunnerURL(window.location.href));
     }
 
     public render(): ReactNode {
         if (this.state.hasError) {
-            const graphicsUnavailable = /Error creating WebGL context/i.test(this.state.error?.message ?? "");
+            const details = errorDetails(this.state.error);
+            const graphicsUnavailable = /Error creating WebGL context/i.test(details.message);
+            const moduleUnavailable = isModuleLoadError(details.message);
             return (
                 <div className="fixed inset-0 bg-black z-[9999] flex items-center justify-center p-4">
                     <div className="bg-gray-900 border border-red-500/50 rounded-2xl p-8 max-w-md w-full text-center shadow-[0_0_50px_rgba(255,0,0,0.2)]">
@@ -62,11 +71,13 @@ export class UIErrorBoundary extends React.Component<Props, State> {
                         <p className="text-gray-400 mb-6 font-mono text-sm">
                             {graphicsUnavailable
                                 ? "Для гри потрібен WebGL. Відкрийте гру у звичайній вкладці Safari або Chrome й спробуйте ще раз."
-                                : "Спробуйте оновити сторінку. Якщо помилка повториться, можна зберегти звіт."}
+                                : moduleUnavailable
+                                    ? "Не вдалося завантажити файли гри. Спробуйте отримати свіжу версію."
+                                    : "Спробуйте оновити сторінку. Якщо помилка повториться, можна зберегти звіт."}
                         </p>
                         <div className="bg-black/50 p-4 rounded-lg mb-6 text-left overflow-auto max-h-32">
                             <code className="text-red-400 text-xs font-mono">
-                                {this.state.error?.message || "Unknown Error"}
+                                {details.message}
                             </code>
                         </div>
 
@@ -79,14 +90,14 @@ export class UIErrorBoundary extends React.Component<Props, State> {
                             </button>
 
                             <button
-                                onClick={() => downloadDebugData()}
+                                onClick={() => downloadDebugData(this.state.error)}
                                 className="w-full py-3 bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold rounded-xl flex items-center justify-center transition-colors border border-white/5"
                             >
                                 <Download className="mr-2 w-4 h-4" /> Зберегти звіт
                             </button>
 
                             <button
-                                onClick={() => downloadRawDebugData()}
+                                onClick={() => downloadRawDebugData(this.state.error)}
                                 className="w-full py-3 bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold rounded-xl flex items-center justify-center transition-colors border border-white/5"
                             >
                                 <FileJson className="mr-2 w-4 h-4" /> Зберегти звіт зі скриншотами

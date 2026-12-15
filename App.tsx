@@ -9,6 +9,7 @@ import React, { useEffect, useState, Suspense } from 'react';
 import { debugLog } from './utils/debug';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
+import { RUNNER_RETRY_PARAM } from './utils/runnerRecovery';
 
 // Sentry is loaded dynamically to reduce initial bundle size
 
@@ -39,6 +40,13 @@ import SceneController from './components/World/SceneController';
 const SceneMountMarker: React.FC = () => {
   useEffect(() => {
     performance.mark('tolove:scene-mounted');
+    // Keep the one-shot marker until the 3D scene actually committed, not just
+    // until the entry module evaluated. This also covers errors during React mount.
+    const url = new URL(window.location.href);
+    if (url.searchParams.has(RUNNER_RETRY_PARAM)) {
+      url.searchParams.delete(RUNNER_RETRY_PARAM);
+      window.history.replaceState(window.history.state, '', url.href);
+    }
     try {
       performance.measure('tolove:renderer-to-scene', 'tolove:renderer-ready', 'tolove:scene-mounted');
     } catch {
