@@ -7,7 +7,6 @@ import { GameStatus } from '../../types';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
 import { getGeometryPool } from '../../infrastructure/rendering/GeometryPool';
 import { safeDispose } from '../../utils/errorHandler';
-import { UI_LAYERS } from '../../constants';
 
 interface GameEvent {
     id: string;
@@ -28,8 +27,7 @@ export const DynamicEvents: React.FC = () => {
     const lastEventTime = useRef(0);
     const eventCounter = useRef(0);
     const overlayRef = useRef<Mesh>(null);
-    // CRITICAL FIX: Store reference to dynamically created style element for cleanup
-    const eventStyleRef = useRef<HTMLStyleElement | null>(null);
+    const blendedColor = useMemo(() => new Color(), []);
 
     const { status, distance, combo, score, activateSpeedBoost, activateMagnet } = useStore(selectDynamicEventsData);
 
@@ -51,11 +49,7 @@ export const DynamicEvents: React.FC = () => {
             getGeometryPool().release(geometry);
             safeDispose(material);
 
-            // Remove the dynamically created style element
-            if (eventStyleRef.current && eventStyleRef.current.parentNode) {
-                eventStyleRef.current.parentNode.removeChild(eventStyleRef.current);
-                eventStyleRef.current = null;
-            }
+
         };
     }, [geometry, material]);
 
@@ -95,71 +89,10 @@ export const DynamicEvents: React.FC = () => {
         return null;
     }, [distance, combo, score]);
 
-    const showEventNotification = useCallback((message: string, color: string) => {
-        const notification = document.createElement('div');
-        notification.textContent = message;
-        notification.style.cssText = `
-            position: fixed;
-            top: max(5.15rem, calc(env(safe-area-inset-top) + 4.35rem));
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(0, 0, 0, 0.85);
-            color: ${color};
-            padding: 7px 14px;
-            max-width: calc(100vw - 24px);
-            text-align: center;
-            white-space: nowrap;
-            border-radius: 40px;
-            font-size: clamp(11px, 2.7vw, 14px);
-            font-weight: 900;
-            z-index: ${UI_LAYERS.NOTIFICATIONS};
-            pointer-events: none;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.6);
-            border: 1px solid ${color};
-            animation: eventPopup 2.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-        `;
-
-        if (!document.getElementById('event-animations') && !eventStyleRef.current) {
-            const style = document.createElement('style');
-            style.id = 'event-animations';
-            style.textContent = `
-                @keyframes eventPopup {
-                    0% { opacity: 0; transform: translate(-50%, 7px) scale(0.7); }
-                    15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-                    85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-                    100% { opacity: 0; transform: translate(-50%, -9px) scale(0.9); }
-                }
-            `;
-            document.head.appendChild(style);
-            eventStyleRef.current = style;
-        }
-
-        document.body.appendChild(notification);
-        setTimeout(() => {
-            if (notification.parentNode) notification.parentNode.removeChild(notification);
-        }, 2500);
-    }, []);
-
     const triggerEventEffects = useCallback((event: GameEvent) => {
-        switch (event.type) {
-            case 'speed_boost':
-                activateSpeedBoost();
-                showEventNotification('🚀 ПРИСКОРЕННЯ', '#4caf50');
-                break;
-            case 'coin_rain':
-                activateMagnet();
-                showEventNotification('🧲 МАГНІТ', '#ffeb3b');
-                break;
-            case 'obstacle_wave':
-                showEventNotification('⚠️ НЕБЕЗПЕЧНА ЗОНА', '#2e7d32');
-                break;
-            case 'perfect_zone':
-                showEventNotification('✨ СВІТЛОВА ЗОНА', '#e91e63');
-                break;
-            case 'combo_multiplier':
-                break;
-        }
-    }, [activateSpeedBoost, activateMagnet, showEventNotification]);
+        if (event.type === 'speed_boost') activateSpeedBoost();
+        if (event.type === 'coin_rain') activateMagnet();
+    }, [activateSpeedBoost, activateMagnet]);
 
     useEffect(() => {
         const callback = (delta: number) => {
@@ -175,7 +108,12 @@ export const DynamicEvents: React.FC = () => {
                 triggerEventEffects(newEvent);
             }
 
-            activeEventsRef.current = activeEventsRef.current.filter(event => (currentTime - event.startTime) < event.duration);
+            const events = activeEventsRef.current;
+            let kept = 0;
+            for (const event of events) {
+                if (currentTime - event.startTime < event.duration) events[kept++] = event;
+            }
+            events.length = kept;
 
             if (overlayRef.current) {
                 const overlay = overlayRef.current;
@@ -193,14 +131,14 @@ export const DynamicEvents: React.FC = () => {
                     else if (mainEvent.type === 'obstacle_wave') targetColor = '#2e7d32';
                 }
 
-                mat.color.lerp(new Color(targetColor), delta * 4);
+                mat.color.lerp(blendedColor.set(targetColor), delta * 4);
                 mat.opacity = MathUtils.lerp(mat.opacity, targetOpacity, delta * 4);
             }
         };
 
         registerGameLoopCallback('renderUpdate', callback);
         return () => unregisterGameLoopCallback('renderUpdate', callback);
-    }, [distance, combo, score, status, generateEvent, triggerEventEffects]);
+    }, [distance, combo, score, status, generateEvent, triggerEventEffects, blendedColor]);
 
     return createPortal(
         <mesh

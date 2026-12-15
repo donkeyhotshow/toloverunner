@@ -12,18 +12,18 @@
   left: max(10px, env(safe-area-inset-left));
   right: max(10px, env(safe-area-inset-right));
   display: grid;
-  grid-template-columns: minmax(68px, 1fr) minmax(120px, 1.8fr) minmax(46px, 1fr);
+  grid-template-columns: minmax(72px, auto) minmax(0, 1fr) 44px;
   align-items: start;
-  gap: 7px;
+  gap: 6px;
   pointer-events: none;
   font-variant-numeric: tabular-nums;
   z-index: 100;
 }
-.strip-score { justify-self: start; min-width: 62px; max-width: 100%; padding: 4px 8px; transform: rotate(-2deg); background: #ffc86b; }
+.strip-score { justify-self: start; min-width: 0; max-width: 100%; padding: 5px 7px; background: #ffc86b; }
 .strip-score small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .075em; }
 .strip-score strong { display: block; font-size: clamp(16px, 2.3vw, 28px); line-height: 1.1; white-space: nowrap; }
-.strip-course { width: min(100%, 290px); justify-self: center; padding: 5px 7px; }
-.strip-course-label { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 4px; font-size: clamp(9px, 1.5vw, 15px); }
+.strip-course { width: 100%; padding: 5px 8px; }
+.strip-course-label { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 4px; font-size: clamp(11px, 1.5vw, 14px); }
 .strip-progress { height: 8px; margin: 3px 0 5px; overflow: hidden; background: #362036; border: 1px solid #211020; border-radius: 2px; }
 .strip-progress > span { display: block; height: 100%; background: repeating-linear-gradient(118deg, #81edce 0 7px, #affce5 7px 11px); transition: width .19s linear; }
 .strip-hearts { display: flex; justify-content: center; gap: 2px; }
@@ -34,7 +34,7 @@
 .strip-pause:active, .strip-dash:active { box-shadow: 1px 1px 0 #211020; }
 .strip-dash {
   position: absolute;
-  bottom: max(14px, env(safe-area-inset-bottom));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
   left: max(14px, env(safe-area-inset-left));
   padding: 0 8px;
   min-width: 66px;
@@ -51,29 +51,47 @@
   z-index: 70;
 }
 .strip-dash[data-ready="false"] { background: #ece1d9; cursor: default; }
-.strip-combo { position: absolute; top: max(86px, calc(env(safe-area-inset-top) + 76px)); right: max(11px, env(safe-area-inset-right)); padding: 3px 7px; transform: rotate(3deg); background: #ddc9ff; font-size: 11px; }
-.strip-quip { position: absolute; bottom: max(101px, calc(env(safe-area-inset-bottom) + 88px)); left: max(11px, env(safe-area-inset-left)); max-width: min(210px, 57vw); padding: 5px 8px; font-size: 12px; animation: strip-quip-in .2s cubic-bezier(.25,.75,.25,1.2) both; z-index: 80; }
-.strip-quip::after { content: ''; position: absolute; bottom: -7px; left: 13px; width: 9px; height: 9px; background: #fff0d5; border-right: 2px solid #211020; border-bottom: 2px solid #211020; transform: rotate(45deg); }
-.strip-impact {
-  position: absolute;
-  top: 40%;
-  left: 50%;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  width: min(244px, 66vw);
-  aspect-ratio: 260 / 140;
-  color: #23111f;
-  transform-origin: center;
-  animation: strip-impact-in .76s cubic-bezier(.16,.7,.28,1) both;
-  z-index: 125;
+.strip-combo {
+  grid-column: 2 / -1; grid-row: 2; justify-self: end; max-width: 100%;
+  padding: 3px 7px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px;
+  background: #ddc9ff; font-size: 11px; line-height: 1.2;
 }
-.strip-impact[data-fatal="true"] { animation-duration: .95s; }
-.strip-impact svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: #ffc86b; stroke: #211020; stroke-width: 5px; stroke-linejoin: round; filter: drop-shadow(4px 5px #211020); }
-.strip-impact[data-fatal="true"] svg { fill: #f98087; }
-.strip-impact strong, .strip-impact span { position: relative; display: block; }
-.strip-impact strong { font-size: clamp(29px, 7vw, 46px); line-height: 1; font-weight: 1000; font-style: italic; }
-.strip-impact span { font-weight: 800; font-size: clamp(9px, 2.5vw, 12px); }
+.strip-combo small { font-size: 10px; font-weight: 650; }
+.strip-powerups {
+  grid-column: 1; grid-row: 2; display: flex; flex-direction: column;
+  align-items: flex-start; gap: 6px;
+}
+.strip-powerup {
+  min-width: 53px; min-height: 27px; display: inline-flex; justify-content: center;
+  align-items: center; gap: 3px; padding: 2px 4px; font-size: 11px; white-space: nowrap;
+  font-variant-numeric: tabular-nums; line-height: 1.05;
+}
+.strip-powerup[data-tone="blue"] { background: #a9cfff; }
+.strip-powerup[data-tone="rose"] { background: #fa9cae; }
+.strip-powerup[data-tone="mint"] { background: #a7ecd0; }
+.strip-callout-slot {
+  position: absolute; right: max(12px, env(safe-area-inset-right, 0px));
+  top: clamp(108px, 34%, 345px); max-width: min(37vw, 168px); z-index: 80;
+}
+.strip-quip {
+  position: relative; padding: 5px 7px; font-size: clamp(10px, 2.9vw, 13px); line-height: 1.2;
+  text-wrap: pretty; animation: strip-quip-in 1.2s ease both;
+}
+.strip-quip[data-kind="impact"] { background: #ffb1ac; }
+.strip-quip[data-kind="timing"] { background: #ffdc89; }
+.strip-quip[data-kind="record"] { background: #b4f2db; }
+.strip-quip::after {
+  content: ''; position: absolute; bottom: -5px; left: 10px; width: 7px; height: 7px;
+  background: inherit; border-right: 2px solid #211020; border-bottom: 2px solid #211020;
+  transform: rotate(45deg);
+}
+@media (min-width: 620px) {
+  .strip-hud { right: auto; width: min(calc(100% - 20px), 520px); }
+  .strip-callout-slot { right: max(16px, 15%); }
+}
+@media (max-height: 450px) {
+  .strip-callout-slot { top: max(105px, 31%); }
+}
 .strip-finish-frame { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .strip-finish-tape {
   position: absolute;
@@ -87,12 +105,10 @@
 .strip-finish-tape:first-child { left: 0; animation: strip-tape-left .68s ease-out both; transform-origin: left center; }
 .strip-finish-tape:nth-child(2) { right: 0; animation: strip-tape-right .68s ease-out both; transform-origin: right center; }
 .strip-confetti { position: absolute; top: 44%; left: 50%; width: 8px; height: 12px; border: 1.5px solid #211020; animation: strip-confetti-out .86s ease-out both; }
-@keyframes strip-quip-in { from { opacity: 0; transform: translateY(6px) rotate(-3deg); } to { opacity: 1; transform: rotate(-2deg); } }
-@keyframes strip-impact-in {
-  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-16deg) scale(.55, .8); }
-  23% { opacity: 1; transform: translate(-50%, -50%) rotate(6deg) scale(1.07, .94); }
-  42%, 77% { opacity: 1; transform: translate(-50%, -50%) rotate(-4deg); }
-  100% { opacity: 0; transform: translate(-50%, -62%) rotate(-4deg) scale(.95); }
+@keyframes strip-quip-in {
+  0% { opacity: 0; transform: translateY(4px) scale(.97); }
+  13%, 82% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-4px); }
 }
 @keyframes strip-tape-left { 0%, 20% { transform: rotate(-3deg); opacity: 1; } 100% { transform: translate(-32%, -16px) rotate(-24deg); opacity: 0; } }
 @keyframes strip-tape-right { 0%, 20% { transform: rotate(-3deg); opacity: 1; } 100% { transform: translate(32%, 26px) rotate(19deg); opacity: 0; } }
@@ -108,11 +124,9 @@
   .strip-dash-label { display: none; }
   .strip-dash[data-ready="false"] > svg { display: none; }
 }
-@media (max-height: 520px) { .strip-quip { bottom: max(86px, calc(env(safe-area-inset-bottom) + 74px)); } }
 @media (prefers-reduced-motion: reduce) {
-  .strip-quip, .strip-impact, .strip-finish-tape, .strip-confetti { animation: none !important; }
+  .strip-quip, .strip-finish-tape, .strip-confetti { animation: none !important; }
   .strip-progress > span { transition: none; }
-  .strip-impact { transform: translate(-50%, -50%); }
   .strip-finish-frame { display: none; }
 }
 @media (max-width: 360px) { .strip-score strong { font-size: 13px; } }
@@ -205,7 +219,7 @@
 .run-menu-buy { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 12px; font-weight: 750; }
 .strip-pause-minimal { position: absolute; z-index: 100; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); }
 .strip-pause:disabled { opacity: .62; cursor: default; }
-.strip-score strong { overflow: hidden; text-overflow: ellipsis; }
+.strip-score strong { max-width: 10ch; overflow: hidden; text-overflow: ellipsis; }
 .strip-hearts { min-height: 14px; }
 .strip-hearts svg { max-width: clamp(10px, 3.2vw, 16px); }
 .finish-caption button { touch-action: manipulation; }

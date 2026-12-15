@@ -103,3 +103,31 @@ describe('PlayerPhysics', () => {
 });
 
 
+
+it('buffers an up swipe during the final 100ms of a slide, without interrupting its hitbox', () => {
+    const p = new PlayerPhysics();
+    p.requestSlide(true);
+    for (let i = 0; i < 24; i++) p.update(1 / 60);
+    p.requestJump(true);
+    p.update(1 / 60);
+    expect(p.isSliding).toBe(true);
+    for (let i = 0; i < 8; i++) p.update(1 / 60);
+    expect(p.isJumping).toBe(true);
+});
+
+it('queues a late down swipe for the next slide and a midair down swipe for a fast landing', () => {
+    const p = new PlayerPhysics();
+    p.requestSlide(true);
+    for (let i = 0; i < 24; i++) p.update(1 / 60);
+    p.requestSlide(true);
+    for (let i = 0; i < 9; i++) p.update(1 / 60);
+    expect(p.isSliding).toBe(true);
+    p.reset();
+    p.requestJump(true);
+    for (let i = 0; i < 10; i++) p.update(1 / 60);
+    p.requestSlide(true);
+    expect(p.velocity.y).toBeLessThanOrEqual(-27);
+    expect(p.isSliding).toBe(false);
+    for (let i = 0; i < 12; i++) p.update(1 / 60);
+    expect(p.isSliding).toBe(true);
+});

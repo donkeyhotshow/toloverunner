@@ -32,7 +32,7 @@ export function GameOverScreen() {
                 <Gem size={18} aria-hidden="true" /> Відновитись · 1 кристал
             </button>}
             <button type="button" className="run-menu-button" data-tone="primary" data-testid="retry-button" onClick={restartGame}>
-                <RotateCcw size={18} aria-hidden="true" /> Ще раз
+                <RotateCcw size={18} aria-hidden="true" /> Ще один забіг
             </button>
             <button type="button" className="run-menu-button" onClick={resetGame}>
                 <Home size={18} aria-hidden="true" /> До меню

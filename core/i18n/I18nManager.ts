@@ -337,7 +337,9 @@ class I18nManager {
      */
     private detectLanguage(): void {
         // Проверяем сохранённый язык
-        const saved = localStorage.getItem('game_language');
+        let saved: string | null = null;
+        try { saved = localStorage.getItem('game_language'); }
+        catch { /* Restricted storage: fall back to the browser language. */ }
         if (saved && this.isValidLanguage(saved)) {
             this.currentLanguage = saved as SupportedLanguage;
             return;
@@ -371,7 +373,8 @@ class I18nManager {
         }
 
         this.currentLanguage = lang;
-        localStorage.setItem('game_language', lang);
+        try { localStorage.setItem('game_language', lang); }
+        catch { /* Language still applies for the current page. */ }
 
         // Обновляем направление текста
         document.documentElement.dir = this.isRTL() ? 'rtl' : 'ltr';

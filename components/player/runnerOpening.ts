@@ -9,17 +9,17 @@ export function runnerOpeningPose(seconds: number, reduced = false) {
     const { faceSeconds, turnSeconds, readySeconds, reducedSeconds } = RUNNER_OPENING;
     const ready = time >= (reduced ? reducedSeconds : faceSeconds + turnSeconds + readySeconds);
     const turn = reduced ? Number(ready) : easeInOut((time - faceSeconds) / turnSeconds);
-    const pullBack = reduced ? Number(ready) : easeInOut((time - .45) / 1.09);
+    const pullBack = reduced ? Number(ready) : easeInOut((time - faceSeconds) / (turnSeconds + readySeconds * .65));
     return {
         yaw: Math.PI * (1 - turn),
         ready,
         // Small lateral drift adds depth without crossing the player's viewing axis.
-        cameraX: blend(.38, 0, pullBack),
-        cameraY: blend(1.76, RUNNER_CHASE.y, pullBack),
-        cameraZ: blend(5.75, RUNNER_CHASE.z, pullBack),
-        fov: blend(52, RUNNER_CHASE.fov, pullBack),
-        targetY: blend(.78, RUNNER_CHASE.targetY, pullBack),
-        targetZ: blend(-.82, RUNNER_CHASE.z - RUNNER_CHASE.aimDepth, pullBack),
+        cameraX: blend(.12, 0, pullBack),
+        cameraY: blend(.68, RUNNER_CHASE.y, pullBack),
+        cameraZ: blend(3.0, RUNNER_CHASE.z, pullBack),
+        fov: blend(39, RUNNER_CHASE.fov, pullBack),
+        targetY: blend(.51, RUNNER_CHASE.targetY, pullBack),
+        targetZ: blend(0, RUNNER_CHASE.z - RUNNER_CHASE.aimDepth, pullBack),
         brace: Math.sin(turn * Math.PI) ** 2,
     };
 }

@@ -620,10 +620,12 @@ export class PerformanceManager {
     /**
      * Установить renderer для мониторинга draw calls
      */
-    setRenderer(renderer: THREE.WebGLRenderer) {
+    setRenderer(renderer: THREE.WebGLRenderer | null) {
         this.renderer = renderer;
         // attempt to enable batching automatically for performance
-        try { this.enableBatching(); } catch { }
+        if (renderer) {
+            try { this.enableBatching(); } catch { }
+        }
     }
 
     /**

@@ -6,7 +6,7 @@ import { useStore } from '../../store';
 import { GameStatus } from '../../types';
 import { eventBus } from '../../utils/eventBus';
 import { blend, visualDelta } from '../../utils/visualTime';
-import { FINISH_DURATION, FINISH_DIVE_DURATION, finishChoreography } from './finishChoreography';
+import { FINISH_DURATION, FINISH_DIVE_DURATION, eggAfterSwallow, finishChoreography } from './finishChoreography';
 import { ROAD_SURFACE_Y } from './trackLayout';
 
 type Shot = {
@@ -96,9 +96,15 @@ export function FinishDirector() {
         const frame = finishChoreography(s.elapsed / FINISH_DIVE_DURATION, s);
         s.egg.visible = true;
         s.egg.position.set(0, frame.eggY, frame.eggZ);
-        s.egg.scale.set(frame.eggScale + frame.eggWobble, frame.eggScale - frame.eggWobble, frame.eggScale);
-        s.mouth?.scale.set(1 + frame.jaw * .29, 1 + frame.jaw * .48, 1);
-        s.eyes.forEach((eye, i) => { eye.scale.y = (s.eyeStartScales[i] ?? 1) * (1 - frame.eyeSquint * .75); });
+        const reaction = s.elapsed >= FINISH_DIVE_DURATION ? eggAfterSwallow(s.elapsed, s) : null;
+        const wobble = reaction?.wobble ?? frame.eggWobble;
+        s.egg.scale.set(frame.eggScale + wobble, frame.eggScale - wobble, frame.eggScale);
+        s.mouth?.scale.set(1 + frame.jaw * .29 + (reaction?.grin ?? 0),
+            1 + frame.jaw * .48 - (reaction?.grin ?? 0), 1);
+        s.eyes.forEach((eye, i) => {
+            const squint = reaction ? (i === 0 ? reaction.blinkLeft : reaction.blinkRight) : frame.eyeSquint * .75;
+            eye.scale.y = (s.eyeStartScales[i] ?? 1) * (1 - squint);
+        });
         s.runner.position.set(frame.runnerX, frame.runnerY, frame.runnerZ);
         s.runner.scale.setScalar(Math.max(.001, frame.runnerScale));
         s.runner.visible = frame.runnerScale > .018;

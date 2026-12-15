@@ -3,6 +3,8 @@ import { Heart, Pause } from 'lucide-react';
 import { useStore } from '../../../store';
 import { WIN_DISTANCE } from '../../../constants';
 import { GameStatus } from '../../../types';
+import { GameplayFeedbackUI } from '../GameplayFeedbackUI';
+import { ComicRightPanel } from './ComicRightPanel';
 
 export function RunnerPauseButton({ minimal = false }: { minimal?: boolean }) {
     const active = useStore(s => s.status === GameStatus.PLAYING && s.lives > 0);
@@ -33,7 +35,7 @@ export const ComicTopBar: React.FC = () => {
             </div>
             <div className="strip-course strip-paper">
                 <div className="strip-course-label">
-                    <span>До яйцеклітини</span>
+                    <span>До фінішу</span>
                     <span data-testid="distance">{(WIN_DISTANCE - distance).toLocaleString('uk-UA')} м</span>
                 </div>
                 <div className="strip-progress" role="progressbar" aria-label="Дистанція до фінішу"
@@ -50,6 +52,8 @@ export const ComicTopBar: React.FC = () => {
             <div className="strip-tools">
                 <RunnerPauseButton />
             </div>
+            <GameplayFeedbackUI />
+            <ComicRightPanel />
         </header>
     );
 };

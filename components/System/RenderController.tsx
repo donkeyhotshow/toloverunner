@@ -18,19 +18,15 @@ export const RenderController: React.FC = () => {
 
   // Initialize PerformanceManager with renderer
   useEffect(() => {
-    if (gl) {
-      const perfManager = getPerformanceManager();
-      perfManager.setRenderer(gl);
-      perfManager.start();
-
-      // autoReset = true means gl.info resets after each render call
-       
-      gl.info.autoReset = true;
-
-      if (isDev) {
-        console.log('🎮 RenderController initialized');
-      }
-    }
+    const perfManager = getPerformanceManager();
+    perfManager.setRenderer(gl);
+    perfManager.start();
+    gl.info.autoReset = true;
+    if (isDev) console.log('🎮 RenderController initialized');
+    return () => {
+      perfManager.stop();
+      perfManager.setRenderer(null);
+    };
   }, [gl, isDev]);
 
   useEffect(() => {

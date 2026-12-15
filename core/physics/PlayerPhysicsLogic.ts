@@ -115,7 +115,13 @@ export class PlayerPhysics {
     }
 
     requestSlide(pulse = false): void {
-        if (this.isSliding) return;
+        if (this.isSliding) {
+            if (pulse && this.slideTimer <= this.config.jumpBuffer) {
+                this.slideBuffer = this.config.jumpBuffer;
+                this.jumpBufferTimer = 0;
+            }
+            return;
+        }
         this.jumpBufferTimer = 0;
         this.jumpOnLanding = false;
         this.slideHeld = !pulse;
@@ -208,8 +214,8 @@ export class PlayerPhysics {
         }
         this.wasGrounded = this.isGrounded;
 
-        if (this.jumpBufferTimer > 0 && this.isGrounded) this.consumeBufferedJump();
-        else if (this.jumpBufferTimer > 0 && !this.jumpOnLanding && (this.coyoteTimer > 0 || this.jumpsRemaining > 0)) {
+        if (this.jumpBufferTimer > 0 && this.isGrounded && !this.isSliding) this.consumeBufferedJump();
+        else if (this.jumpBufferTimer > 0 && !this.isSliding && !this.jumpOnLanding && (this.coyoteTimer > 0 || this.jumpsRemaining > 0)) {
             this.consumeBufferedJump();
         }
 
@@ -219,6 +225,8 @@ export class PlayerPhysics {
             this.slideElapsed += safeDt;
             if (this.slideTimer <= 0 || (!this.pulseSlide && !this.slideHeld && this.slideElapsed >= 0.28)) {
                 this.stopSlide();
+                if (this.slideBuffer > 0) this.startSlide();
+                else if (this.jumpBufferTimer > 0) this.consumeBufferedJump();
             }
         }
 

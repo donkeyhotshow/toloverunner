@@ -56,11 +56,9 @@ const SceneMountMarker: React.FC = () => {
   return null;
 };
 
-import { GameplayFeedbackUI } from './components/UI/GameplayFeedbackUI';
 import { EnhancedControls } from './components/Input/EnhancedControls';
 import { AssetShowcase } from './components/Debug/AssetShowcase';
 import { VintageOverlay } from './components/UI/VintageOverlay';
-import { ComicPopupSystem } from './components/Effects/ComicPopupSystem';
 import { UIStack } from './components/UI/UIStack';
 // import { MicroPlankton } from './components/Effects/MicroPlankton'; // Moved to Environment.tsx
 
@@ -193,11 +191,10 @@ const AppContent: React.FC = () => {
 
           <UIStack>
             {/* UI Overlay */}
-                        {!zenMode && <FPSCounter />}
+                        {showDebug && !zenMode && <FPSCounter />}
 
             {/* Debug overlay only if enabled via F3 or dev */}
             {showDebug && <DebugOverlay enabled={showDebug} position="top-left" />}
-            {showGameScene && !zenMode && <GameplayFeedbackUI />}
 
             <VintageOverlay />
 
@@ -280,7 +277,6 @@ const AppContent: React.FC = () => {
               {/* Heavy post/curvature effects are disabled in the stable baseline. */}
 
               {/* Comic popups remain lightweight and UI-only. */}
-              {!zenMode && <ComicPopupSystem />}
 
 
               {/* MENU RUNNER PREVIEW REMOVED */}

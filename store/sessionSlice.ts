@@ -47,7 +47,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
 
         startGame: (mode = GameMode.ENDLESS) => {
             debugLog("Starting countdown sequence...");
-            unifiedAudio.init();
+            void unifiedAudio.init().then(ready => { if (ready) unifiedAudio.restoreRunMix(); });
             // Use state callback so `maxLives` is read from the same snapshot as the write —
             // avoids stale value if a shop upgrade fires concurrently.
             set(s => ({
@@ -166,7 +166,10 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                 };
             });
             // Persist the spend before the player can reload or close the tab.
-            if (revived) get().saveData(true);
+            if (revived) {
+                get().saveData(true);
+                void unifiedAudio.init().then(ready => { if (ready) unifiedAudio.restoreRunMix(); });
+            }
             return revived;
         },
 

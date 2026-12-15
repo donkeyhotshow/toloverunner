@@ -141,6 +141,7 @@ class UnifiedAudioManager {
     public async init(): Promise<boolean> {
         try {
             // Создаем или возобновляем AudioContext
+            if (this.ctx?.state === 'closed') this.destroy();
             if (!this.ctx) {
                 const Audio = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
                 if (!Audio) return false;
@@ -271,17 +272,7 @@ class UnifiedAudioManager {
             }
             this.setMuffled(true);
         }));
-        unsub(eventBus.on('player:jump', () => {
-            this.playSFX('jump', { volume: 0.6 });
-            // Restore music on first jump — signals player restarted
-            if (this.ctx && this.musicGain && this.ctx.state !== 'closed') {
-                const t = this.ctx.currentTime;
-                this.musicGain.gain.cancelScheduledValues(t);
-                this.musicGain.gain.setValueAtTime(this.musicGain.gain.value, t);
-                this.musicGain.gain.linearRampToValueAtTime(this.volumeSettings.music, t + 0.4);
-            }
-            this.setMuffled(false);
-        }));
+        unsub(eventBus.on('player:jump', () => this.playSFX('jump', { volume: .6 })));
         unsub(eventBus.on('player:dash', () => this.playSFX('dash', { volume: 0.7, pitch: 1.2 })));
         unsub(eventBus.on('player:boost', () => this.playSFX('speedBoost', { volume: .68 })));
         unsub(eventBus.on('player:graze', () => this.playSFX('swipe', { volume: 0.4 })));
@@ -304,6 +295,7 @@ class UnifiedAudioManager {
      * Остановка менеджера: снять подписки, освободить контекст (при необходимости пересоздать через getInstance().init()).
      */
     public destroy(): void {
+        this.toggleMusic(false);
         this.stopListening();
         if (typeof window !== 'undefined' && this.beforeUnloadBound) {
             window.removeEventListener('beforeunload', this.beforeUnloadBound);
@@ -354,6 +346,17 @@ class UnifiedAudioManager {
 
     public getVolumeSettings(): VolumeSettings {
         return { ...this.volumeSettings };
+    }
+
+    /** Clear the death filter when a run restarts or revives, before any jump. */
+    public restoreRunMix(): void {
+        if (!this.ctx || !this.musicGain || this.ctx.state !== 'running') return;
+        const time = this.ctx.currentTime;
+        const gain = this.musicGain.gain;
+        gain.cancelScheduledValues(time);
+        gain.setValueAtTime(gain.value, time);
+        gain.linearRampToValueAtTime(this.volumeSettings.music, time + .20);
+        this.setMuffled(false);
     }
 
     public setMuffled(isMuffled: boolean): void {

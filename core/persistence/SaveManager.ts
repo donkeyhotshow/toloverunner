@@ -292,9 +292,11 @@ class SaveManager {
                 for (const oldKey of OLD_KEYS) {
                     const oldData = localStorage.getItem(oldKey);
                     if (oldData) {
-                        localStorage.setItem(STORAGE_KEY, oldData);
-                        localStorage.removeItem(oldKey);
                         stored = oldData;
+                        try {
+                            localStorage.setItem(STORAGE_KEY, oldData);
+                            localStorage.removeItem(oldKey);
+                        } catch { /* Preserve readable legacy data even when writes fail. */ }
                         if (import.meta.env.DEV) {
                             console.log(`📦 Migrated save data from old key "${oldKey}" to "${STORAGE_KEY}"`);
                         }
@@ -362,8 +364,9 @@ class SaveManager {
             data.timestamp = Date.now();
             data.checksum = this.generateChecksum(data);
 
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            // Keep the session authoritative even when storage is blocked or full.
             this.currentData = data;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
             if (import.meta.env.DEV) {
                 console.log('📦 Save data saved successfully');
             }
@@ -381,12 +384,13 @@ class SaveManager {
         }
 
         // Объединяем с текущими данными
+        const base = this.pendingSave ?? this.currentData!;
         this.pendingSave = {
-            ...this.currentData!,
+            ...base,
             ...data,
-            stats: { ...this.currentData!.stats, ...data.stats },
-            upgrades: { ...this.currentData!.upgrades, ...data.upgrades },
-            preferences: { ...this.currentData!.preferences, ...data.preferences }
+            stats: { ...base.stats, ...data.stats },
+            upgrades: { ...base.upgrades, ...data.upgrades },
+            preferences: { ...base.preferences, ...data.preferences }
         };
 
         if (this.saveTimer) {
@@ -413,7 +417,7 @@ class SaveManager {
         if (!this.currentData) this.load();
 
         this.save({
-            stats: { ...this.currentData!.stats, ...stats }
+            stats: { ...(this.pendingSave ?? this.currentData!).stats, ...stats }
         });
     }
 
@@ -424,7 +428,7 @@ class SaveManager {
         if (!this.currentData) this.load();
 
         this.save({
-            upgrades: { ...this.currentData!.upgrades, ...upgrades }
+            upgrades: { ...(this.pendingSave ?? this.currentData!).upgrades, ...upgrades }
         }, true);
     }
 
@@ -435,7 +439,7 @@ class SaveManager {
         if (!this.currentData) this.load();
 
         this.save({
-            preferences: { ...this.currentData!.preferences, ...preferences }
+            preferences: { ...(this.pendingSave ?? this.currentData!).preferences, ...preferences }
         }, true);
     }
 
@@ -474,7 +478,8 @@ class SaveManager {
             clearTimeout(this.saveTimer);
         }
 
-        localStorage.removeItem(STORAGE_KEY);
+        try { localStorage.removeItem(STORAGE_KEY); }
+        catch { /* Private/restricted storage: reset the in-memory session anyway. */ }
         this.currentData = null;
         this.pendingSave = null;
         this.isLoaded = false;
@@ -526,7 +531,8 @@ class SaveManager {
      * Проверка наличия сохранения
      */
     public hasSaveData(): boolean {
-        return localStorage.getItem(STORAGE_KEY) !== null;
+        try { return localStorage.getItem(STORAGE_KEY) !== null; }
+        catch { return false; }
     }
 
     /**

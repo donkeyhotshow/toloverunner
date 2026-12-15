@@ -23,6 +23,7 @@ export interface PatternItem {
     color?: string;
     height?: number;
     width?: number;
+    lessonGuide?: 'jump' | 'slide';
 }
 
 export interface PatternDef {
@@ -62,7 +63,13 @@ export const PATTERNS: PatternDef[] = [
         difficulty: PatternDifficulty.EASY,
         length: INTRO_END,
         items: [
-            ...Array.from({ length: 39 }, (_, i) => 8 + i * 8).map((at) => ({ type: 'COIN' as const, lane: 0, zOffset: at })),
+            ...Array.from({ length: Math.floor(INTRO_END / 8) }, (_, i) => 8 + i * 8).map((at) => ({ type: 'COIN' as const, lane: at < 24 ? 0 : at < 55 ? -1 : 0, zOffset: at })),
+            ...INTRO_LESSONS.flatMap((lesson): PatternItem[] => lesson.kind === 'knockout' ? [] :
+                [-4, 0, 4].map((offset, i) => ({
+                    type: 'COIN', lane: lesson.lane, zOffset: lesson.at + offset,
+                    lessonGuide: lesson.kind,
+                    yOffset: lesson.kind === 'jump' ? [1.18, 2.0, 1.18][i] : .38,
+                }))),
             { type: 'GENE', lane: 0, zOffset: 19 },
             ...INTRO_LESSONS.map(({ type, lane, at }) => ({ type, lane, zOffset: at })),
         ]

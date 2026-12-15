@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EGG_MOUTH_Y, EGG_MOUTH_Z, finishChoreography } from '../../../components/World/finishChoreography';
+import { EGG_MOUTH_Y, EGG_MOUTH_Z, eggAfterSwallow, FINISH_DURATION, FINISH_DIVE_DURATION, finishChoreography } from '../../../components/World/finishChoreography';
 
 const start = { eggZ: -89, eggY: 4.1, runnerX: -2, runnerY: 0.2 };
 
@@ -15,6 +15,16 @@ describe('finish shot', () => {
         expect(frame.runnerY + exact.headCenterY).toBeCloseTo(frame.mouthY, 5);
         expect(frame.runnerZ + exact.headCenterZ).toBeCloseTo(frame.mouthZ, 5);
         expect(finishChoreography(.94, exact).runnerScale).toBeLessThan(.2);
+    });
+    it('holds on the egg for a visible reaction after the dive', () => {
+        const hold = FINISH_DURATION - FINISH_DIVE_DURATION;
+        expect(hold).toBeGreaterThanOrEqual(1.5);
+        expect(hold).toBeLessThanOrEqual(2);
+        expect(eggAfterSwallow(FINISH_DIVE_DURATION, start).wobble).toBeCloseTo(finishChoreography(1, start).eggWobble);
+        const reaction = eggAfterSwallow(FINISH_DIVE_DURATION + hold * .27, start);
+        expect(reaction.blinkLeft).toBeGreaterThan(.65);
+        expect(reaction.blinkRight).toBeLessThan(.30);
+        expect(eggAfterSwallow(FINISH_DURATION, start).grin).toBeCloseTo(0);
     });
     it('centres the runner, approaches the egg, crosses the mouth and fades inside', () => {
         const approach = finishChoreography(.55, start);

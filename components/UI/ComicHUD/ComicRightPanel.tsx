@@ -6,6 +6,6 @@ export const ComicRightPanel: React.FC = () => {
     const multiplier = useStore(s => s.multiplier);
     if (combo < 2) return null;
     return <div className="strip-combo strip-paper" data-testid="comic-combo">
-        <strong>{combo}×</strong> комбо{multiplier > 1 && <span> · рахунок ×{multiplier}</span>}
+        <strong>{combo.toLocaleString('uk-UA')} комбо</strong>{multiplier > 1 && <small>×{multiplier} до рахунку</small>}
     </div>;
 };
