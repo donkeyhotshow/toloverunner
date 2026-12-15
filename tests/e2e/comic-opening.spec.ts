@@ -21,6 +21,12 @@ test('cover fits a narrow display and gameplay has no arrows or tutorial cards',
   expect(640 - area.y - area.height).toBeGreaterThanOrEqual(24);
   await expect(page.getByText('До яйцеклітини', { exact: true })).toBeVisible();
   await expect(page.getByText('Рахунок', { exact: true })).toBeVisible();
+  await expect(dash).toHaveAttribute('data-ready', 'true');
+  await dash.tap();
+  await expect(dash).toHaveAttribute('data-ready', 'false');
+  await expect(dash).toContainText(/\d\.\d с/);
+  expect(await dash.locator('.strip-dash-progress i').evaluate(el => Number.parseFloat((el as HTMLElement).style.width))).toBeLessThan(100);
+  await expect(dash).toHaveAttribute('data-ready', 'true');
 });
 
 test('hiding the HUD leaves gestures and the dash button usable', async ({ page, context }) => {

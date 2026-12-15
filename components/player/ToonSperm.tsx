@@ -186,7 +186,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     style.lift = damp(style.lift, isSliding ? -0.14 : anim === 'jump' ? -0.22 : anim === 'fall' ? 0.24 : 0.035, 10, dt);
     // Anchor the first ring under the animated head after its banks and squash.
     const pose = bodyRef.current;
-    tailRoot.set(0, headBob - 0.13, 0.51);
+    tailRoot.set(0, headBob - 0.32, 0.40);
     if (pose) {
       pose.updateMatrix();
       tailRoot.applyMatrix4(pose.matrix);
@@ -196,7 +196,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     for (let i = 0; i < TAIL_RINGS; i++) {
       const t = i / (TAIL_RINGS - 1);
       const wave = phase - t * 6.8;
-      const drop = Math.sin(Math.PI * Math.min(1, t * 1.9) / 2) * (isSliding ? .12 : .43);
+      const drop = Math.sin(Math.PI * Math.min(1, t * 2.3) / 2) * (isSliding ? .075 : .29);
       tailCenters[i]!.set(
         tailRoot.x + ((.36 + Math.sin(wave) * style.amplitude) - style.drag * .60) * t + .32 * Math.sin(Math.PI * t),
         Math.max(.07, tailRoot.y - drop + (Math.cos(wave) * (isSliding ? .035 : .105) + style.lift) * t),

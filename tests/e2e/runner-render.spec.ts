@@ -51,6 +51,8 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
     const face = scene?.getObjectByName('RunnerFaceForward');
     const tail = scene?.getObjectByName('RunnerTail');
     if (!road || !head || !shade || !face || !tail || !camera) return null;
+    const tailVertices = (tail as Mesh).geometry.getAttribute('position');
+    const rearSpan = tailVertices.getZ(tailVertices.count - 1) - tailVertices.getZ(0);
     const forward = face.localToWorld(face.position.clone().set(0, 0, 1));
     const origin = face.getWorldPosition(face.position.clone());
     const faceToCamera = camera.getWorldPosition(camera.position.clone()).sub(origin);
@@ -61,6 +63,7 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
       textureDistance: Number(road.material.uniforms.uOffset?.value),
       headInk: Boolean(scene?.getObjectByName('RunnerHeadInk')),
       tailInk: Boolean(scene?.getObjectByName('RunnerTailInk')),
+      rearSpan,
       rearMarkings: Boolean(scene?.getObjectByName('RunnerRearMarkings')),
       coinInk: (scene?.getObjectByName('CoinInk') as InstancedMesh | undefined)?.count ?? 0,
       leftWall: scene?.getObjectByName('RunnerWallLeft')?.position.x ?? 0,
@@ -81,6 +84,7 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
   expect(standing!.leftWall).toBeLessThan(-2);
   expect(standing!.rightWall).toBeGreaterThan(2);
   expect(standing).toMatchObject({ headInk: true, tailInk: true, rearMarkings: true });
+  expect(standing!.rearSpan).toBeGreaterThan(1);
   await expect.poll(async () => (await model())?.coinInk).toBeGreaterThan(0);
   expect(standing).toMatchObject({ facePointsForward: true, cameraBehindFace: true, faceVisible: false });
 

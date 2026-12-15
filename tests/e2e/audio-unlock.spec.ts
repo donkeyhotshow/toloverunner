@@ -20,13 +20,12 @@ test('the start tap unlocks audio and page return resumes the same graph', async
     await openRunner(page);
     await page.getByTestId('start-button').tap();
     const contexts = () => page.evaluate(() => (window as AudioProbe).runnerAudio?.map(ctx => ctx.state));
-    await expect.poll(contexts).toContain('running');
-    const originalCount = (await contexts())!.length;
+    await expect.poll(contexts).toEqual(['running']);
     await page.evaluate(async () => {
-        const context = (window as AudioProbe).runnerAudio?.find(ctx => ctx.state === 'running');
+        const context = (window as AudioProbe).runnerAudio?.[0];
         await context?.suspend();
-        window.dispatchEvent(new Event('pageshow'));
     });
-    await expect.poll(contexts).toContain('running');
-    expect((await contexts())!.length).toBe(originalCount);
+    await expect.poll(contexts).toEqual(['suspended']);
+    await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
+    await expect.poll(contexts).toEqual(['running']);
 });
