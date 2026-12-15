@@ -29,12 +29,6 @@ if (import.meta.env?.DEV) {
 const rootElement = document.getElementById('root');
 
 if (rootElement) {
-  // Drop the one-shot recovery marker once the entry module loaded.
-  const url = new URL(window.location.href);
-  if (url.searchParams.has('_runner_boot')) {
-    url.searchParams.delete('_runner_boot');
-    window.history.replaceState(window.history.state, '', url.href);
-  }
   const root = createRoot(rootElement);
   root.render(<App />);
 }
