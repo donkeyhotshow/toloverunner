@@ -64,7 +64,7 @@ export const DEFAULT_CONTROLS: Record<string, string[]> = {
     moveLeft: ['ArrowLeft', 'KeyA'],
     moveRight: ['ArrowRight', 'KeyD'],
     jump: ['Space', 'ArrowUp', 'KeyW'],
-    dash: ['ShiftLeft', 'ShiftRight', 'KeyS'],
+    dash: ['ShiftLeft', 'ShiftRight'],
     pause: ['Escape', 'KeyP'],
     confirm: ['Enter', 'Space'],
     cancel: ['Escape', 'Backspace']

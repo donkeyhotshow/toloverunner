@@ -107,13 +107,9 @@ export const useStore = createWithEqualityFn<GameState>((...a) => {
             //    Use VQA_EXPOSE_STORE=1 (or 'true') in CI environment to allow VQA/Playwright to read state.
             // Note: `process.env` is not available in the browser when built with Vite;
             // use `import.meta.env` instead and allow an explicit window override for tests.
-            const envObj = (import.meta.env as unknown as Record<string, string | boolean | undefined>) || {};
-            const exposeFlag =
-                (envObj.VQA_EXPOSE_STORE === '1' || envObj.VQA_EXPOSE_STORE === 'true') ||
-                (envObj.VITE_VQA_EXPOSE_STORE === '1' || envObj.VITE_VQA_EXPOSE_STORE === 'true') ||
-                (typeof (window as unknown as { __VQA_EXPOSE_STORE__?: string }).__VQA_EXPOSE_STORE__ !== 'undefined' && (window as unknown as { __VQA_EXPOSE_STORE__?: string }).__VQA_EXPOSE_STORE__ === '1');
-
             const isDevMode = import.meta.env.DEV;
+            const exposeFlag = import.meta.env.VITE_VQA_EXPOSE_STORE === '1' ||
+                (isDevMode && (window as Window & { __VQA_EXPOSE_STORE__?: string }).__VQA_EXPOSE_STORE__ === '1');
 
             try {
                 const globalWindow = window as unknown as { __TOLOVERUNNER_STORE__?: unknown };

@@ -26,8 +26,8 @@ export default {
       fontFamily: {
         display: ['"Fredoka One"', 'Inter', 'sans-serif'],
         sans: ['Inter', 'system-ui', 'sans-serif'],
-        bangers: ['Bangers', 'cursive'], // 🔥 PERFECT POLISH: Comic font
-        comic: ['Bangers', 'cursive'], // Alias for consistency
+        bangers: ['Fredoka One', 'system-ui', 'sans-serif'], // 🔥 PERFECT POLISH: Comic font
+        comic: ['Fredoka One', 'system-ui', 'sans-serif'], // Alias for consistency
       },
       colors: {
         'brand-bg': '#0a0a0a',

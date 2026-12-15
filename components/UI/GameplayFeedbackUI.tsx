@@ -5,23 +5,19 @@
 
 import React from 'react';
 import { useStore } from '../../store';
-import { Zap, Magnet, Shield, FastForward } from 'lucide-react';
+import { Magnet, Shield, FastForward } from 'lucide-react';
 import { UI_LAYERS } from '../../constants';
-import { ComicButton } from './common/ComicButton';
 import { useResponsive } from '../../hooks/useResponsive';
 
 export const GameplayFeedbackUI: React.FC = () => {
-    const dash = useStore(s => s.dash);
-    const dashCooldown = useStore(s => s.dashCooldown);
-
     const shieldActive = useStore(s => s.shieldActive);
-    const shieldTimer = useStore(s => s.shieldTimer);
+    const shieldTimer = useStore(s => Math.ceil(s.shieldTimer));
 
     const magnetActive = useStore(s => s.magnetActive);
-    const magnetTimer = useStore(s => s.magnetTimer);
+    const magnetTimer = useStore(s => Math.ceil(s.magnetTimer));
 
     const speedBoostActive = useStore(s => s.speedBoostActive);
-    const speedBoostTimer = useStore(s => s.speedBoostTimer);
+    const speedBoostTimer = useStore(s => Math.ceil(s.speedBoostTimer));
 
     const { isMobile } = useResponsive();
     const topClass = isMobile ? 'top-24' : 'top-36';
@@ -29,39 +25,6 @@ export const GameplayFeedbackUI: React.FC = () => {
 
     return (
         <div className={`absolute ${topClass} ${leftClass} flex flex-col items-start gap-6 pointer-events-none`} style={{ zIndex: UI_LAYERS.OVERLAY }}>
-            {/* Ability Buttons: только пауэр-апы; DASH — один раз в ComicLeftPanel (снизу слева), без дублирования */}
-            {isMobile && (
-                <div className="flex gap-6 pointer-events-auto">
-                    <div className="relative transform -rotate-2 hover:rotate-0 transition-transform">
-                        <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-20 text-[12px] text-black bg-[#ffd700] px-2 py-0.5 font-black border-[3px] border-black uppercase tracking-wider whitespace-nowrap shadow-[2px_2px_0_#000] rotate-[-2deg]">
-                            DASH [S]
-                        </div>
-                        <ComicButton
-                            variant="secondary"
-                            size="lg"
-                            className="w-24 h-24 flex-col gap-0 p-0 overflow-hidden border-4 shadow-[6px_6px_0_#000] bg-white group"
-                            onClick={() => dash()}
-                            disabled={dashCooldown > 0}
-                        >
-                            {dashCooldown > 0 && (
-                                <div
-                                    className="absolute inset-0 bg-black/50 z-10 transition-all ease-linear origin-bottom bg-halftone"
-                                    style={{
-                                        transform: `scaleY(${(dashCooldown / 3)})`,
-                                        borderTop: '4px solid black'
-                                    }}
-                                />
-                            )}
-                            <Zap
-                                size={48}
-                                strokeWidth={3}
-                                className={`relative z-0 transition-all ${dashCooldown <= 0 ? 'text-black fill-yellow-400 group-hover:scale-110' : 'text-gray-400 fill-gray-200'}`}
-                            />
-                        </ComicButton>
-                    </div>
-                </div>
-            )}
-
             {/* Active Power-Ups Row */}
             <div className="flex flex-col gap-3">
                 {shieldActive && (
@@ -121,7 +84,7 @@ const PowerUpIndicator: React.FC<{
             </div>
 
             <div className="bg-black/20 px-1.5 rounded text-[10px] font-bold text-white uppercase tracking-tight leading-none backdrop-blur-sm border border-black/10">
-                {Math.ceil(timer)}s
+                {timer} с
             </div>
         </div>
     );

@@ -17,8 +17,15 @@ export const JUMP_DURATION = 0.5;
 export const RUN_SPEED_BASE = 10.0;
 export const SPAWN_DISTANCE = 200;
 export const REMOVE_DISTANCE = 20;
-export const WIN_DISTANCE = 3000;
-export const INITIAL_LIVES = 1;
+// The QA build can exercise the real finish screen quickly. Production builds
+// never read a goal from the URL.
+const qaGoal = import.meta.env.VITE_VQA_EXPOSE_STORE === '1' && typeof window !== 'undefined'
+  ? Number(new URLSearchParams(window.location.search).get('qaGoal')) : 0;
+export const WIN_DISTANCE = Number.isFinite(qaGoal) && qaGoal >= 12 && qaGoal <= 3000 ? qaGoal : 3000;
+export const INITIAL_LIVES = 3;
+export const STARTING_LANES = 3;
+export const DASH_DISTANCE_FACTOR = 2;
+export const SHOP_BALANCE = { lifeCost: 8, magnetCost: 5, maxLives: 5, maxMagnetLevel: 3, magnetRadiusPerLevel: 3 } as const;
 export const MIN_ACTIVE_DISTANCE = 100;
 
 export const ACCELERATION = 0.8;

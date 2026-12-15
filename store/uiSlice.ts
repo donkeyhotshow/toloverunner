@@ -17,7 +17,7 @@ export const createUISlice: StateCreator<GameState, [], [], UISlice> = (set, get
      showDebug: false,
      gameSceneReady: false,
      showPopups: true,
-     zenMode: true,
+     zenMode: false,
      vitalityPulse: 0,
 
 

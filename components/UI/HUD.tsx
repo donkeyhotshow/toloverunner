@@ -37,6 +37,7 @@ export const HUD: React.FC = React.memo(() => {
     const zenMode = useStore(s => s.zenMode);
     const showPopups = useStore(s => s.showPopups);
     const isGameActive = useIsGameActive();
+    const startGameplay = useStore(s => s.startGameplay);
 
     return (
         <>
@@ -48,6 +49,7 @@ export const HUD: React.FC = React.memo(() => {
                     visibility: (isGameActive || status === GameStatus.COUNTDOWN) && !zenMode ? 'visible' : 'hidden',
                     transition: 'opacity 0.25s ease-out',
                 }}
+                data-testid="hud"
                 data-status={status}
                 data-active={isGameActive ? 'true' : 'false'}
             >
@@ -66,7 +68,7 @@ export const HUD: React.FC = React.memo(() => {
 
                 <TutorialHint />
 
-                {'ontouchstart' in window && <MobileControls />}
+                {status === GameStatus.PLAYING && <MobileControls />}
             </div>
 
             <div
@@ -101,7 +103,7 @@ export const HUD: React.FC = React.memo(() => {
                 )}
 
                 {status === GameStatus.COUNTDOWN && (
-                    <CountdownScreen onComplete={() => useStore.getState().startGameplay()} />
+                    <CountdownScreen onComplete={startGameplay} />
                 )}
 
                 {status === GameStatus.PAUSED && (

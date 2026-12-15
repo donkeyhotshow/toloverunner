@@ -18,17 +18,17 @@ export const TutorialHint: React.FC = () => {
   const [step, setStep] = useState(0);
 
   useEffect(() => {
-    if (status !== GameStatus.PLAYING) {
-      setVisible(false);
-      return;
-    }
+    // Outside PLAYING the render guard below already hides the overlay
+    if (status !== GameStatus.PLAYING) return;
     try {
       if (localStorage.getItem(STORAGE_KEY) === '1') return;
     } catch {
       // ignore private mode
     }
-    setVisible(true);
-    setStep(0);
+    const t0 = window.setTimeout(() => {
+      setVisible(true);
+      setStep(0);
+    }, 0);
     const t1 = window.setTimeout(() => setStep(1), 2800);
     const t2 = window.setTimeout(() => setStep(2), 5600);
     const t3 = window.setTimeout(() => {
@@ -40,6 +40,7 @@ export const TutorialHint: React.FC = () => {
       }
     }, VISIBLE_MS);
     return () => {
+      window.clearTimeout(t0);
       window.clearTimeout(t1);
       window.clearTimeout(t2);
       window.clearTimeout(t3);
@@ -49,10 +50,10 @@ export const TutorialHint: React.FC = () => {
   if (!visible || status !== GameStatus.PLAYING) return null;
 
   const lines = [
-    { title: 'Полосы', body: 'A / D или ← → — смена полосы' },
-    { title: 'Прыжок', body: 'Space / W / ↑ — прыжок (двойной в воздухе)' },
-    { title: 'Скольжение', body: 'S / ↓ — слайд под барьером' },
-  ];
+    { title: 'Смуги', body: 'A / D або ← → — зміна смуги' },
+    { title: 'Стрибок', body: 'Space / W / ↑ — стрибок (подвійний у повітрі)' },
+    { title: 'Ковзання', body: 'S / ↓ — ковзання під бар’єром' },
+  ] as const;
   const current = lines[step] ?? lines[0];
 
   return (

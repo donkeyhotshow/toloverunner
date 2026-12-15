@@ -24,6 +24,8 @@ export interface CollisionResult {
     hit: boolean;
     graze: boolean;
     object: GameObject | null;
+    pickupObjects?: GameObject[];
+    obstacleObject?: GameObject | null;
     jumpedOverObject?: GameObject | null;
     /** GDD: WormType (TRAMPOLINE) that the player landed on top of — triggers bounce. */
     trampolineObject?: GameObject | null;
@@ -135,21 +137,26 @@ export class CollisionSystem {
         );
 
         const system = new CollisionSystem();
+        const combined: CollisionResult = { hit: false, graze: false, object: null };
+        const pickups = new Set<GameObject>();
         for (let i = 1; i <= steps; i++) {
             const t = i / steps;
-            const sweepX = prevPlayerX + dx * t;
-            const sweepY = prevPlayerY + dy * t;
-            const sweepDist = previousDistance + dz * t;
-            const sweepPrevDist = previousDistance + dz * (i - 1) / steps;
-
-            const result = system.checkSimple(sweepX, sweepY, objects, sweepDist, sweepPrevDist, isDashing, isSliding, playerVelocityY);
-            if (result.hit) return result;
-            // Propagate graze/trampoline/jumpedOver from last step
-            if (i === steps) return result;
+            const hit = system.checkSimple(
+                prevPlayerX + dx * t, prevPlayerY + dy * t, objects,
+                previousDistance + dz * t, previousDistance + dz * (i - 1) / steps,
+                isDashing, isSliding, playerVelocityY
+            );
+            combined.graze ||= hit.graze;
+            combined.hit ||= hit.hit;
+            combined.object ??= hit.object;
+            combined.obstacleObject ??= hit.obstacleObject;
+            combined.trampolineObject ??= hit.trampolineObject;
+            combined.jumpedOverObject ??= hit.jumpedOverObject;
+            hit.pickupObjects?.forEach(item => pickups.add(item));
         }
-
-        // Fallback (should not reach here)
-        return system.checkSimple(playerX, playerY, objects, currentDistance, previousDistance, isDashing, isSliding, playerVelocityY);
+        if (combined.obstacleObject) combined.object = combined.obstacleObject;
+        if (pickups.size) combined.pickupObjects = [...pickups];
+        return combined;
     }
 
     /**
@@ -185,14 +192,15 @@ export class CollisionSystem {
 
         for (let i = 0; i < count; i++) {
             const obj = objects[i];
-            if (!obj || !obj.active || obj.collecting) continue;
+            if (!obj || !obj.active || obj.collecting || obj.bounced) continue;
 
             const isObstacle = obj.type === ObjectType.OBSTACLE || 
                              obj.type === ObjectType.VIRUS_KILLER || 
                              obj.type === ObjectType.IMMUNE_CELL ||
                              // GDD: all VirusTypes and ImmuneTypes are lethal obstacles with correct (narrow) hitbox
                              VIRUS_COL_SET.has(obj.type) ||
-                             IMMUNE_TYPE_SET.has(obj.type);
+                             IMMUNE_TYPE_SET.has(obj.type) ||
+                             obj.type === ObjectType.GLOBUS_NORMAL || obj.type === ObjectType.GLOBUS_ANGRY || obj.type === ObjectType.GLOBUS_BOSS;
             const isSpecialObstacle = obj.type === ObjectType.OBSTACLE_JUMP ||
                 obj.type === ObjectType.OBSTACLE_SLIDE ||
                 obj.type === ObjectType.OBSTACLE_DODGE ||
@@ -244,6 +252,10 @@ export class CollisionSystem {
                 continue;
             }
 
+            // Lane overlap, needed by the trampoline / jump-over checks below as well as by the hit test
+            const dx = Math.abs(obj.position[0] - playerX);
+            const sameLane = dx < CollisionSystem.OBSTACLE_RADIUS + playerRadius;
+
             // 2. Y-AXIS (HEIGHT) CHECK
             const objY = obj.position[1];
             const obstacleHeight = (obj.height != null && obj.height > 0) ? obj.height : 1.0;
@@ -271,7 +283,7 @@ export class CollisionSystem {
                     WORM_TYPE_SET.has(obj.type) || BACTERIUM_TYPE_SET.has(obj.type);
                 const clearHeight = (isJumpable ? CollisionSystem.OBSTACLE_JUMP_HEIGHT : CollisionSystem.JUMP_CLEAR_HEIGHT) * obstacleHeight;
                 if (playerY > objY + clearHeight) {
-                    if (obj.type === ObjectType.BACTERIA_BLOCKER) {
+                    if (obj.type === ObjectType.BACTERIA_BLOCKER && sameLane) {
                         result.jumpedOverObject = obj;
                     }
                     continue; // Jumped over safely
@@ -281,7 +293,7 @@ export class CollisionSystem {
                 // false bounce when the player jumps upward through the worm's top surface
                 // — the old check fired whenever playerY > TRAMPOLINE_MIN_Y regardless of
                 // whether the player was ascending or descending, causing spurious bounces.
-                if (WORM_TYPE_SET.has(obj.type) && playerY > objY + TRAMPOLINE_MIN_Y && playerVelocityY <= 0) {
+                if (sameLane && WORM_TYPE_SET.has(obj.type) && playerY > objY + TRAMPOLINE_MIN_Y && playerVelocityY <= 0) {
                     result.trampolineObject = obj;
                     continue; // Trampoline bounce, no hit
                 }
@@ -294,8 +306,6 @@ export class CollisionSystem {
             }
 
             // 3. X-AXIS (LANE) CHECK — для DODGE можно чуть расширить ширину столкновения
-            const objX = obj.position[0];
-            const dx = Math.abs(objX - playerX);
             const isPickup = !isObstacle && !isSpecialObstacle;
 
             // Keep collision width aligned with the rendered obstacle scale.
@@ -318,9 +328,13 @@ export class CollisionSystem {
             if (dx < hitDistX) {
                 // HIT CONFIRMED
                 result.hit = true;
-                result.object = obj;
-
-                if (!isPickup) return result;
+                if (isPickup) {
+                    (result.pickupObjects ??= []).push(obj);
+                    result.object ??= obj;
+                } else {
+                    result.obstacleObject ??= obj;
+                    result.object = result.obstacleObject;
+                }
             } else if (!isPickup) {
                 // B-06: The old hard-coded graze window (|zEnd| < 1.0) was too narrow at high
                 // forward speeds (v > 30 u/s → object travels 0.5 u/frame, passes 1.0 in <2
@@ -333,7 +347,7 @@ export class CollisionSystem {
                 const grazeDistance = CollisionSystem.GRAZE_RADIUS + playerRadius;
                 if (dx < grazeDistance && Math.abs(zEnd) < grazeZWindow) {
                     result.graze = true;
-                    result.object = obj;
+                    result.object ??= obj;
                 }
             }
         }

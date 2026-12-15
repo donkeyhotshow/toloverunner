@@ -9,9 +9,9 @@ import { Color } from 'three';
 import { CHUNK_SIZE } from '../../../core/track/TrackSystem';
 
 /** Дистанція впереди игрока, которую держим сгенерированной */
-const CHUNK_REQUEST_MARGIN = 400;
+const CHUNK_REQUEST_MARGIN = 110;
 /** Количество чанков в одном запросе */
-const CHUNKS_PER_REQUEST = 18;
+const CHUNKS_PER_REQUEST = 8;
 
 // Map for safer lookups
 const ID_TO_TYPE_MAP: Record<number, ObjectType> = {
@@ -32,7 +32,6 @@ const intToHex = (int: number) => '#' + new Color(int).getHexString();
 
 export const useChunkSystem = (
     isPlaying: boolean,
-    totalDistanceRef: React.MutableRefObject<number>,
     objectsRef: React.MutableRefObject<GameObject[]>,
     obstaclesRef: React.MutableRefObject<GameObject[]>,
     pickupsRef: React.MutableRefObject<GameObject[]>
@@ -43,9 +42,7 @@ export const useChunkSystem = (
 
     const lastChunkDistance = useRef(0);
     const isProcessingChunk = useRef(false);
-    const initialBatchesRemaining = useRef(0);
-    const scheduleInitialBatch = useRef<(() => void) | null>(null);
-    const initialBatchTimer = useRef<number | null>(null);
+    const objectSequence = useRef(0);
 
     const handleChunkGenerated = useCallback((data: Float32Array) => {
         performance.mark('tolove:obstacles-spawned');
@@ -56,7 +53,6 @@ export const useChunkSystem = (
         }
         if (!data || data.length === 0) {
             isProcessingChunk.current = false;
-            scheduleInitialBatch.current?.();
             return;
         }
 
@@ -64,7 +60,6 @@ export const useChunkSystem = (
         const count = Math.floor(data.length / stride);
         if (count === 0) {
             isProcessingChunk.current = false;
-            scheduleInitialBatch.current?.();
             return;
         }
 
@@ -74,7 +69,6 @@ export const useChunkSystem = (
 
         if (spaceLeft <= 0) {
             isProcessingChunk.current = false;
-            scheduleInitialBatch.current?.();
             return;
         }
 
@@ -109,9 +103,7 @@ export const useChunkSystem = (
                     data[idx + 3] ?? 0
                 ];
 
-                const dist = totalDistanceRef.current;
-                const safeDistId = Number.isFinite(dist) ? dist.toFixed(0) : '0';
-                const objectId = `obj_${safeDistId}_${i}`;
+                const objectId = `obj_${objectSequence.current++}`;
                 const validatedScale = validateScale(1, SAFETY_CONFIG.MIN_SCALE, SAFETY_CONFIG.MAX_SCALE);
 
                 const newObj = gameObjectPool.acquire();
@@ -147,10 +139,7 @@ export const useChunkSystem = (
         }
 
         isProcessingChunk.current = false;
-        if (initialBatchesRemaining.current > 0) {
-            scheduleInitialBatch.current?.();
-        }
-    }, [objectsRef, obstaclesRef, pickupsRef, totalDistanceRef]);
+    }, [objectsRef, obstaclesRef, pickupsRef]);
 
     useEffect(() => {
         procGen.setCallback(handleChunkGenerated);
@@ -163,7 +152,7 @@ export const useChunkSystem = (
         const threshold = lastChunkDistance.current - CHUNK_REQUEST_MARGIN;
         if (currentTotalDistance <= threshold || isProcessingChunk.current) return;
         isProcessingChunk.current = true;
-        const startZ = -lastChunkDistance.current - (CHUNKS_PER_REQUEST * CHUNK_SIZE);
+        const startZ = -lastChunkDistance.current;
         if (procGen) {
             performance.mark('tolove:chunk-requested');
             procGen.requestChunk(startZ, CHUNKS_PER_REQUEST, laneCount, biome);
@@ -174,49 +163,24 @@ export const useChunkSystem = (
     }, [procGen, laneCount, biome]);
 
     useEffect(() => {
-        if (!isPlaying) {
-            initialBatchesRemaining.current = 0;
-            if (initialBatchTimer.current !== null) {
-                window.clearTimeout(initialBatchTimer.current);
-                initialBatchTimer.current = null;
-            }
-            scheduleInitialBatch.current = null;
-            return;
-        }
-
-        objectsRef.current.forEach(obj => gameObjectPool.release(obj));
+        if (!isPlaying) return;
+        objectsRef.current.forEach(obj => { if (obj.active) gameObjectPool.release(obj); });
         objectsRef.current = [];
         obstaclesRef.current = [];
         pickupsRef.current = [];
         lastChunkDistance.current = 0;
-        initialBatchesRemaining.current = 4;
+        objectSequence.current = 0;
+        isProcessingChunk.current = true;
 
-        const requestNextInitialBatch = () => {
-            if (initialBatchesRemaining.current <= 0) return;
-            initialBatchTimer.current = window.setTimeout(() => {
-                initialBatchTimer.current = null;
-                if (initialBatchesRemaining.current <= 0) return;
-                isProcessingChunk.current = true;
-                const batchSize = 12;
-                performance.mark('tolove:chunk-requested');
-                procGen.requestChunk(-lastChunkDistance.current, batchSize, laneCount, biome);
-                lastChunkDistance.current += batchSize * CHUNK_SIZE;
-                initialBatchesRemaining.current -= 1;
-            }, 0);
-        };
-
-        scheduleInitialBatch.current = requestNextInitialBatch;
-        performance.mark('tolove:track-ready');
-        requestNextInitialBatch();
-
-        return () => {
-            initialBatchesRemaining.current = 0;
-            scheduleInitialBatch.current = null;
-            if (initialBatchTimer.current !== null) {
-                window.clearTimeout(initialBatchTimer.current);
-                initialBatchTimer.current = null;
-            }
-        };
+        // Schedule only one initial batch. Refill based on distance, not a timer
+        // that preloads (then discards) hundreds of metres of the course.
+        const timer = window.setTimeout(() => {
+            performance.mark('tolove:track-ready');
+            performance.mark('tolove:chunk-requested');
+            procGen.requestChunk(0, CHUNKS_PER_REQUEST, laneCount, biome);
+            lastChunkDistance.current = CHUNKS_PER_REQUEST * CHUNK_SIZE;
+        }, 0);
+        return () => window.clearTimeout(timer);
     }, [isPlaying, procGen, laneCount, biome, objectsRef, obstaclesRef, pickupsRef]);
 
     return {

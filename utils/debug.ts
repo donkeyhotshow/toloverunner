@@ -27,13 +27,9 @@ export const debugLog = (...args: any[]) => {
 };
 
 export const debugWarn = (...args: any[]) => {
-    if (ENABLE_CONSOLE_LOGS) {
-        console.warn(...args);
-    }
+    console.warn(...args);
 };
 
 export const debugError = (...args: any[]) => {
-    if (ENABLE_CONSOLE_LOGS) {
-        console.error(...args);
-    }
+    console.error(...args);
 };

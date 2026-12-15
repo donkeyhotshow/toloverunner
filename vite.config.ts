@@ -16,20 +16,6 @@ export default defineConfig(({ mode }) => {
   const isProduction = mode === 'production';
   // Force restart for Tailwind v4 config update
 
-  // HTTPS configuration for development
-  const httpsConfig = (() => {
-    const keyPath = path.join(__dirname, 'certs', 'key.pem');
-    const certPath = path.join(__dirname, 'certs', 'cert.pem');
-
-    if (fs.existsSync(keyPath) && fs.existsSync(certPath)) {
-      return {
-        key: fs.readFileSync(keyPath),
-        cert: fs.readFileSync(certPath),
-      };
-    }
-    return false;
-  })();
-
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf-8')) as { version: string };
   return {
     define: {
@@ -66,11 +52,11 @@ export default defineConfig(({ mode }) => {
         manifest: {
           name: 'ToLOVERunner',
           short_name: 'ToLOVE',
-          description: 'Fast-paced 3D endless runner game',
+          description: 'Тривимірний раннер: стрибай, ковзай та збирай гени.',
           theme_color: '#1a0b2e',
           background_color: '#1a0b2e',
           display: 'fullscreen',
-          orientation: 'landscape',
+          orientation: 'any',
           icons: [
             {
               src: 'favicon.svg',
@@ -81,7 +67,7 @@ export default defineConfig(({ mode }) => {
           ]
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+          globPatterns: ['**/*.{js,css,html,ico,svg,woff2}', 'textures/*.{webp,png}'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5MB limit for large textures
           runtimeCaching: [
             {
@@ -104,20 +90,16 @@ export default defineConfig(({ mode }) => {
         }
       })
     ],
-    optimizeDeps: {
-      include: ['@react-three/rapier']
-    },
-    ssr: {
-      noExternal: ['@react-three/rapier']
-    },
+
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
       }
     },
     esbuild: isProduction ? {
-      // Удаление console.log, console.warn, console.error и debugger в production
-      drop: ['console', 'debugger'],
+      // Keep warnings and errors in production.
+      drop: ['debugger'],
+      pure: ['console.log', 'console.info', 'console.debug'],
       // Минификация
       minifyIdentifiers: true,
       minifySyntax: true,

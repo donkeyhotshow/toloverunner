@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Text } from '@react-three/drei';
+import { Html } from '@react-three/drei';
 import { Vector3 } from 'three';
 import { useStore } from '../../store';
 import { eventBus } from '../../utils/eventBus';
 
 /**
  * ComicPopupSystem - Visual Onomatopoeia
- * Manages floating text for "BOING!", "WHOOSH!", "SPLAT!", etc.
+ * Manages floating text for "СТРИБОК!", "РИВОК!", "SPLAT!", etc.
  * Popups arc toward upper-left/right corners with jitter and fade-out.
  */
 
@@ -87,14 +87,14 @@ export const ComicPopupSystem: React.FC = () => {
         };
 
         const unsubs = [
-            eventBus.on('game:start', () => spawn("HERE WE GO!", "#FFFFFF", 1.2)),
-            eventBus.on('player:jump', () => spawn("BOING!", "#FFD700", 1.2)),
-            eventBus.on('player:dash', () => spawn("WHOOSH!", "#00FFFF", 1.5)),
-            eventBus.on('player:hit', () => spawn("BONK!", "#FF0000", 2.0)),
+            eventBus.on('game:start', () => spawn("РУШ!", "#FFFFFF", 1.2)),
+            eventBus.on('player:jump', () => spawn("СТРИБОК!", "#FFD700", 1.2)),
+            eventBus.on('player:dash', () => spawn("РИВОК!", "#00FFFF", 1.5)),
+            eventBus.on('player:hit', () => spawn("УДАР!", "#FF0000", 2.0)),
             eventBus.on('player:graze', () => spawn("ZOOM!", "#FFFFFF", 1.5)),
             eventBus.on('player:collect', (data: { type?: string } | undefined) => {
                 if (data?.type === 'magnet') spawn("ЙОУ МАГНІТ!", "#FFD700", 1.5);
-                else if (data?.type === 'shield') spawn("SHIELD UP!", "#FF00FF", 1.5);
+                else if (data?.type === 'shield') spawn("ЩИТ!", "#FF00FF", 1.5);
                 else if (Math.random() > 0.6) spawn("DING!", "#FFD700", 0.8);
             }),
             eventBus.on('player:membrane_pop', () => spawn("POP!", "#00BFFF", 2.5)),
@@ -138,22 +138,14 @@ export const ComicPopupSystem: React.FC = () => {
                     ? Math.max(0, p.life / FADE_START)
                     : 1.0;
                 return (
-                    <Text
-                        key={p.id}
-                        position={p.position}
-                        fontSize={p.scale}
-                        color={p.color}
-                        anchorX="center"
-                        anchorY="middle"
-                        outlineWidth={0.05}
-                        outlineColor="#000000"
-                        fillOpacity={opacity}
-                        outlineOpacity={opacity}
-                        rotation={[0, 0, p.rotation]}
-                        renderOrder={999}
-                    >
-                        {p.text}
-                    </Text>
+                    <Html key={p.id} position={p.position} center pointerEvents="none" zIndexRange={[30, 0]}>
+                        <span aria-hidden="true" style={{
+                            display: 'block', pointerEvents: 'none', whiteSpace: 'nowrap',
+                            font: `900 ${Math.round(p.scale * 16)}px system-ui, sans-serif`,
+                            color: p.color, opacity, transform: `rotate(${p.rotation}rad)`,
+                            textShadow: '0 2px 5px #000, 1px 1px #000, -1px -1px #000',
+                        }}>{p.text}</span>
+                    </Html>
                 );
             })}
         </group>

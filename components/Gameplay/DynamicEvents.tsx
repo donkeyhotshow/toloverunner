@@ -141,20 +141,19 @@ export const DynamicEvents: React.FC = () => {
         switch (event.type) {
             case 'speed_boost':
                 activateSpeedBoost();
-                showEventNotification('🚀 SPEED BOOST!', '#4caf50');
+                showEventNotification('🚀 ПРИСКОРЕННЯ', '#4caf50');
                 break;
             case 'coin_rain':
                 activateMagnet();
-                showEventNotification('💰 COIN RAIN!', '#ffeb3b');
+                showEventNotification('🧲 МАГНІТ', '#ffeb3b');
                 break;
             case 'obstacle_wave':
-                showEventNotification('⚠️ OBSTACLE WAVE!', '#2e7d32');
+                showEventNotification('⚠️ НЕБЕЗПЕЧНА ЗОНА', '#2e7d32');
                 break;
             case 'perfect_zone':
-                showEventNotification('✨ PERFECT ZONE!', '#e91e63');
+                showEventNotification('✨ СВІТЛОВА ЗОНА', '#e91e63');
                 break;
             case 'combo_multiplier':
-                showEventNotification('🔥 COMBO X2!', '#ff9800');
                 break;
         }
     }, [activateSpeedBoost, activateMagnet, showEventNotification]);

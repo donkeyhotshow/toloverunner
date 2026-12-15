@@ -10,7 +10,7 @@ import { useStore } from '../../store';
 import { GameStatus, GameObject, ObjectType, WormTypes, BacteriumTypes, VirusTypes, ImmuneTypes, MembraneTypes } from '../../types';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
 import { useIsPlaying } from '../../hooks/useIsPlaying';
-import { WIN_DISTANCE } from '../../constants';
+import { DASH_DISTANCE_FACTOR, LANE_WIDTH, WIN_DISTANCE, SAFETY_CONFIG } from '../../constants';
 import { safeDeltaTime, isValidNumber } from '../../utils/safeMath';
 import { debugError, debugLog } from '../../utils/debug';
 import { eventBus } from '../../utils/eventBus';
@@ -45,7 +45,9 @@ import { getDynamicCullingManager } from '../../infrastructure/rendering/Dynamic
 
 export const WorldLevelManager: React.FC = React.memo(() => {
     const isPlaying = useIsPlaying();
-    const speed = useStore(state => state.speed);
+    const speed = useStore(state => state.speed * (state.isDashing ? DASH_DISTANCE_FACTOR : 1));
+    const laneCount = useStore(state => state.laneCount);
+    const hasStarted = useStore(state => state.sessionStartTime !== 0);
     const biome = useStore(state => state.biome);
 
     // Core Refs
@@ -68,8 +70,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
     const trackSystem = useTrackSystem();
     const { updatePhysics } = useGamePhysics();
     const { checkChunkGeneration } = useChunkSystem(
-        isPlaying,
-        totalDistanceRef,
+        hasStarted,
         objectsRef,
         obstaclesRef,
         pickupsRef
@@ -77,7 +78,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
 
     // Reset Track System on play
     useEffect(() => {
-        if (isPlaying) {
+        if (hasStarted) {
             performance.mark('tolove:world-loop-ready');
             trackSystem.reset();
             totalDistanceRef.current = 0;
@@ -85,10 +86,11 @@ export const WorldLevelManager: React.FC = React.memo(() => {
             accumulatedScoreDt.current = 0;
             gameLoopRef.current.reset();
         }
-    }, [isPlaying, trackSystem]);
+    }, [hasStarted, trackSystem]);
 
     useEffect(() => {
         return () => {
+            objectsRef.current.forEach(obj => { if (obj.active) gameObjectPool.release(obj); });
             objectsRef.current = [];
             obstaclesRef.current = [];
             specialObstaclesRef.current = [];
@@ -103,10 +105,11 @@ export const WorldLevelManager: React.FC = React.memo(() => {
 
         const callback = (delta: number, time: number) => {
             try {
-                const safeDelta = safeDeltaTime(delta, 0.1, 0.001);
+                const safeDelta = safeDeltaTime(delta, SAFETY_CONFIG.MAX_DELTA_TIME, 0.001);
                 // `speed` from the store already includes SPEED_BOOST_FACTOR via
                 // computeEffectiveSpeed — do NOT multiply by boost again here.
-                const currentSpeed = speed || 30;
+                const state = useStore.getState();
+                const currentSpeed = (state.speed || 30) * (state.isDashing ? DASH_DISTANCE_FACTOR : 1);
                 const moveDist = currentSpeed * safeDelta;
 
                 if (isValidNumber(moveDist) && moveDist > 0) {
@@ -173,7 +176,8 @@ export const WorldLevelManager: React.FC = React.memo(() => {
                 // Smart Culling + LOD from DynamicCullingManager
                 const cullingSettings = getDynamicCullingManager().getSettings();
                 const cullBehind = cullingSettings.objectCullDistance || 30;
-                const cullAhead = -(cullingSettings.drawDistance || 300);
+                // Ahead-of-camera objects still belong to the course. Render culling
+                // may hide them but must not remove them before the player arrives.
                 
                 let writeIndex = 0;
                 let obsWriteIndex = 0;
@@ -186,7 +190,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
                     if (!obj || !obj.active) continue;
 
                     const worldZ = obj.position[2] + totalDist;
-                    if (worldZ > cullBehind || worldZ < cullAhead) {
+                    if (worldZ > cullBehind) {
                         obj.active = false;
                         gameObjectPool.release(obj);
                         continue;
@@ -227,10 +231,13 @@ export const WorldLevelManager: React.FC = React.memo(() => {
                 checkChunkGeneration(totalDistanceRef.current);
 
                 // 5. Physics & Collision
-                updatePhysics(safeDelta, objects, totalDistanceRef, accumulatedScoreDistance, lastLoggedDistanceRef);
+                updatePhysics(safeDelta, objects, totalDistanceRef, accumulatedScoreDistance, lastLoggedDistanceRef, currentSpeed, state.isDashing);
 
                 // 6. Win Condition
-                if (totalDistanceRef.current >= WIN_DISTANCE + 10) {
+                if (totalDistanceRef.current >= WIN_DISTANCE && useStore.getState().lives > 0) {
+                    store.increaseDistance(accumulatedScoreDistance.current, accumulatedScoreDt.current);
+                    accumulatedScoreDistance.current = 0;
+                    accumulatedScoreDt.current = 0;
                     store.setStatus(GameStatus.VICTORY);
                 }
             } catch (e) {
@@ -245,7 +252,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
     return (
         <group name="WorldLevel">
             {/* 3. Infinite Track System — pass live speed so UV scroll matches physics */}
-            <BioInfiniteTrack playerZ={0} speed={speed} />
+            <BioInfiniteTrack playerZ={0} speed={speed} width={laneCount * LANE_WIDTH} laneCount={laneCount} />
 
             {/* 🛡️ DECORATION (New Biome Decor) */}
             <BiomeDecorRenderer biome={biome} totalDistanceRef={totalDistanceRef} />
@@ -277,7 +284,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
 
 
             {/* 🏁 🎨 VQC: Гигантское яйцо на финише */}
-            <FinishEgg totalDistanceRef={totalDistanceRef} />
+            <FinishEgg totalDistanceRef={totalDistanceRef} winDistance={WIN_DISTANCE} />
         </group>
     );
 });

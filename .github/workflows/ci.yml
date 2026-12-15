@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NODE_VERSION: '20'
+  NODE_VERSION: '22'
 
 # ─────────────────────────────────────────────────────────────────────────────
 # JOB 1: Quality checks (type-check, lint, security audit)
@@ -96,6 +96,8 @@ jobs:
 
       - name: Production build (required by playwright webServer)
         run: npm run build:prod
+        env:
+          VITE_VQA_EXPOSE_STORE: "1"
 
       - name: Run E2E tests
         run: npm run test:e2e

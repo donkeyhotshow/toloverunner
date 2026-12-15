@@ -5,11 +5,13 @@
 
 import { StateCreator } from 'zustand';
 import { GameState, PersistenceSlice } from './storeTypes';
-import { PLAYER_COLORS } from '../constants';
+import { PLAYER_COLORS, SHOP_BALANCE } from '../constants';
+import { GameStatus } from '../types';
 import { saveManager } from '../core/persistence/SaveManager';
 import { debugLog, debugWarn } from '../utils/debug';
 
 export const createPersistenceSlice: StateCreator<GameState, [], [], PersistenceSlice> = (set, get) => {
+    let recorded: { id: number; score: number; duration: number; won: boolean } | undefined;
     return {
         stats: {
             wins: 0,
@@ -42,6 +44,7 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
                     },
                     playerColor: data.preferences.playerColor || 'default',
                     genesCollected: data.genesCollected,
+                    gems: data.gems ?? data.genesCollected,
                     seed: data.seed,
                     characterType: data.preferences.characterType,
                     showPopups: data.preferences.showPopups ?? true
@@ -54,26 +57,22 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
         },
 
         endGameSession: (finalScore: number, durationMs: number) => {
-            // Use state callback so concurrent calls can't lose an increment.
+            const id = get().sessionStartTime;
+            const previous = id !== 0 && recorded?.id === id ? recorded : undefined;
+            const won = get().status === GameStatus.VICTORY;
+            recorded = { id, score: finalScore, duration: durationMs, won };
             set(s => ({
                 stats: {
                     ...s.stats,
-                    gamesPlayed: s.stats.gamesPlayed + 1,
-                    totalScore:  s.stats.totalScore  + finalScore,
-                    totalPlayTime: s.stats.totalPlayTime + durationMs,
+                    gamesPlayed: s.stats.gamesPlayed + (previous ? 0 : 1),
+                    wins: s.stats.wins + Number(won) - (previous ? Number(previous.won) : 0),
+                    losses: s.stats.losses + Number(!won) - (previous ? Number(!previous.won) : 0),
+                    totalScore:  s.stats.totalScore + finalScore - (previous?.score ?? 0),
+                    totalPlayTime: s.stats.totalPlayTime + durationMs - (previous?.duration ?? 0),
                     // bestScore is always the maximum — no need to branch.
                     bestScore: Math.max(s.stats.bestScore, finalScore),
                 }
             }));
-            // Zustand set is synchronous — get() returns the updated stats immediately.
-            const { stats } = get();
-            saveManager.updateStats({
-                gamesPlayed: stats.gamesPlayed,
-                totalScore: stats.totalScore,
-                totalPlayTime: stats.totalPlayTime,
-                bestScore: stats.bestScore
-            });
-
             get().saveData(true);
         },
 
@@ -102,10 +101,11 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
                     musicVolume: 0.5,
                     sfxVolume: 0.8,
                     hapticEnabled: true,
-                    language: 'en',
+                    language: 'uk',
                     showPopups: state.showPopups
                 },
                 genesCollected: state.genesCollected,
+                gems: state.gems,
                 seed: state.seed
             }, force);
         },
@@ -123,11 +123,16 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
         buyItem: (id, cost) => {
             // Early-exit optimisation — the actual gate is re-checked atomically inside
             // set(s => ...) to prevent a double-spend if two buyItem() calls race.
-            if (get().genesCollected < cost) return;
+            if (!Number.isSafeInteger(cost) || cost < 0 || get().genesCollected < cost) return;
+            if (id === 'MAX_LIFE' && cost !== SHOP_BALANCE.lifeCost) return;
+            if (id === 'MAGNET_UP' && cost !== SHOP_BALANCE.magnetCost) return;
 
             let bought = false;
             set(s => {
-                if (s.genesCollected < cost) return {}; // re-check in same snapshot
+                if (s.genesCollected < cost) return {};
+                if (id === 'MAX_LIFE' && s.maxLives >= SHOP_BALANCE.maxLives) return {};
+                if (id === 'MAGNET_UP' && s.magnetLevel >= SHOP_BALANCE.maxMagnetLevel) return {};
+                if (!['MAX_LIFE', 'MAGNET_UP', 'DOUBLE_JUMP', 'LUCK_UP', 'HEAL'].includes(id)) return {};
                 bought = true;
                 const updates: Partial<GameState> = { genesCollected: s.genesCollected - cost };
                 if (id === 'DOUBLE_JUMP') updates.hasDoubleJump = true;

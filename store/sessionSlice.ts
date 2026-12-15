@@ -6,7 +6,7 @@ import { StateCreator } from 'zustand';
 import { GameState, SessionSlice } from './storeTypes';
 import { GameStatus, GameMode, BiomeType } from '../types';
 import { ProceduralSystem } from '../components/System/Procedural';
-import { RUN_SPEED_BASE, GAMEPLAY_CONFIG, INITIAL_LIVES } from '../constants';
+import { RUN_SPEED_BASE, GAMEPLAY_CONFIG, INITIAL_LIVES, STARTING_LANES } from '../constants';
 import { unifiedAudio } from '../core/audio/UnifiedAudioManager';
 import { debugLog } from '../utils/debug';
 import { safeClamp, safeNumber } from '../utils/safeMath';
@@ -27,9 +27,10 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
         seed: initialSeed,
         procGen,
         biome: BiomeType.FALLOPIAN_TUBE,
-        laneCount: 5,
+        laneCount: STARTING_LANES,
 
         sessionStartTime: 0,
+        runGenes: 0,
         timePlayed: 0,
         gameClock: 0,
         nearestEnemyDistance: 999,
@@ -81,7 +82,13 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                 timePlayed: 0,
                 gameClock: 0,
                 seed: newSeed,
-                localPlayerState: { ...s.localPlayerState, characterType: s.characterType },
+                localPlayerState: {
+                    ...s.localPlayerState, characterType: s.characterType,
+                    lane: 0, position: [0, 0, 0], velocity: [0, 0, 0],
+                    isJumping: false, isDoubleJumping: false, isSliding: false, isGrounded: true,
+                },
+                runGenes: 0,
+                maxCombo: 0,
                 // Reset gameplay flags
                 isImmortalityActive: false,
                 isSpeedBoostActive: false,

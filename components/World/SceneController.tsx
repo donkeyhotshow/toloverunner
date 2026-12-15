@@ -19,14 +19,9 @@ import { GameLoopRunner } from '../System/GameLoopRunner';
 import { RemotePlayer } from './RemotePlayer';
 import { ParallaxTunnel } from './ParallaxTunnel';
 
-const TunnelOnly: React.FC = () => {
-  const position = useStore(s => s.localPlayerState.position);
-  const totalDistance = position ? Math.abs(position[2]) : 0;
-  return <ParallaxTunnel totalDistance={totalDistance} />;
-};
-
 export const SceneController: React.FC = () => {
   const status = useStore(s => s.status);
+  const runKey = useStore(s => s.sessionStartTime);
   const speed = useStore(s => s.speed || 1.0);
   const showWorld = status !== GameStatus.MENU;
 
@@ -38,11 +33,11 @@ export const SceneController: React.FC = () => {
     <>
       {/* The menu has no simulation callbacks to run. */}
       {showWorld && <GameLoopRunner />}
-      {showWorld && <TunnelOnly />}
+      {showWorld && <ParallaxTunnel key={`tunnel-${runKey}`} />}
       {showWorld && <Environment />}
       {showWorld && <PlayerController visible={true} speed={speed} />}
       {showWorld && <CameraController />}
-      {showWorld && <WorldLevelManager />}
+      {showWorld && <WorldLevelManager key={`world-${runKey}`} />}
       <RemotePlayer />
     </>
   );

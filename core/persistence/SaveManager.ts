@@ -55,6 +55,7 @@ export interface SaveData {
     upgrades: PlayerUpgrades;
     preferences: PlayerPreferences;
     genesCollected: number;
+    gems?: number;
     seed: string;
     achievements: string[];
 }
@@ -166,7 +167,8 @@ class SaveManager {
             version: data.version,
             stats: data.stats,
             upgrades: data.upgrades,
-            genesCollected: data.genesCollected
+            genesCollected: data.genesCollected,
+            ...(data.gems === undefined ? {} : { gems: data.gems })
         });
 
         // Простой хеш для валидации
@@ -190,6 +192,7 @@ class SaveManager {
         if (!o.upgrades || typeof o.upgrades !== 'object') return false;
         if (!o.preferences || typeof o.preferences !== 'object') return false;
         if (typeof o.genesCollected !== 'number') return false;
+        if (o.gems !== undefined && (typeof o.gems !== 'number' || !Number.isSafeInteger(o.gems) || o.gems < 0)) return false;
 
         return true;
     }

@@ -4,15 +4,15 @@ import { GameStatus } from '../../../types';
 import { motion } from 'framer-motion';
 
 export const ComicLeftPanel: React.FC = () => {
-    const containerRef = useRef<HTMLDivElement>(null);
+    const containerRef = useRef<HTMLButtonElement>(null);
     const ringRef = useRef<SVGCircleElement>(null);
     const iconRef = useRef<HTMLSpanElement>(null);
     const statusRef = useRef<GameStatus>(GameStatus.MENU);
 
     // Direct store subscription for max perf — no re-renders
     useEffect(() => {
-        const DASH_CD_MAX = 3; // seconds
-        const CIRCUMFERENCE = 2 * Math.PI * 20; // r=20
+        const DASH_CD_MAX = 2; // seconds
+        const CIRCUMFERENCE = 2 * Math.PI * 21; // r=21
 
         const unsubscribe = useStore.subscribe((state) => {
             const { dashCooldown, status } = state;
@@ -35,7 +35,7 @@ export const ComicLeftPanel: React.FC = () => {
             }
 
             if (containerRef.current) {
-                containerRef.current.className = `absolute bottom-20 left-8 z-[70] pointer-events-auto cursor-pointer transition-all duration-200 ${isReady ? 'animate-glow-pulse' : ''
+                containerRef.current.className = `runner-dash absolute bottom-20 left-8 z-[70] pointer-events-auto cursor-pointer transition-all duration-200 ${isReady ? 'animate-glow-pulse' : ''
                     }`;
             }
 
@@ -50,23 +50,26 @@ export const ComicLeftPanel: React.FC = () => {
 
     const handleDash = () => {
         const state = useStore.getState();
-        if (state.dashCooldown <= 0) {
+        if (state.status === GameStatus.PLAYING && state.dashCooldown <= 0) {
             state.dash();
         }
     };
 
     return (
-        <div
+        <button
+            type="button"
+            aria-label="Ривок (Shift)"
+            data-testid="dash-button"
             ref={containerRef}
             onClick={handleDash}
             style={{ display: 'none' }}
-            className="absolute bottom-20 left-8 z-[70] pointer-events-auto cursor-pointer"
+            className="runner-dash absolute bottom-20 left-8 z-[70] pointer-events-auto cursor-pointer"
         >
             {/* GLASS BUTTON: Premium Dash */}
             <motion.div
                 whileHover={{ scale: 1.05, backgroundColor: 'rgba(255,255,255,0.2)' }}
                 whileTap={{ scale: 0.95 }}
-                className="relative w-16 h-16 bg-black/20 backdrop-blur-md border border-white/20 shadow-lg rounded-2xl flex items-center justify-center transition-all overflow-hidden ring-1 ring-white/10"
+                className="runner-dash-face relative w-16 h-16 bg-black/20 backdrop-blur-md border border-white/20 shadow-lg rounded-2xl flex items-center justify-center transition-all overflow-hidden ring-1 ring-white/10"
             >
                 {/* SVG cooldown progress border */}
                 <svg className="absolute inset-0 w-full h-full p-1" viewBox="0 0 48 48">
@@ -97,17 +100,17 @@ export const ComicLeftPanel: React.FC = () => {
                     className="relative z-10 font-medium text-white select-none drop-shadow-md"
                     style={{ fontSize: '24px' }}
                 >
-                    <span className="text-[11px] font-black tracking-[0.18em]">DASH</span>
+                    <span className="text-[11px] font-black tracking-[0.18em]">⚡</span>
                 </motion.span>
             </motion.div>
             
             {/* Label in a glass tag */}
             <motion.div
                 whileHover={{ scale: 1.05 }}
-                className="absolute -bottom-2 -right-4 bg-black/40 backdrop-blur-sm border border-white/20 px-2 py-0.5 rounded-md shadow-md z-20"
+                className="runner-dash-label absolute -bottom-2 -right-4 bg-black/40 backdrop-blur-sm border border-white/20 px-2 py-0.5 rounded-md shadow-md z-20"
             >
-                <span className="relative z-10 text-[10px] font-bold text-white uppercase tracking-widest leading-none">DASH [S]</span>
+                <span className="relative z-10 text-[10px] font-bold text-white uppercase tracking-widest leading-none">Ривок [Shift]</span>
             </motion.div>
-        </div>
+        </button>
     );
 };

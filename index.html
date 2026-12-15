@@ -1,22 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="uk">
 
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>ToLOVERunner V2</title>
+  <title>ToLOVERunner | Забіг на 3 км</title>
+  <meta name="tolove-release" content="solo-prototype-3km" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
   <!-- Security Headers -->
   <meta http-equiv="Content-Security-Policy" content="
       default-src 'self';
       script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://browser.sentry-cdn.com;
-      style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+      style-src 'self' 'unsafe-inline';
       img-src 'self' data: https: blob:;
-      font-src 'self' https://fonts.gstatic.com data:;
-      worker-src blob: data:;
-      connect-src 'self' https://*.sentry.io https://0.peerjs.com wss://0.peerjs.com ws://localhost:* http://localhost:* https://cdn.jsdelivr.net;
+      font-src 'self' data:;
+      worker-src 'self' blob:;
+      connect-src 'self' https://*.sentry.io https://0.peerjs.com wss://0.peerjs.com ws://localhost:* http://localhost:*;
       media-src 'self' data: blob:;
       object-src 'none';
       base-uri 'self';
@@ -35,7 +36,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ToLOVERunner" />
   <meta name="description"
-    content="ToLoveRunner - AAA 3D Endless Runner Game built with React, Three.js and WebGL. Run, jump, and dodge obstacles in this high-speed adventure!" />
+    content="ToLoveRunner - Тривимірний раннер: стрибай, ковзай та збирай гени." />
   <meta name="keywords" content="3d game, endless runner, webgl, three.js, react game, browser game" />
   <meta name="author" content="ToLoveRunner Team" />
 
@@ -57,9 +58,6 @@
 
   <!-- manifest подставляется vite-plugin-pwa -->
 
-  <!-- DNS Prefetch for external resources -->
-  <link rel="dns-prefetch" href="//fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet" />
 
   <!-- NOTE: Tailwind and all deps are bundled by Vite; CDN/importmap removed to avoid duplicate React/runtime -->
   <style>
@@ -109,7 +107,7 @@
 
 <body>
   <div id="root">
-    <div class="loading">Loading ToLOVERunner...</div>
+    <div class="loading">Завантаження ToLOVERunner…</div>
   </div>
   <script type="module" src="/index.tsx"></script>
 </body>

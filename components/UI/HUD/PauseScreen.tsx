@@ -23,6 +23,7 @@ export const PauseScreen: React.FC = () => {
             </div>
             
             <div
+                data-testid="pause-screen"
                 className="absolute inset-0 flex items-center justify-center p-4 pointer-events-auto select-none"
                 style={{
                     zIndex: UI_LAYERS.MODAL_CONTENT,
@@ -66,14 +67,15 @@ export const PauseScreen: React.FC = () => {
                         </motion.div>
 
                         <h2 className="font-bangers text-6xl text-stroke-black text-[#ff1744] mb-2 transform -rotate-1 relative z-10">
-                            PAUSED!
+                            ПАУЗА
                         </h2>
                         
                         {/* Decorative subtitle */}
-                        <p className="font-black text-xs uppercase tracking-[0.3em] text-black/40 mb-8">Take a breath</p>
+                        <p className="font-black text-xs uppercase tracking-[0.3em] text-black/40 mb-8">Перепочинь</p>
 
                         <div className="w-full space-y-4">
                             <ComicButton
+                                data-testid="resume-button"
                                 onClick={handleResume}
                                 variant="primary"
                                 size="lg"
@@ -81,7 +83,7 @@ export const PauseScreen: React.FC = () => {
                                 animated
                                 className="w-full"
                             >
-                                <Play className="w-6 h-6 fill-current" /> RESUME
+                                <Play className="w-6 h-6 fill-current" /> ПРОДОВЖИТИ
                             </ComicButton>
 
                             <ComicButton
@@ -90,7 +92,7 @@ export const PauseScreen: React.FC = () => {
                                 size="md"
                                 className="w-full border-black/50 text-black/70 hover:bg-black/5 hover:text-black"
                             >
-                                <Home className="w-5 h-5" /> EXIT MENU
+                                <Home className="w-5 h-5" /> ДО МЕНЮ
                             </ComicButton>
                         </div>
 

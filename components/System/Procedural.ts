@@ -10,6 +10,10 @@ import { LANE_WIDTH, BIOME_CONFIG } from '../../constants';
 import { PATTERNS, PatternDef, PatternDifficulty, TYPE_MAP_KEYS, POWERUP_POOL, ROAD_CHUNKS } from './PatternDefinitions';
 import { CurveHelper } from '../../core/utils/CurveHelper';
 
+import { entersSafeLane } from './SafeCourse';
+
+const HAZARDS = new Set(['OBSTACLE', 'JUMP_BAR', 'OBSTACLE_JUMP', 'OBSTACLE_SLIDE', 'OBSTACLE_DODGE']);
+
 class SimpleRNG {
     private seed: number;
 
@@ -37,6 +41,7 @@ function colorToInt(hex: string | undefined): number {
 
 export class ProceduralSystem {
     private generator: SimpleRNG;
+    private routeOffset = 0;
     private callback: ((data: Float32Array) => void) | null = null;
 
     // Track distance to adjust difficulty
@@ -44,10 +49,12 @@ export class ProceduralSystem {
 
     constructor(seed: string) {
         this.generator = new SimpleRNG(seed);
+        this.routeOffset = Math.floor(this.generator.random() * 4);
     }
 
     init(seed: string) {
         this.generator = new SimpleRNG(seed);
+        this.routeOffset = Math.floor(this.generator.random() * 4);
         this.totalGeneratedDistance = 0;
     }
 
@@ -156,6 +163,7 @@ export class ProceduralSystem {
         };
 
         // Current generation pointer within this batch (integer steps for stability)
+        const laneLimit = Math.max(0, Math.floor((laneCount - 1) / 2));
         let currentZ = Math.round(startZ / 2) * 2; // snap to 2-unit grid for stability
         const targetZ = currentZ - BATCH_LENGTH;
 
@@ -169,7 +177,7 @@ export class ProceduralSystem {
 
             if (!pattern || pattern.items.length === 0) {
                 const fillerType = TYPE_MAP_KEYS.GENE;
-                pushObj(fillerType, (this.generator.random() - 0.5) * 8, 0.5, currentZ - 5, '#444444', 0.5, 0.5);
+                pushObj(fillerType, (Math.floor(this.generator.random() * (laneLimit * 2 + 1)) - laneLimit) * LANE_WIDTH, 0.5, currentZ - 5, '#444444', 0.5, 0.5);
                 
                 currentZ -= 20;
                 currentZ = Math.floor(currentZ);
@@ -178,9 +186,13 @@ export class ProceduralSystem {
 
             pattern.items.forEach(item => {
                 const typeId = TYPE_MAP_KEYS[item.type] || 0;
-                const lane = Math.max(-2, Math.min(2, item.lane));
+                // Drop former outer-lane entries rather than piling them on the inner lanes.
+                if (Math.abs(item.lane) > laneLimit) return;
+                const lane = item.lane;
                 
                 const z = currentZ - item.zOffset;
+                if (z <= targetZ || (HAZARDS.has(item.type) &&
+                    (-z < 24 || entersSafeLane(lane, item.width ?? 1, -z, laneLimit, this.routeOffset)))) return;
                 
                 const curve = CurveHelper.getCurveAt(z);
                 const x = curve.x + lane * LANE_WIDTH;

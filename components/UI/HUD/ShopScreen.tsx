@@ -1,146 +1,47 @@
 import React from 'react';
+import { Heart, Magnet, ArrowLeft } from 'lucide-react';
 import { useStore } from '../../../store';
 import { GameStatus } from '../../../types';
-import { motion } from 'framer-motion';
-import { ComicPanel } from '../common/ComicPanel';
-import { ComicButton } from '../common/ComicButton';
-import { X, ShoppingBag, Sparkles, Star } from 'lucide-react';
-import { UI_LAYERS } from '../../../constants';
+import { SHOP_BALANCE, UI_LAYERS } from '../../../constants';
 
 export const ShopScreen: React.FC = () => {
     const setStatus = useStore(s => s.setStatus);
-    const gems = useStore(s => (typeof s.gems === 'number' ? s.gems : 0));
-
+    const funds = useStore(s => s.genesCollected);
+    const maxLives = useStore(s => s.maxLives);
+    const magnetLevel = useStore(s => s.magnetLevel);
+    const buyItem = useStore(s => s.buyItem);
+    const items = [
+        { id: 'MAX_LIFE', title: 'Додаткове життя', detail: 'Більше життів на початку кожного забігу.', level: maxLives, max: SHOP_BALANCE.maxLives, cost: SHOP_BALANCE.lifeCost, Icon: Heart },
+        { id: 'MAGNET_UP', title: 'Сильніший магніт', detail: 'Збирай бонуси з більшої відстані, поки діє магніт.', level: magnetLevel, max: SHOP_BALANCE.maxMagnetLevel, cost: SHOP_BALANCE.magnetCost, Icon: Magnet },
+    ];
     return (
-        <div
-            className="absolute inset-0 flex items-center justify-center p-4 pointer-events-auto select-none"
-            style={{ 
-                zIndex: UI_LAYERS.MODAL_CONTENT,
-                background: 'linear-gradient(135deg, rgba(0,229,255,0.1) 0%, rgba(0,0,0,0.8) 100%)',
-                backdropFilter: 'blur(12px)',
-                WebkitBackdropFilter: 'blur(12px)',
-            }}
-        >
-            {/* Background overlays */}
-            <div className="absolute inset-0 bg-halftone opacity-20 pointer-events-none" />
-            
-            {/* Animated grid pattern */}
-            <div 
-                className="absolute inset-0 pointer-events-none opacity-5 animate-pulse"
-                style={{
-                    backgroundImage: 'linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px)',
-                    backgroundSize: '24px 24px'
-                }}
-            />
-
-            <motion.div
-                initial={{ scale: 0.9, opacity: 0, y: 30 }}
-                animate={{ scale: 1, opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, type: 'spring', bounce: 0.3 }}
-                className="relative z-10 w-full max-w-md"
-            >
-                <ComicPanel variant="gradient" className="p-10 flex flex-col items-center justify-center overflow-visible">
-                    {/* Comic shine */}
-                    <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-white/30 via-transparent to-transparent pointer-events-none rounded-[inherit]" />
-                    
-                    {/* Header Sticker */}
-                    <motion.div
-                        initial={{ scale: 0, rotate: -20 }}
-                        animate={{ scale: 1, rotate: -2 }}
-                        transition={{ delay: 0.2, type: 'spring', bounce: 0.5 }}
-                        className="absolute -top-8 left-1/2 -translate-x-1/2 bg-gradient-to-r from-[#ffd700] to-[#ff8f00] border-4 border-black px-8 py-3 shadow-[8px_8px_0_#000] rotate-[-2deg] z-20"
-                    >
-                        <h2 className="font-bangers text-4xl text-black text-stroke-white-sm flex items-center gap-2">
-                            <Sparkles className="w-6 h-6" />
-                            BIOME SHOP
-                            <Sparkles className="w-6 h-6" />
-                        </h2>
-                    </motion.div>
-
-                    {/* Gem Counter sticker */}
-                    <motion.div
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        transition={{ delay: 0.3, type: 'spring', bounce: 0.5 }}
-                        className="absolute top-4 right-4 bg-white border-[3px] border-black px-5 py-2 shadow-[6px_6px_0_#000] rotate-[5deg] flex items-center gap-2 z-20"
-                    >
-                        <Star className="w-5 h-5 text-[#ffd700] fill-[#ffd700]" />
-                        <span className="font-bangers text-3xl text-black leading-none">{Number(gems)}</span>
-                    </motion.div>
-
-                    <div className="flex flex-col items-center gap-8 text-center mt-8">
-                        <motion.div
-                            animate={{ rotate: [0, 5, -5, 0], scale: [1, 1.05, 1] }}
-                            transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
-                            className="w-32 h-32 bg-gradient-to-br from-[#00e5ff] to-[#0091ea] border-4 border-black shadow-[8px_8px_0_#000] flex items-center justify-center rounded-3xl rotate-3 relative overflow-hidden"
-                        >
-                            <div className="absolute inset-0 bg-halftone opacity-10" />
-                            <div className="absolute inset-0 bg-gradient-to-br from-white/30 to-transparent" />
-                            <ShoppingBag size={64} className="text-black relative z-10" />
-                        </motion.div>
-
-                        <div>
-                            <p className="font-bangers text-5xl text-black mb-3 relative">
-                                UNDER CONSTRUCTION!
-                                <motion.span
-                                    animate={{ opacity: [1, 0] }}
-                                    transition={{ repeat: Infinity, duration: 0.8 }}
-                                    className="absolute -right-8 top-0 text-2xl"
-                                >
-                                    ✏️
-                                </motion.span>
-                            </p>
-                            <p className="font-black text-xs font-ui text-black/40 uppercase tracking-[0.3em]">New Bio-Skins Incoming</p>
-                        </div>
-
-                        {/* Decorative badges */}
-                        <div className="flex gap-3">
-                            <motion.div
-                                animate={{ y: [0, -5, 0] }}
-                                transition={{ repeat: Infinity, duration: 2, delay: 0 }}
-                                className="w-12 h-12 bg-[#76ff03] border-3 border-black shadow-[4px_4px_0_#000] rounded-xl flex items-center justify-center"
-                            >
-                                <span className="text-2xl">🧬</span>
-                            </motion.div>
-                            <motion.div
-                                animate={{ y: [0, -5, 0] }}
-                                transition={{ repeat: Infinity, duration: 2, delay: 0.5 }}
-                                className="w-12 h-12 bg-[#ff1744] border-3 border-black shadow-[4px_4px_0_#000] rounded-xl flex items-center justify-center"
-                            >
-                                <span className="text-2xl">🦠</span>
-                            </motion.div>
-                            <motion.div
-                                animate={{ y: [0, -5, 0] }}
-                                transition={{ repeat: Infinity, duration: 2, delay: 1 }}
-                                className="w-12 h-12 bg-[#ffd700] border-3 border-black shadow-[4px_4px_0_#000] rounded-xl flex items-center justify-center"
-                            >
-                                <span className="text-2xl">💎</span>
-                            </motion.div>
-                        </div>
-
-                        <ComicButton
-                            onClick={() => setStatus(GameStatus.MENU)}
-                            variant="secondary"
-                            size="lg"
-                            animated
-                            glow
-                            className="w-full mt-2 text-2xl h-16 shadow-[6px_6px_0_#000]"
-                        >
-                            <X className="w-6 h-6" /> BACK TO MENU
-                        </ComicButton>
-                    </div>
-
-                    {/* Decorative Pop-Art sticker */}
-                    <motion.div
-                        initial={{ scale: 0, rotate: 180 }}
-                        animate={{ scale: 1, rotate: -12 }}
-                        transition={{ delay: 0.5, type: 'spring', bounce: 0.5 }}
-                        className="absolute -bottom-5 -left-6 bg-gradient-to-r from-[#ff1744] to-[#ff5c8d] border-4 border-black px-5 py-2 font-bangers text-2xl rotate-[-12deg] shadow-[6px_6px_0_#000] text-white z-20"
-                    >
-                        SOON!
-                    </motion.div>
-                </ComicPanel>
-            </motion.div>
+        <div data-testid="shop-screen" className="absolute inset-0 grid place-items-center bg-[#080716]/90 p-4 backdrop-blur-md pointer-events-auto" style={{ zIndex: UI_LAYERS.MODAL_CONTENT }}>
+            <section className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-cyan-300/25 bg-slate-950 p-5 text-slate-50 shadow-2xl sm:p-7" style={{ touchAction: 'pan-y' }} aria-labelledby="shop-title">
+                <button type="button" data-testid="shop-back" onClick={() => setStatus(GameStatus.MENU)} className="mb-5 flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm text-cyan-200 hover:bg-cyan-900/50">
+                    <ArrowLeft aria-hidden size={18} /> До меню
+                </button>
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                    <h2 id="shop-title" className="text-2xl font-black">Лабораторія</h2>
+                    <output data-testid="shop-balance" className="rounded-xl bg-cyan-300/10 px-3 py-2 font-semibold text-cyan-200" aria-live="polite">{funds} генів</output>
+                </div>
+                <p className="mb-4 text-sm text-slate-300">Гени із забігів обмінюй на постійні покращення.</p>
+                <div className="grid gap-3">
+                    {items.map(({ id, title, detail, level, max, cost, Icon }) => (
+                        <article key={id} className="rounded-2xl border border-white/10 p-3">
+                            <strong className="flex items-center gap-2"><Icon aria-hidden size={18} className="text-pink-300" />{title}</strong>
+                            <p className="my-2 text-sm text-slate-300">{detail}</p>
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                              <span>{level} / {max}</span>
+                              <button type="button" data-testid={`buy-${id}`} disabled={level >= max || funds < cost}
+                                  onClick={() => buyItem(id, cost)}
+                                  className="min-h-11 rounded-xl bg-violet-600 px-3 font-bold hover:bg-violet-500 disabled:bg-slate-800 disabled:text-slate-400">
+                                  {level >= max ? 'Максимум' : funds < cost ? `Потрібно ${cost} генів` : `Купити за ${cost}`}
+                              </button>
+                            </div>
+                        </article>
+                    ))}
+                </div>
+            </section>
         </div>
     );
 };

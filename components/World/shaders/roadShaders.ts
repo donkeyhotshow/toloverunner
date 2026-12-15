@@ -39,6 +39,7 @@ export const roadFragmentShader = /* glsl */ `
   uniform float uPulseSpeed;
   uniform float uWaveIntensity;
   uniform float uStripeFreq;
+  uniform float uLanes;
   uniform vec3 uCameraPos;
 
   varying vec2 vUv;
@@ -134,9 +135,9 @@ export const roadFragmentShader = /* glsl */ `
   baseColor *= 0.85 + organicDetail * 0.3;
 
   // Stable lane guides make the floor plane readable against the tunnel wall.
-  float laneLeft = 1.0 - smoothstep(0.0, 0.018, abs(vUv.x - 0.25));
-  float laneRight = 1.0 - smoothstep(0.0, 0.018, abs(vUv.x - 0.75));
-  float laneGlow = max(laneLeft, laneRight);
+  float laneCoord = vUv.x * uLanes;
+  float boundary = abs(laneCoord - floor(laneCoord + 0.5));
+  float laneGlow = 1.0 - smoothstep(0.018, 0.052, boundary);
   baseColor = mix(baseColor, uAccent, laneGlow * 0.72);
 
   // Apply cellular texture
@@ -190,6 +191,7 @@ export const roadFragmentShaderMobile = /* glsl */ `
   uniform float uPulseSpeed;
   uniform float uWaveIntensity;
   uniform float uStripeFreq;
+  uniform float uLanes;
 
   varying vec2 vUv;
 
