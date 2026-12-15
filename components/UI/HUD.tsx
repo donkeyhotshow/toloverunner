@@ -14,7 +14,6 @@ import { ComicLeftPanel } from './ComicHUD/ComicLeftPanel';
 import { ComicRightPanel } from './ComicHUD/ComicRightPanel';
 
 import { PerfectTimingIndicator } from './HUD/PerfectTimingIndicator';
-import { JumpPopup } from './HUD/JumpPopup';
 import { MobileControls } from './HUD/MobileControls';
 import { CountdownScreen } from './CountdownScreen';
 import { PauseScreen } from './HUD/PauseScreen';
@@ -60,7 +59,6 @@ export const HUD: React.FC = React.memo(() => {
                 {showPopups && (
                     <>
                         <PerfectTimingIndicator />
-                        <JumpPopup />
                         <GrazeFeedback />
                         <ComboDisplay />
                     </>

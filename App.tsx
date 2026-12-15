@@ -176,10 +176,10 @@ const AppContent: React.FC = () => {
   }
 
   return (
-    <div className="relative w-full h-screen bg-[#000033] overflow-hidden select-none">
+    <div className="relative w-full h-screen supports-[height:100dvh]:h-dvh bg-[#000033] overflow-hidden select-none">
 
           {/* 📰 PAPER TEXTURE OVERLAY - Comic print effect */}
-          <div className="paper-texture-overlay" />
+          <div className="paper-texture-overlay" style={status === GameStatus.PLAYING ? { opacity: 0.028 } : undefined} />
 
           {/* Gameplay textures are not needed for the menu's first paint. */}
           {(status === GameStatus.PLAYING || status === GameStatus.COUNTDOWN) && (

@@ -17,7 +17,6 @@ import { PlayerController } from '../player/PlayerController';
 import CameraController from './CameraController';
 import { GameLoopRunner } from '../System/GameLoopRunner';
 import { RemotePlayer } from './RemotePlayer';
-import { ParallaxTunnel } from './ParallaxTunnel';
 
 export const SceneController: React.FC = () => {
   const status = useStore(s => s.status);
@@ -33,7 +32,6 @@ export const SceneController: React.FC = () => {
     <>
       {/* The menu has no simulation callbacks to run. */}
       {showWorld && <GameLoopRunner />}
-      {showWorld && <ParallaxTunnel key={`tunnel-${runKey}`} />}
       {showWorld && <Environment />}
       {showWorld && <PlayerController key={runKey} visible={true} speed={speed} />}
       {showWorld && <CameraController key={`camera-${runKey}`} />}

@@ -50,24 +50,25 @@ export const TutorialHint: React.FC = () => {
   if (!visible || status !== GameStatus.PLAYING) return null;
 
   const lines = [
-    { title: 'Смуги', body: 'A / D або ← → — зміна смуги' },
-    { title: 'Стрибок', body: 'Space / W / ↑ — стрибок (подвійний у повітрі)' },
-    { title: 'Ковзання', body: 'S / ↓ — ковзання під бар’єром' },
+    { title: 'Смуги', body: 'A / D або ← → — зміна смуги', touch: 'Свайп або кнопки ← →' },
+    { title: 'Стрибок', body: 'Space / W / ↑ — стрибок (подвійний у повітрі)', touch: '↑ для стрибка, ще раз у повітрі' },
+    { title: 'Ковзання', body: 'S / ↓ — ковзання під бар’єром', touch: '↓ щоб проковзнути під бар’єром' },
   ] as const;
   const current = lines[step] ?? lines[0];
 
   return (
     <div
-      className="absolute bottom-24 left-1/2 -translate-x-1/2 pointer-events-none"
+      className="absolute bottom-20 left-1/2 -translate-x-1/2 pointer-events-none"
       style={{ zIndex: 60 }}
     >
       <div
-        className="px-5 py-3 rounded-2xl text-center"
+        className="px-3 py-2 rounded-xl text-center"
         style={{
           background: 'rgba(10, 0, 20, 0.78)',
           backdropFilter: 'blur(12px)',
           border: '1px solid rgba(255,255,255,0.1)',
-          minWidth: 260,
+          width: 'max-content',
+          maxWidth: 'calc(100vw - 32px)',
           boxShadow: '0 8px 32px rgba(0,0,0,0.45)',
         }}
       >
@@ -82,8 +83,9 @@ export const TutorialHint: React.FC = () => {
         >
           {current.title}
         </div>
-        <div style={{ fontSize: 15, color: 'rgba(255,255,255,0.95)', fontWeight: 600 }}>
-          {current.body}
+        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.95)', fontWeight: 600 }}>
+          <span className="[@media(pointer:coarse)]:hidden">{current.body}</span>
+          <span className="hidden [@media(pointer:coarse)]:inline">{current.touch}</span>
         </div>
         <div
           style={{

@@ -142,13 +142,18 @@ export const InstancedLevelObjects: React.FC<{
                 const curve = CurveHelper.getCurveAt(worldZ);
 
                 _dummy.position.set(curve.x + obj.position[0], obj.position[1] + 0.8, worldZ);
-                const pulse = 1.0 + Math.sin(time * 6 + i) * 0.12;
+                const remaining = obj.collecting ?? 0;
+                const collectScale = remaining > 0 ? Math.min(1, (remaining / 0.35) ** 3) : 1;
+                if (remaining > 0) {
+                    _dummy.position.y += (1 - remaining / 0.35) * 0.75;
+                }
+                const pulse = (1.0 + Math.sin(time * 6 + i) * 0.12) * collectScale;
                 _dummy.scale.setScalar(pulse);
                 _dummy.rotation.set(0, time * 4 + i + curve.rotY, 0);
 
                 if (obj.type === ObjectType.COIN) {
                     if (coinCount >= MAX_COUNT / 2) continue;
-                    _dummy.scale.setScalar(0.9 * pulse);
+                    _dummy.scale.setScalar(0.72 * pulse);
                     _dummy.updateMatrix();
                     coinMeshRef.current?.setMatrixAt(coinCount++, _dummy.matrix);
                 } else if (obj.type === ObjectType.GENE || obj.type === ObjectType.DNA_HELIX) {
@@ -164,7 +169,7 @@ export const InstancedLevelObjects: React.FC<{
                 } else if (obj.type === ObjectType.SPEED_BOOST) {
                     if (boostCount >= MAX_COUNT / 8) continue;
                     _dummy.rotation.x = Math.PI / 2;
-                    _dummy.scale.set(0.8, 2.0, 0.8);
+                    _dummy.scale.set(0.8 * collectScale, 2.0 * collectScale, 0.8 * collectScale);
                     _dummy.updateMatrix();
                     boostMeshRef.current?.setMatrixAt(boostCount++, _dummy.matrix);
                 } else if (obj.type === ObjectType.MAGNET) {

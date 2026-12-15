@@ -28,6 +28,7 @@ const MEMB_TYPE_SET_WLM   = new Set<string>(MembraneTypes);
 
 import { InstancedLevelObjects } from './InstancedLevelObjects';
 import { BioInfiniteTrack } from './BioInfiniteTrack';
+import { ParallaxTunnel } from './ParallaxTunnel';
 import { WarningIndicator } from './WarningIndicator';
 
 
@@ -45,13 +46,13 @@ import { getDynamicCullingManager } from '../../infrastructure/rendering/Dynamic
 
 export const WorldLevelManager: React.FC = React.memo(() => {
     const isPlaying = useIsPlaying();
-    const speed = useStore(state => state.speed * (state.isDashing ? DASH_DISTANCE_FACTOR : 1));
     const laneCount = useStore(state => state.laneCount);
     const hasStarted = useStore(state => state.sessionStartTime !== 0);
     const biome = useStore(state => state.biome);
 
     // Core Refs
     const totalDistanceRef = useRef(0);
+    const visualDistanceRef = useRef(0);
     const objectsRef = useRef<GameObject[]>([]);
     const obstaclesRef = useRef<GameObject[]>([]);
     const specialObstaclesRef = useRef<GameObject[]>([]); // For Jump/Slide/Dodge
@@ -81,6 +82,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
             performance.mark('tolove:world-loop-ready');
             trackSystem.reset();
             totalDistanceRef.current = 0;
+            visualDistanceRef.current = 0;
             accumulatedScoreDistance.current = 0;
             accumulatedScoreDt.current = 0;
             gameLoopRef.current.reset();
@@ -113,6 +115,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
 
                 if (isValidNumber(moveDist) && moveDist > 0) {
                     totalDistanceRef.current += moveDist;
+                    visualDistanceRef.current += moveDist;
                     accumulatedScoreDistance.current += moveDist;
                     accumulatedScoreDt.current += safeDelta;
                 }
@@ -246,12 +249,12 @@ export const WorldLevelManager: React.FC = React.memo(() => {
 
         registerGameLoopCallback('worldUpdate', callback);
         return () => unregisterGameLoopCallback('worldUpdate', callback);
-    }, [isPlaying, speed, trackSystem, updatePhysics, checkChunkGeneration]);
+    }, [isPlaying, trackSystem, updatePhysics, checkChunkGeneration]);
 
     return (
         <group name="WorldLevel">
-            {/* 3. Infinite Track System — pass live speed so UV scroll matches physics */}
-            <BioInfiniteTrack playerZ={0} speed={speed} width={laneCount * LANE_WIDTH} laneCount={laneCount} />
+            <ParallaxTunnel distanceRef={visualDistanceRef} />
+            <BioInfiniteTrack distanceRef={visualDistanceRef} width={laneCount * LANE_WIDTH} laneCount={laneCount} />
 
             {/* 🛡️ DECORATION (New Biome Decor) */}
             <BiomeDecorRenderer biome={biome} totalDistanceRef={totalDistanceRef} />

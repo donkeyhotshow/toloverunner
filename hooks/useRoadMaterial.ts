@@ -34,6 +34,8 @@ export function useRoadMaterial(
       fragmentShader,
       uniforms: {
         uTime: { value: 0 },
+        uLanes: { value: 3 },
+        uFogColor: { value: new THREE.Color('#25152A') },
         uOffset: { value: 0 },
         uSpeed: { value: 10 },
         uColor1: { value: palette.deepViolet },

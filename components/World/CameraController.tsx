@@ -185,8 +185,7 @@ const CameraController: React.FC = () => {
 
       calculateCameraPosition(playerPos, targetDistance, targetHeightOffset);
 
-      // Start behind the runner. Easing from the origin puts the first frames
-      // inside the character and makes its tail fill the whole viewport.
+      // Start in the chase position, not inside the character at the origin.
       if (!cameraInitialized.current) {
         currentPos.current.copy(targetPos.current);
         cameraInitialized.current = true;

@@ -100,19 +100,22 @@ export const DynamicEvents: React.FC = () => {
         notification.textContent = message;
         notification.style.cssText = `
             position: fixed;
-            top: 35%;
+            top: max(5.15rem, calc(env(safe-area-inset-top) + 4.35rem));
             left: 50%;
             transform: translateX(-50%);
             background: rgba(0, 0, 0, 0.85);
             color: ${color};
-            padding: 14px 28px;
+            padding: 7px 14px;
+            max-width: calc(100vw - 24px);
+            text-align: center;
+            white-space: nowrap;
             border-radius: 40px;
-            font-size: 22px;
+            font-size: clamp(11px, 2.7vw, 14px);
             font-weight: 900;
             z-index: ${UI_LAYERS.NOTIFICATIONS};
             pointer-events: none;
             box-shadow: 0 5px 20px rgba(0,0,0,0.6);
-            border: 2px solid ${color};
+            border: 1px solid ${color};
             animation: eventPopup 2.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
         `;
 
@@ -121,10 +124,10 @@ export const DynamicEvents: React.FC = () => {
             style.id = 'event-animations';
             style.textContent = `
                 @keyframes eventPopup {
-                    0% { opacity: 0; transform: translate(-50%, 40px) scale(0.7); }
+                    0% { opacity: 0; transform: translate(-50%, 7px) scale(0.7); }
                     15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
                     85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-                    100% { opacity: 0; transform: translate(-50%, -40px) scale(0.9); }
+                    100% { opacity: 0; transform: translate(-50%, -9px) scale(0.9); }
                 }
             `;
             document.head.appendChild(style);
@@ -159,10 +162,11 @@ export const DynamicEvents: React.FC = () => {
     }, [activateSpeedBoost, activateMagnet, showEventNotification]);
 
     useEffect(() => {
-        const callback = (delta: number, time: number) => {
-            if (useStore.getState().status !== GameStatus.PLAYING) return;
+        const callback = (delta: number) => {
+            const game = useStore.getState();
+            if (game.status !== GameStatus.PLAYING) return;
 
-            const currentTime = time * 1000;
+            const currentTime = game.gameClock * 1000;
             const newEvent = generateEvent(currentTime);
 
             if (newEvent) {

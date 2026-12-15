@@ -1,15 +1,8 @@
 /**
  * @license SPDX-License-Identifier: Apache-2.0
  *
- * PlayerController - Pure renderer for the player character.
- * Reads position from store every frame via useStore.getState() to avoid
- * stale closure bugs. Input handling is owned by EnhancedControls (App.tsx).
- *
- * VISUAL ↔ PHYSICS ALIGNMENT (v2.5):
- *   physics.groundY = 0, so physics.position.y = 0 when grounded.
- *   We read the interpolated physics Y directly and apply a model-only
- *   MODEL_Y_OFFSET inside the group so the visual character sits correctly
- *   on the ground without adding offsets to the position logic.
+ * PlayerController follows the interpolated physics position. The model
+ * handles its own pose and floor clearance without changing collision state.
  */
 
 import React from 'react';
@@ -21,18 +14,24 @@ import { useStore } from '../../store';
 import { GameStatus } from '../../types';
 import { getPhysicsStabilizer } from '../../core/physics/PhysicsStabilizer';
 import { damp } from '../../utils/damp';
+import { getRunnerPhase, shadowOpacity, type RunnerPhase } from './runnerPose';
+import { ROAD_SURFACE_Y } from '../World/trackLayout';
 
 interface PlayerControllerProps {
   visible?: boolean;
   speed?: number;
 }
 
-const MODEL_Y_OFFSET = 0.44;
-const BOB_AMPLITUDE = 0.035;
-const BOB_SPEED = 2.4;
+const SHADOW_SHADER = {
+  vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `varying vec2 vUv; uniform float uOpacity; void main() {
+    float alpha = 1.0 - smoothstep(0.05, 0.5, length(vUv - 0.5));
+    gl_FragColor = vec4(0.015, 0.010, 0.036, alpha * uOpacity);
+  }`,
+};
 
 /** Animation state derived from physics velocity + grounded flag. */
-export type AnimState = 'run' | 'jump' | 'fall' | 'land';
+export type AnimState = RunnerPhase;
 
 export const PlayerController: React.FC<PlayerControllerProps> = ({
   visible = true,
@@ -43,18 +42,20 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
   const landSquashRef = useRef(0);
   const lateralTiltRef = useRef(0);
   const slidingRef = useRef(false);
+  const dashRef = useRef(false);
+  const shadowRef = useRef<THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>>(null);
+  const shadowUniforms = useRef({ uOpacity: { value: 0.46 } });
   const lastX = useRef<number | null>(null);
   const lastGrounded = useRef(true);
-  const animationTime = useRef(0);
-  const groundOffset = useRef(MODEL_Y_OFFSET);
-  const frozen = useStore(s => s.status === GameStatus.PAUSED);
+  const frozen = useStore(s => s.status !== GameStatus.PLAYING && s.status !== GameStatus.COUNTDOWN);
 
   useFrame((_, rawDelta) => {
     if (frozen || !groupRef.current) return;
     const delta = Math.min(rawDelta, 1 / 20);
-    animationTime.current += delta;
     const interpolated = getPhysicsStabilizer().getInterpolatedState();
-    const storeState = useStore.getState().localPlayerState;
+    const state = useStore.getState();
+    const storeState = state.localPlayerState;
+    dashRef.current = state.isDashing;
 
     const physX = interpolated ? interpolated.position.x : storeState.position[0];
     const physY = interpolated ? interpolated.position.y : storeState.position[1];
@@ -66,7 +67,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
 
     if (onGround && !lastGrounded.current) landSquashRef.current = 1;
     lastGrounded.current = onGround;
-    animStateRef.current = onGround ? 'run' : velY >= 0 ? 'jump' : 'fall';
+    animStateRef.current = getRunnerPhase(onGround, velY);
 
     if (landSquashRef.current > 0) {
       landSquashRef.current = Math.max(0, landSquashRef.current - delta * 6.5);
@@ -75,25 +76,30 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
     const targetTilt = THREE.MathUtils.clamp(velX / 12.0, -1, 1);
     lateralTiltRef.current = damp(lateralTiltRef.current, targetTilt, 10, delta);
 
-    const bob = onGround && !slidingRef.current
-      ? Math.sin(animationTime.current * BOB_SPEED) * BOB_AMPLITUDE
-      : 0;
+    groupRef.current.position.set(physX, physY, 0);
+    const shadow = shadowRef.current;
+    if (shadow) {
+      shadow.position.y = ROAD_SURFACE_Y + 0.009 - physY;
+      shadowUniforms.current.uOpacity.value = shadowOpacity(physY);
+      const size = 1 + Math.min(0.40, physY * 0.08);
+      shadow.scale.set(size, size, 1);
+    }
 
-    // Physics already supplies interpolated coordinates. Do not smooth them a
-    // second time, or the visible avatar trails its actual collision position.
-    groupRef.current.position.x = physX;
-    groundOffset.current = damp(groundOffset.current, slidingRef.current ? 0.27 : MODEL_Y_OFFSET, 24, delta);
-    groupRef.current.position.y = physY + groundOffset.current + bob;
   });
 
   if (!visible) return null;
 
   return (
-    <group ref={groupRef} name="PlayerController" position={[0, MODEL_Y_OFFSET, 0]} frustumCulled={false}>
+    <group ref={groupRef} name="PlayerController" frustumCulled={false}>
+      <mesh name="RunnerContactShadow" ref={shadowRef} position={[0, ROAD_SURFACE_Y + 0.009, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={4}>
+        <planeGeometry args={[1.75, 2.25]} />
+        <shaderMaterial {...SHADOW_SHADER} uniforms={shadowUniforms.current} transparent depthWrite={false} />
+      </mesh>
       <ToonSperm
         speed={speed}
         scale={1}
         sliding={slidingRef}
+        dash={dashRef}
         frozen={frozen}
         animState={animStateRef}
         landSquash={landSquashRef}

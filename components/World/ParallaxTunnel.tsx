@@ -1,8 +1,8 @@
-import React, { useMemo, useRef, useEffect } from 'react';
+import React, { useMemo, useRef, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useStore } from '../../store';
-import { eventBus } from '../../utils/eventBus';
+import { GameStatus } from '../../types';
 
 /**
  * ParallaxTunnel — Cartoon intestine tunnel with UV-scroll (no mesh movement)
@@ -10,14 +10,15 @@ import { eventBus } from '../../utils/eventBus';
 
 const PATTERN_LENGTH = 200.0;
 
-export const ParallaxTunnel: React.FC = () => {
+export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }> = ({ distanceRef }) => {
   const tunnelRef = useRef<THREE.Mesh>(null);
-  const scrollAccumRef = useRef(0);
+  const visualTimeRef = useRef(0);
 
   const tunnelGeometry = useMemo(() => {
     // 20 radial segments = smooth round intestine tube
-    const geo = new THREE.CylinderGeometry(22, 22, 4000, 24, 400, true);
+    const geo = new THREE.CylinderGeometry(13, 13, 1500, 24, 1, true);
     geo.rotateX(Math.PI / 2);
+    geo.translate(0, 5, -520);
     return geo;
   }, []);
 
@@ -46,12 +47,18 @@ export const ParallaxTunnel: React.FC = () => {
 
         varying vec2 vUv;
         varying float vAngle;
+        varying vec3 vWorldPos;
+        varying float vViewDepth;
 
         void main() {
           vUv = uv;
           // Angular position around the tube (for cross-section shading)
           vAngle = uv.x * 6.28318;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          vec4 world = modelMatrix * vec4(position, 1.0);
+          vec4 view = viewMatrix * world;
+          vWorldPos = world.xyz;
+          vViewDepth = -view.z;
+          gl_Position = projectionMatrix * view;
         }
       `,
       fragmentShader: `
@@ -68,6 +75,8 @@ export const ParallaxTunnel: React.FC = () => {
 
         varying vec2 vUv;
         varying float vAngle;
+        varying vec3 vWorldPos;
+        varying float vViewDepth;
 
         float hash(vec2 p) {
           return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -75,8 +84,7 @@ export const ParallaxTunnel: React.FC = () => {
 
         void main() {
           // UV scroll — tunnel moves toward viewer
-          float scrollV = mod(uDistance, uPatternLength) / uPatternLength;
-          vec2 uv = vec2(vUv.x, vUv.y + scrollV);
+          vec2 uv = vec2(vUv.x, (uDistance - vWorldPos.z) / uPatternLength);
 
           // ── INTESTINAL SEGMENTS ──
           // Strong horizontal ring folds — the hallmark of intestines
@@ -86,7 +94,7 @@ export const ParallaxTunnel: React.FC = () => {
           // Each fold: smooth bulge (peak = 1 in center, 0 at groove edges)
           float foldBulge = sin(fv * 3.14159); // 0→1→0 per fold
           float foldBulge2 = pow(foldBulge, 1.5); // sharpen peaks
-          float groove = 1.0 - smoothstep(0.0, 0.12, fv) * smoothstep(1.0, 0.88, fv); // dark edges
+          float groove = 1.0 - smoothstep(0.0, 0.12, fv) * (1.0 - smoothstep(0.88, 1.0, fv)); // dark edges
 
           // ── CROSS-SECTION SHADING (rounded tube feel) ──
           // Top of tube is lighter (ceiling lit), bottom darker (floor shadow)
@@ -114,7 +122,7 @@ export const ParallaxTunnel: React.FC = () => {
 
           // ── DEPTH FADE ──
           // Darker toward the far end to suggest depth
-          float depthFade = 1.0 - smoothstep(0.3, 1.0, uv.y) * 0.5;
+          float depthFade = 1.0 - smoothstep(12.0, 180.0, vViewDepth) * 0.82;
           baseColor *= depthFade;
 
           // ── PERISTALSIS PULSE ──
@@ -131,25 +139,12 @@ export const ParallaxTunnel: React.FC = () => {
     });
   }, []);
 
-  useEffect(() => {
-    const handler = (data: { offset: number }) => {
-      scrollAccumRef.current += data.offset;
-    };
-    return eventBus.on('world:origin-reset', handler);
-  }, []);
-
-  useFrame(({ clock }) => {
+  useFrame((_, delta) => {
     const material = tunnelRef.current?.material as THREE.ShaderMaterial;
     if (!material?.uniforms) return;
-
-    if (material.uniforms.uTime) {
-      material.uniforms.uTime.value = clock.elapsedTime;
-    }
-
-    const storeDist = useStore.getState().distance || 0;
-    if (material.uniforms.uDistance) {
-      material.uniforms.uDistance.value = storeDist + scrollAccumRef.current;
-    }
+    if (useStore.getState().status === GameStatus.PLAYING) visualTimeRef.current += Math.min(delta, 0.05);
+    if (material.uniforms.uTime) material.uniforms.uTime.value = visualTimeRef.current;
+    if (material.uniforms.uDistance) material.uniforms.uDistance.value = distanceRef.current;
 
     if (material.uniforms.uPulse) {
       material.uniforms.uPulse.value = useStore.getState().vitalityPulse || 0;
