@@ -13,6 +13,7 @@ type Shot = {
     mouth: Object3D | undefined;
     eggZ: number;
     eggY: number;
+    eggStartScale: number;
     runnerX: number;
     runnerY: number;
     cameraStart: Vector3;
@@ -43,7 +44,7 @@ export function FinishDirector() {
                 egg, runner,
                 pose: runner.getObjectByName('RunnerComicPose'),
                 mouth: egg.getObjectByName('EggMouth'),
-                eggZ: egg.position.z, eggY: egg.position.y, runnerX: runner.position.x, runnerY: runner.position.y,
+                eggZ: egg.position.z, eggY: egg.position.y, eggStartScale: egg.scale.x, runnerX: runner.position.x, runnerY: runner.position.y,
                 cameraStart: camera.position.clone(),
                 cameraTarget: new Vector3(),
                 elapsed: 0, entered: false,
@@ -54,8 +55,10 @@ export function FinishDirector() {
         s.elapsed = reduceMotion || store.status === GameStatus.VICTORY
             ? FINISH_DURATION : Math.min(FINISH_DURATION, s.elapsed + Math.min(dt, 0.12));
         const frame = finishChoreography(Math.min(1, s.elapsed / FINISH_DIVE_DURATION), s);
+        s.egg.visible = true;
         s.egg.position.set(0, frame.eggY, frame.eggZ);
-        s.egg.scale.set(1 + frame.eggWobble, 1 - frame.eggWobble, 1);
+        const eggScale = s.eggStartScale + (1 - s.eggStartScale) * frame.lensBlend;
+        s.egg.scale.set(eggScale + frame.eggWobble, eggScale - frame.eggWobble, eggScale);
         if (s.mouth) s.mouth.scale.set(1 + frame.lensBlend * 0.26, 1 + frame.lensBlend * 0.32, 1);
         s.runner.position.set(frame.runnerX, frame.runnerY, frame.runnerZ);
         s.runner.scale.setScalar(frame.runnerScale);

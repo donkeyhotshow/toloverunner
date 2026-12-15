@@ -6,14 +6,14 @@
 
 type GameEvents = {
     // Player events
-    'player:collect': { type: string; points: number; color?: string };
+    'player:collect': { type: string; points: number; color?: string; combo?: number };
     'player:collect-strong': { position: [number, number, number] };
     'player:slide-knockout': { position: [number, number, number]; direction: number; points: number };
     'player:hit': { lives: number; damage: number };
     'player:hit-vfx': { position: [number, number, number] };
     'player:death': { score: number; distance: number };
     'player:jump': void;
-    'player:jump_input': void;
+    'player:jump_input': { fromSwipe: boolean } | void;
     'player:stop_jump': void;
     'player:slide_input': { pulse: boolean };
     'player:stop_slide': void;

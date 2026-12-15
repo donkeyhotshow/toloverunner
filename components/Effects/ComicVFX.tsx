@@ -148,7 +148,7 @@ function getEffectConfig(type: ComicEffect['type']) {
             };
         case 'graze':
             return {
-                text: 'WHOOSH!',
+                text: 'ШУХ!',
                 size: 55,
                 color: '#556B2F', // MATTE Olive
                 glowColor: '#8B4513' // MATTE Brown

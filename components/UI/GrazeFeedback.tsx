@@ -44,7 +44,7 @@ export const GrazeFeedback: React.FC = () => {
                         textShadow: '3px 3px 0px #000, -1px -1px 0px #000, 1px -1px 0px #000, -1px 1px 0px #000, 1px 1px 0px #000'
                     }}
                 >
-                    CLOSE CALL!
+                    ЛЕДЬ НЕ!
                 </div>
             ))}
             <style>{`

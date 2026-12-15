@@ -28,6 +28,7 @@ export interface CollisionResult {
     object: GameObject | null;
     pickupObjects?: GameObject[];
     obstacleObject?: GameObject | null;
+    wallContact?: 'front' | 'edge';
     jumpedOverObject?: GameObject | null;
     /** GDD: WormType (TRAMPOLINE) that the player landed on top of — triggers bounce. */
     trampolineObject?: GameObject | null;
@@ -152,7 +153,10 @@ export class CollisionSystem {
             combined.graze ||= hit.graze;
             combined.hit ||= hit.hit;
             combined.object ??= hit.object;
-            combined.obstacleObject ??= hit.obstacleObject;
+            if (!combined.obstacleObject && hit.obstacleObject) {
+                combined.obstacleObject = hit.obstacleObject;
+                combined.wallContact = hit.wallContact;
+            }
             combined.trampolineObject ??= hit.trampolineObject;
             combined.jumpedOverObject ??= hit.jumpedOverObject;
             hit.pickupObjects?.forEach(item => pickups.add(item));
@@ -341,7 +345,12 @@ export class CollisionSystem {
                     (result.pickupObjects ??= []).push(obj);
                     result.object ??= obj;
                 } else {
-                    result.obstacleObject ??= obj;
+                    if (!result.obstacleObject) {
+                        result.obstacleObject = obj;
+                        if (obj.type === ObjectType.OBSTACLE_DODGE) {
+                            result.wallContact = dx <= renderedHalfWidth * .72 ? 'front' : 'edge';
+                        }
+                    }
                     result.object = result.obstacleObject;
                 }
             } else if (!isPickup) {

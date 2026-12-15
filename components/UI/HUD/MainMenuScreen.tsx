@@ -53,7 +53,6 @@ export const MainMenuScreen: React.FC = () => {
     const setShowPopups = useStore(s => s.setShowPopups);
     const zenMode = useStore(s => s.zenMode);
     const setZenMode = useStore(s => s.setZenMode);
-    const best = useStore(s => s.stats.bestRunDistance);
 
     return (
         <main className="comic-cover-shell" data-testid="comic-cover">
@@ -66,6 +65,7 @@ export const MainMenuScreen: React.FC = () => {
                 </div>
                 <div className="comic-cover-deck">
                     <p className="comic-cover-logline">Три смуги. Три кілометри.<br />Один дуже дивний фініш.</p>
+                    <p className="comic-cover-swipe">На телефоні — керуй свайпами.</p>
                     <button type="button" data-testid="start-button" className="comic-cover-play" onClick={() => startGame(GameMode.ENDLESS)}>
                         <Play size={20} fill="currentColor" aria-hidden="true" /> Почати забіг
                     </button>
@@ -79,7 +79,6 @@ export const MainMenuScreen: React.FC = () => {
                             <Eye size={17} aria-hidden="true" /> Без панелі
                         </button>
                     </div>
-                    {best > 0 && <p className="comic-cover-best" data-testid="menu-distance-record">Найкраща дистанція · {best.toLocaleString('uk-UA')} м</p>}
                 </div>
             </div>
         </main>

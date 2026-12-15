@@ -1,4 +1,4 @@
-import { BufferGeometry, CapsuleGeometry, ConeGeometry, SphereGeometry, TorusGeometry } from 'three';
+import { BoxGeometry, BufferGeometry, CapsuleGeometry, ConeGeometry, SphereGeometry, TorusGeometry } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { VirusStyle } from './organicCourse';
 
@@ -15,20 +15,16 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
     };
 
     if (kind === 'jump') {
-        // Squat crown-shaped virus: spines point upward, front edge stays low.
-        sphere(0, 0, -.12, 0, .47, .34, .38);
-        for (let i = 0; i < 7; i++) {
-            const angle = (i - 3) * .39;
-            const x = -Math.sin(angle) * .44;
-            const y = -.06 + Math.cos(angle) * .32;
-            layers[1]!.push(new ConeGeometry(.080, i % 2 ? .27 : .33, 7).rotateZ(angle).translate(x, y, .035));
+        // A squat warning bar with vertical cones. It reads correctly in silhouette,
+        // unlike a face or a floating pickup, and fills one lane.
+        layers[0]!.push(new BoxGeometry(1, .24, .62).translate(0, -.38, 0));
+        for (const [i, x] of [-.36, -.12, .12, .36].entries()) {
+            layers[1]!.push(new ConeGeometry(.13, .68, 9).translate(x, .095, -.075));
+            if (i % 2 === 0) sphere(2, x - .032, .102, .028, .018, .14, .013);
         }
-        for (const sign of [-1, 1]) {
-            sphere(1, sign * .31, -.19, .29, .07, .040, .028);
-            eye(sign * .13, -.06, .348, .113, .093, -sign * .032);
-            rod(3, sign * .15, .015, .405, .020, .15, sign * 1.19, .58);
+        for (const x of [-.39, -.20, -.01, .18, .37]) {
+            layers[3]!.push(new BoxGeometry(.080, .17, .032).rotateZ(-.54).translate(x, -.379, .318));
         }
-        sphere(3, 0, -.221, .363, .088, .039, .04);
     } else if (kind === 'slide') {
         // Long floating ciliate: a bright rim and dangling hairs make the gap legible.
         rod(0, 0, .065, 0, .29, .63, Math.PI / 2, 1.08);
@@ -43,7 +39,8 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
         eye(.17, .05, .293, .096, .104, -.021);
         sphere(3, .014, -.09, .299, .066, .044, .039);
     } else if (kind === 'dodge') {
-        // Linked rods form a tall, visibly rigid barricade, not a hop target.
+        // A solid backing joins the ribs into a closed, unmistakably tall wall.
+        rod(0, 0, .015, -.072, .255, .62, 0, 1.12);
         for (const [index, y] of [-.34, -.12, .10, .32].entries()) {
             const x = index % 2 ? .047 : -.047;
             rod(0, x, y, 0, .141, .52, Math.PI / 2 + (index % 2 ? .14 : -.14), 2.25);

@@ -19,3 +19,14 @@ export function entersSafeLane(lane: number, width: number, distance: number, la
     const clearance = Math.max(1.1, width / 2 + 0.55);
     return safeLanes(distance, laneLimit, routeOffset).some(safe => Math.abs(safe - lane) * LANE_WIDTH < clearance);
 }
+
+/** Coins stay on a lane known clear over the approach and exit, not just at one point. */
+export const COIN_HAZARD_BUFFER = 8;
+export const COIN_MIN_SPACING = 4;
+
+export function coinTrailLane(distance: number, laneLimit: number, routeOffset: number): number | undefined {
+    const before = safeLanes(distance - COIN_HAZARD_BUFFER, laneLimit, routeOffset);
+    const after = safeLanes(distance + COIN_HAZARD_BUFFER, laneLimit, routeOffset);
+    // At a lane handover: switch only once both sides of this coin are safe.
+    return safeLanes(distance, laneLimit, routeOffset).filter(lane => before.includes(lane) && after.includes(lane)).at(-1);
+}

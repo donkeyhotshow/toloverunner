@@ -15,5 +15,5 @@ export function runnerScaleY(phase: RunnerPhase, slide: boolean, dash: boolean, 
 }
 
 export function shadowOpacity(height: number) {
-  return 0.46 / (1 + 0.86 * Math.max(0, height));
+  return 0.81 / (1 + 1.18 * Math.max(0, height));
 }

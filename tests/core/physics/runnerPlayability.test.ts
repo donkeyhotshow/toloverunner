@@ -62,11 +62,25 @@ describe('runner contact and controls', () => {
     p.requestJump();
     p.stopJump();
     p.update(tick);
-    expect(p.isGrounded).toBe(true);
-    p.update(tick);
+    expect(p.isGrounded).toBe(false);
     expect(p.isJumping).toBe(true);
     expect(p.velocity.y).toBeGreaterThan(0);
     expect(p.velocity.y).toBeLessThan(11);
+  });
+
+  it('buffers the swipe just before ground instead of spending the remaining air jump', () => {
+    const p = new PlayerPhysics();
+    p.isGrounded = false;
+    p.position.y = .12;
+    p.velocity.y = -2;
+    p.jumpsRemaining = 1;
+    p.requestJump(true);
+    p.update(tick);
+    expect(p.jumpsRemaining).toBe(1);
+    expect(p.velocity.y).toBeLessThan(0);
+    for (let i = 0; i < 10 && p.velocity.y <= 0; i++) p.update(tick);
+    expect(p.velocity.y).toBeGreaterThan(0);
+    expect(p.jumpsRemaining).toBe(1);
   });
 
   it('distinguishes the three silhouettes across a fast sweep', () => {

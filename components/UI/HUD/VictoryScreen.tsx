@@ -87,7 +87,7 @@ export const VictoryScreen: React.FC = () => {
                         <div className="absolute inset-0 bg-halftone-white opacity-10" />
                         <div className="relative z-10">
                             <div className="text-[10px] font-black text-yellow-400/70 uppercase tracking-widest mb-1 flex items-center justify-center gap-1">
-                                <Trophy className="w-3 h-3" /> ПІДСУМКОВІ ОЧКИ
+                                <Trophy className="w-3 h-3" /> ПІДСУМКОВИЙ РАХУНОК
                             </div>
                             <div className="font-bangers text-6xl text-[#ffd700] text-stroke-black drop-shadow-[2px_2px_0_#000] leading-none">
                                 {Math.floor(Number(score)).toLocaleString()}
@@ -106,7 +106,7 @@ export const VictoryScreen: React.FC = () => {
                             <div className="absolute inset-0 bg-halftone opacity-10" />
                             <div className="relative z-10">
                                 <div className="text-[10px] font-black uppercase mb-1 tracking-tighter opacity-70">ДИСТАНЦІЯ</div>
-                                <div className="font-bangers text-2xl leading-none">{Math.floor(Number(distance))}m</div>
+                                <div className="font-bangers text-2xl leading-none">{Math.floor(Number(distance))} м</div>
                             </div>
                         </motion.div>
                         <motion.div 

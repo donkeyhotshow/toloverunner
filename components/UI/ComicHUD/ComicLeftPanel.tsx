@@ -1,6 +1,7 @@
 import React from 'react';
 import { Zap } from 'lucide-react';
 import { useStore } from '../../../store';
+import { DASH_RECHARGE_SECONDS } from '../../../constants';
 import { GameStatus } from '../../../types';
 
 export const ComicLeftPanel: React.FC = () => {
@@ -8,13 +9,15 @@ export const ComicLeftPanel: React.FC = () => {
     const tenths = useStore(s => Math.ceil(s.dashCooldown * 10));
     if (!playing) return null;
     const ready = tenths <= 0;
+    const charge = Math.max(0, 1 - tenths / (DASH_RECHARGE_SECONDS * 10));
 
     return (
         <button type="button" aria-label="Ривок (Shift)" aria-disabled={!ready}
             data-testid="dash-button" className="strip-dash strip-paper" data-ready={ready}
             onClick={() => { if (ready) useStore.getState().dash(); }}>
+            <span className="strip-dash-progress" aria-hidden="true"><i style={{ width: `${charge * 100}%` }} /></span>
             <Zap size={18} fill={ready ? 'currentColor' : 'none'} aria-hidden="true" />
-            <span>{ready ? 'Ривок' : `${(tenths / 10).toFixed(1)} с`}</span>
+            <span className={ready ? 'strip-dash-label' : undefined}>{ready ? 'Ривок' : `${(tenths / 10).toFixed(1)} с`}</span>
         </button>
     );
 };

@@ -1,26 +1,35 @@
 import { devices, expect, test } from '@playwright/test';
-import { openRunner, startRun } from './support';
+import { openRunner, startRun, state } from './support';
+import { setupTouches } from './swipes';
 
 test.use({ ...devices['iPhone 13'], defaultBrowserType: 'chromium', video: 'off', deviceScaleFactor: 1, viewport: { width: 320, height: 640 } });
 
-test('cover fits a narrow display and the first lesson appears at the track cue', async ({ page }) => {
+test('cover fits a narrow display and gameplay has no arrows or tutorial cards', async ({ page }) => {
   await openRunner(page);
   const cover = page.getByTestId('comic-cover');
   await expect(cover.getByRole('heading', { name: 'ToLOVERunner' })).toBeVisible();
   await expect(cover.getByText('WASD', { exact: false })).toHaveCount(0);
   await expect(cover.getByTestId('start-button')).toBeInViewport();
   await startRun(page);
-  const hint = page.getByTestId('course-hint');
-  await expect(hint).toHaveAttribute('data-lesson', 'jump', { timeout: 40000 });
-  await expect(hint.getByText('Кнопка ↑ або свайп угору')).toBeVisible();
-  await expect(page.getByTestId('touch-jump')).toBeVisible();
+  await expect(page.getByTestId('course-hint')).toHaveCount(0);
+  await expect(page.getByTestId('touch-controls')).toHaveCount(0);
+  const dash = page.getByTestId('dash-button');
+  await expect(dash).toBeVisible();
+  const area = (await dash.boundingBox())!;
+  expect(area.x).toBeGreaterThan(245);
+  expect(area.y).toBeGreaterThan(525);
+  expect(640 - area.y - area.height).toBeGreaterThanOrEqual(24);
+  await expect(page.getByText('До яйцеклітини', { exact: true })).toBeVisible();
+  await expect(page.getByText('Рахунок', { exact: true })).toBeVisible();
 });
 
-test('hiding the HUD leaves the mobile movement and dash buttons usable', async ({ page }) => {
+test('hiding the HUD leaves gestures and the dash button usable', async ({ page, context }) => {
   await openRunner(page);
   await page.getByRole('button', { name: 'Без панелі' }).tap();
   await startRun(page);
   await expect(page.getByTestId('hud')).toBeHidden();
-  await expect(page.getByTestId('touch-jump')).toBeVisible();
+  const t = await setupTouches(page, context);
+  await t.swipe(100, 370, 190, 370);
+  await expect.poll(async () => (await state(page)).lane).toBe(1);
   await expect(page.getByTestId('dash-button')).toBeVisible();
 });

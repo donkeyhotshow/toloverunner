@@ -62,7 +62,7 @@ export const PATTERNS: PatternDef[] = [
         difficulty: PatternDifficulty.EASY,
         length: INTRO_END,
         items: [
-            ...[8, 15, 22, 42, 48, 77, 84, 112, 118, 148].map((at) => ({ type: 'COIN' as const, lane: 0, zOffset: at })),
+            ...Array.from({ length: 39 }, (_, i) => 8 + i * 8).map((at) => ({ type: 'COIN' as const, lane: 0, zOffset: at })),
             { type: 'GENE', lane: 0, zOffset: 19 },
             ...INTRO_LESSONS.map(({ type, lane, at }) => ({ type, lane, zOffset: at })),
         ]

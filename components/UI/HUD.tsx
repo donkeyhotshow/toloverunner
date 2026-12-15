@@ -14,7 +14,6 @@ import { ComicLeftPanel } from './ComicHUD/ComicLeftPanel';
 import { ComicRightPanel } from './ComicHUD/ComicRightPanel';
 
 import { PerfectTimingIndicator } from './HUD/PerfectTimingIndicator';
-import { MobileControls } from './HUD/MobileControls';
 import { CountdownScreen } from './CountdownScreen';
 import { PauseScreen } from './HUD/PauseScreen';
 import { GameOverScreen } from './HUD/GameOverScreen';
@@ -24,7 +23,6 @@ import { MainMenuScreen } from './HUD/MainMenuScreen';
 import { GrazeFeedback } from './GrazeFeedback';
 import { ComicMoments } from './ComicHUD/ComicMoments';
 import './ComicHUD/comic-strip.css';
-import { TutorialHint } from './HUD/TutorialHint';
 
 const ScreenTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <div className="w-full h-full flex items-center justify-center pointer-events-auto animate-fade-in">
@@ -68,14 +66,11 @@ export const HUD: React.FC = React.memo(() => {
                     </>
                 )}
 
-                <TutorialHint />
-
             </div>
 
             {status === GameStatus.PLAYING && (
                 <div className="absolute inset-0 pointer-events-none" style={{ zIndex: UI_LAYERS.HUD }}>
                     <ComicLeftPanel />
-                    <MobileControls />
                 </div>
             )}
 

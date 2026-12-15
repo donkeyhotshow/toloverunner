@@ -79,7 +79,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
   const tailFrame = useMemo(() => ({ tangent: new THREE.Vector3(), across: new THREE.Vector3(), up: new THREE.Vector3() }), []);
   const tailRoot = useMemo(() => new THREE.Vector3(), []);
 
-  const headGeo = useMemo(() => new THREE.SphereGeometry(HEAD_RADIUS, 28, 20).scale(.87, .95, 1.18), []);
+  const headGeo = useMemo(() => new THREE.SphereGeometry(HEAD_RADIUS, 28, 20).scale(.98, 1.0, 1.05), []);
   const eyeGeo = useMemo(() => new THREE.SphereGeometry(0.116, 16, 12), []);
   const pupilGeo = useMemo(() => new THREE.SphereGeometry(0.060, 10, 10), []);
   const hlGeo = useMemo(() => new THREE.SphereGeometry(0.022, 8, 8), []);
@@ -94,31 +94,30 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     return texture;
   }, []);
   const bodyMat = useMemo(() => new THREE.MeshToonMaterial({
-    color: '#FAF5DE',
+    color: '#FFFFFF',
     gradientMap: toonGradient,
-    emissive: '#6A82AE',
+    emissive: '#8498BC',
     emissiveIntensity: 0.25,
   }), [toonGradient]);
 
   const stripeGeo = useMemo(() => new THREE.SphereGeometry(1, 16, 10), []);
-  const stripeMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#47a9a7', toneMapped: false }), []);
-  const shineMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#fff5dc', toneMapped: false }), []);
+  const shineMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#faffff', toneMapped: false }), []);
   const smileGeo = useMemo(() => new THREE.TorusGeometry(0.107, 0.021, 6, 16, Math.PI * 0.72), []);
   const eyeWhiteMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#FFFFFF' }), []);
   const eyeBlackMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#111111' }), []);
   const eyeHlMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#FFFFFF' }), []);
 
   const tailMat = useMemo(() => new THREE.MeshToonMaterial({
-    color: '#87DED4',
+    color: '#C9E9F1',
     gradientMap: toonGradient,
     emissive: '#497DA5',
     emissiveIntensity: 0.19,
   }), [toonGradient]);
   React.useEffect(() => () => {
     for (const geo of [headGeo, eyeGeo, pupilGeo, hlGeo, tailGeo, smileGeo, stripeGeo]) geo.dispose();
-    for (const mat of [bodyMat, tailMat, eyeWhiteMat, eyeBlackMat, eyeHlMat, stripeMat, shineMat]) mat.dispose();
+    for (const mat of [bodyMat, tailMat, eyeWhiteMat, eyeBlackMat, eyeHlMat, shineMat]) mat.dispose();
     toonGradient.dispose();
-  }, [toonGradient, headGeo, eyeGeo, pupilGeo, hlGeo, tailGeo, smileGeo, stripeGeo, bodyMat, tailMat, eyeWhiteMat, eyeBlackMat, eyeHlMat, stripeMat, shineMat]);
+  }, [toonGradient, headGeo, eyeGeo, pupilGeo, hlGeo, tailGeo, smileGeo, stripeGeo, bodyMat, tailMat, eyeWhiteMat, eyeBlackMat, eyeHlMat, shineMat]);
 
   useFrame(({ camera }, delta) => {
     if (frozen) return;
@@ -187,7 +186,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     style.lift = damp(style.lift, isSliding ? -0.14 : anim === 'jump' ? -0.22 : anim === 'fall' ? 0.24 : 0.035, 10, dt);
     // Anchor the first ring under the animated head after its banks and squash.
     const pose = bodyRef.current;
-    tailRoot.set(0, headBob - 0.22, 0.40);
+    tailRoot.set(0, headBob - 0.13, 0.51);
     if (pose) {
       pose.updateMatrix();
       tailRoot.applyMatrix4(pose.matrix);
@@ -196,11 +195,12 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     const normals = tailGeo.getAttribute('normal');
     for (let i = 0; i < TAIL_RINGS; i++) {
       const t = i / (TAIL_RINGS - 1);
-      const wave = phase - t * 6.5;
+      const wave = phase - t * 6.8;
+      const drop = Math.sin(Math.PI * Math.min(1, t * 1.9) / 2) * (isSliding ? .12 : .43);
       tailCenters[i]!.set(
-        tailRoot.x + (Math.sin(wave) * style.amplitude - style.drag * 0.88) * t,
-        Math.max(0.12, tailRoot.y + (Math.cos(wave) * (isSliding ? 0.041 : 0.15) + style.lift) * t),
-        tailRoot.z + style.length * t,
+        tailRoot.x + ((.36 + Math.sin(wave) * style.amplitude) - style.drag * .60) * t + .32 * Math.sin(Math.PI * t),
+        Math.max(.07, tailRoot.y - drop + (Math.cos(wave) * (isSliding ? .035 : .105) + style.lift) * t),
+        tailRoot.z + style.length * 1.16 * t,
       );
     }
     const { tangent, across, up } = tailFrame;
@@ -233,8 +233,6 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
           <InkOutline name="RunnerHeadInk" pixels={2.9} />
           {/* Rounded rear markings read from the chase camera without exposing eyes. */}
           <group name="RunnerRearMarkings">
-            <mesh geometry={stripeGeo} material={stripeMat} position={[.03, -.17, .595]}
-                rotation={[.30, .035, -.15]} scale={[.265, .125, .065]} />
             <mesh geometry={stripeGeo} material={shineMat} position={[-.16, .20, .584]}
                 rotation={[-.31, -.30, -.37]} scale={[.079, .133, .061]} />
           </group>

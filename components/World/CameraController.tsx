@@ -74,6 +74,9 @@ const CameraController: React.FC = () => {
   };
 
   useEffect(() => {
+    const unsubShake = eventBus.on('system:screen-shake', ({ intensity, duration }) => {
+      useCameraShake.getState().shake(intensity, duration);
+    });
     const unsubHit = eventBus.on('player:hit', () => {
       useCameraShake.getState().shake(0.22, 0.18);
       impactLag.current = 1.0;
@@ -105,6 +108,7 @@ const CameraController: React.FC = () => {
 
     return () => {
       unsubHit();
+      unsubShake();
       unsubCollect();
       unsubGraze();
       unsubFear();

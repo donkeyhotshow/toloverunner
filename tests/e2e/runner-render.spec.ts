@@ -1,6 +1,7 @@
 import { devices, expect, test } from '@playwright/test';
 import type { Camera, InstancedMesh, Mesh, Scene, ShaderMaterial } from 'three';
 import { openRunner, startRun, state } from './support';
+import { setupTouches } from './swipes';
 
 test.use({ ...devices['iPhone 13'], defaultBrowserType: 'chromium', video: 'off', deviceScaleFactor: 1 });
 
@@ -24,7 +25,7 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
     const projection = egg.getWorldPosition(egg.position.clone()).project(camera);
     return {
       eggZ: egg.position.z,
-      visible: Math.abs(projection.x) < 1 && Math.abs(projection.y) < 1 && projection.z < 1,
+      visible: egg.visible && Math.abs(projection.x) < 1 && Math.abs(projection.y) < 1 && projection.z < 1,
       virusCounts: ['jump', 'slide', 'dodge', 'weak'].map(kind => (scene.getObjectByName(`ComicVirus-${kind}`) as InstancedMesh | undefined)?.count ?? 0),
       cueCounts: ['jump', 'slide', 'dodge', 'weak'].map(kind => (scene.getObjectByName(`VirusRoadCue-${kind}`) as InstancedMesh | undefined)?.count ?? 0),
       texture: Boolean((scene.getObjectByName('RunnerTissueTunnel') as Mesh<never, ShaderMaterial> | undefined)?.material?.fragmentShader.includes('stipple')),
@@ -32,7 +33,7 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
   });
   await expect.poll(async () => (await organicScene())?.virusCounts[0]).toBeGreaterThan(0);
   const opening = (await organicScene())!;
-  expect(opening.visible).toBe(true);
+  expect(opening.visible).toBe(false);
   expect(opening.cueCounts).toEqual(opening.virusCounts);
   expect(opening.texture).toBe(true);
   expect(opening.eggZ).toBeLessThan(-80);
@@ -83,29 +84,19 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
   await expect.poll(async () => (await model())?.coinInk).toBeGreaterThan(0);
   expect(standing).toMatchObject({ facePointsForward: true, cameraBehindFace: true, faceVisible: false });
 
-  await page.getByTestId('touch-right').tap();
+  const t = await setupTouches(page, context);
+  await t.swipe(129, 400, 238, 400);
   await expect.poll(async () => (await state(page)).lane).toBe(1);
   expect(await model()).toMatchObject({ facePointsForward: true, cameraBehindFace: true, faceVisible: false });
 
-  const cdp = await context.newCDPSession(page);
-  const hold = async (button: string) => {
-    const box = await page.getByTestId(button).boundingBox();
-    expect(box).not.toBeNull();
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 }] });
-  };
-  const release = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-
-  await hold('touch-jump');
-  await expect.poll(async () => (await model())?.height, { intervals: [25, 35, 60] }).toBeGreaterThan(1.02);
+  await t.swipe(194, 443, 194, 330);
+  await expect.poll(async () => (await model())?.height, { intervals: [25, 35, 60] }).toBeGreaterThan(.65);
   expect((await model())!.shadow).toBeCloseTo(standing!.shadow, 2);
   expect(await model()).toMatchObject({ facePointsForward: true, cameraBehindFace: true, faceVisible: false });
-  await release();
-  await expect.poll(async () => (await state(page)).height).toBeLessThan(0.01);
-
-  await hold('touch-slide');
-  await expect.poll(async () => (await model())?.squash, { intervals: [25, 35, 50] }).toBeLessThan(0.81);
+  await expect.poll(async () => (await state(page)).height).toBeLessThan(.01);
+  await t.swipe(194, 330, 194, 439);
+  await expect.poll(async () => (await model())?.squash, { intervals: [25, 35, 50] }).toBeLessThan(.81);
   expect(await model()).toMatchObject({ facePointsForward: true, cameraBehindFace: true, faceVisible: false });
-  await release();
   expect((await organicScene())!.eggZ).toBeLessThan(-80);
   expect(renderErrors).toEqual([]);
 });

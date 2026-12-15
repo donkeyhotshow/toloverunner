@@ -51,6 +51,7 @@ test('running across the finish triggers and persists victory', async ({ page })
   expect(result.lives).toBeGreaterThan(0);
   await expect(page.getByTestId('distance-record')).toHaveText(/Новий рекорд · 12 м/);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page.getByTestId('menu-distance-record')).toHaveText(/Найкраща дистанція · 12 м/);
+  await expect(page.getByTestId('menu-distance-record')).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('toloverunner_v2') ?? '{}').stats?.bestRunDistance)).toBe(12);
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}').stats?.wins ?? 0, 'toloverunner_v2')).toBe(1);
 });

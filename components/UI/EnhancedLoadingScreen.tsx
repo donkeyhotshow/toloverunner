@@ -8,16 +8,16 @@ interface EnhancedLoadingScreenProps {
 
 export const EnhancedLoadingScreen: React.FC<EnhancedLoadingScreenProps> = ({ onComplete }) => {
     const [progress, setProgress] = useState(0);
-    const [loadingText, setLoadingText] = useState('Initializing Systems...');
+    const [loadingText, setLoadingText] = useState('Завантажуємо гру…');
     const [visible, setVisible] = useState(true);
 
     useEffect(() => {
         const loadingStages = [
-            { progress: 20, text: 'Inking Outlines...' },
-            { progress: 40, text: 'Adding Colors...' },
-            { progress: 60, text: 'Drawing Speed Limits...' },
-            { progress: 80, text: 'Insert "POW" Effects...' },
-            { progress: 100, text: 'COMIC READY!' }
+            { progress: 20, text: 'Наводимо контури…' },
+            { progress: 40, text: 'Додаємо колір…' },
+            { progress: 60, text: 'Розмічаємо смуги…' },
+            { progress: 80, text: 'Готуємо ефекти…' },
+            { progress: 100, text: 'ГОТОВО!' }
         ];
 
         let stageIndex = 0;

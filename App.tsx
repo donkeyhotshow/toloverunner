@@ -248,7 +248,7 @@ const AppContent: React.FC = () => {
                 }
 
                 scene.background = new THREE.Color('#1a0515'); // Dark organic purple
-                scene.fog = new THREE.FogExp2('#1a0515', 0.001); // Slightly denser organic fog
+                scene.fog = new THREE.Fog('#29182c', 28, 108); // Softly fades the track before instances are culled
 
                 // Enable color management
                 THREE.ColorManagement.enabled = true;

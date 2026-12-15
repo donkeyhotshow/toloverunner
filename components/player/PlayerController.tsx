@@ -28,8 +28,8 @@ interface PlayerControllerProps {
 const SHADOW_SHADER = {
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `varying vec2 vUv; uniform float uOpacity; void main() {
-    float alpha = 1.0 - smoothstep(0.05, 0.5, length(vUv - 0.5));
-    gl_FragColor = vec4(0.015, 0.010, 0.036, alpha * uOpacity);
+    float alpha = 1.0 - smoothstep(0.13, 0.49, length(vUv - 0.5));
+    gl_FragColor = vec4(0.021, 0.009, 0.024, alpha * uOpacity);
   }`,
 };
 
@@ -50,7 +50,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
   const slidingRef = useRef(false);
   const dashRef = useRef(false);
   const shadowRef = useRef<THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>>(null);
-  const shadowUniforms = useRef({ uOpacity: { value: 0.46 } });
+  const shadowUniforms = useRef({ uOpacity: { value: 0.81 } });
   const lastX = useRef<number | null>(null);
   const lastGrounded = useRef(true);
   const frozen = useStore(s => s.status !== GameStatus.PLAYING && s.status !== GameStatus.COUNTDOWN);
@@ -130,7 +130,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
   return (
     <group ref={groupRef} name="PlayerController" frustumCulled={false}>
       <mesh name="RunnerContactShadow" ref={shadowRef} position={[0, ROAD_SURFACE_Y + 0.009, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={4}>
-        <planeGeometry args={[1.75, 2.25]} />
+        <planeGeometry args={[1.52, 1.9]} />
         <shaderMaterial {...SHADOW_SHADER} uniforms={shadowUniforms.current} transparent depthWrite={false} />
       </mesh>
       <group ref={costumeRef} name="RunnerComicPose">

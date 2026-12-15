@@ -1,5 +1,5 @@
 import React from 'react';
-import { Flag, Heart, Pause, Timer } from 'lucide-react';
+import { Heart, Pause } from 'lucide-react';
 import { useStore } from '../../../store';
 import { WIN_DISTANCE } from '../../../constants';
 import { GameStatus } from '../../../types';
@@ -9,22 +9,20 @@ export const ComicTopBar: React.FC = () => {
     const lives = useStore(s => s.lives);
     const maxLives = useStore(s => s.maxLives);
     const distance = useStore(s => Math.min(WIN_DISTANCE, Math.max(0, Math.floor(s.distance))));
-    const elapsed = useStore(s => Math.floor(s.gameClock || 0));
-    const elapsedLabel = [Math.floor(elapsed / 60), elapsed % 60].map(n => String(n).padStart(2, '0')).join(':');
 
     return (
         <header className="strip-hud" aria-label="Перебіг забігу">
             <div className="strip-score strip-paper">
-                <small>Очки</small>
+                <small>Рахунок</small>
                 <strong data-testid="score">{score.toLocaleString('uk-UA')}</strong>
             </div>
             <div className="strip-course strip-paper">
                 <div className="strip-course-label">
-                    <span data-testid="distance">{distance.toLocaleString('uk-UA')} м</span>
-                    <span className="strip-goal"><Flag size={12} aria-hidden="true" /> {WIN_DISTANCE.toLocaleString('uk-UA')} м</span>
+                    <span>До яйцеклітини</span>
+                    <span data-testid="distance">{(WIN_DISTANCE - distance).toLocaleString('uk-UA')} м</span>
                 </div>
                 <div className="strip-progress" role="progressbar" aria-label="Дистанція до фінішу"
-                    aria-valuemin={0} aria-valuemax={WIN_DISTANCE} aria-valuenow={distance}>
+                    aria-valuetext={`Залишилося ${WIN_DISTANCE - distance} м`} aria-valuemin={0} aria-valuemax={WIN_DISTANCE} aria-valuenow={distance}>
                     <span style={{ width: `${distance / WIN_DISTANCE * 100}%` }} />
                 </div>
                 <div data-testid="health" className="strip-hearts" aria-label={`Життя: ${lives} з ${maxLives}`}>
@@ -42,7 +40,6 @@ export const ComicTopBar: React.FC = () => {
                     }}>
                     <Pause size={19} strokeWidth={3} aria-hidden="true" />
                 </button>
-                <span className="strip-time"><Timer size={12} aria-hidden="true" />{elapsedLabel}</span>
             </div>
         </header>
     );

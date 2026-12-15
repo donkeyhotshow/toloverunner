@@ -4,10 +4,11 @@
 import { useRef, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Vector2, type Group } from 'three';
+import { WIN_DISTANCE } from '../../constants';
 import { GameStatus } from '../../types';
 import { useStore } from '../../store';
 import { InkOutline } from './InkOutline';
-import { distantEggZ, EGG_HEIGHT } from './organicCourse';
+import { distantEggZ, eggApproach, EGG_HEIGHT, EGG_HORIZON_SCALE } from './organicCourse';
 import { EGG_MOUTH_Y, EGG_MOUTH_Z } from './finishChoreography';
 
 const profile = [
@@ -28,51 +29,53 @@ export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<numbe
         const { status } = useStore.getState();
         if (!landmark || status === GameStatus.FINISHING || status === GameStatus.VICTORY) return;
         if (status === GameStatus.PLAYING) t.current += Math.min(dt, 0.05);
-        landmark.position.z = distantEggZ(distanceRef.current);
+        const progress = eggApproach(distanceRef.current, WIN_DISTANCE);
+        landmark.visible = progress > 0;
+        landmark.position.z = distantEggZ(distanceRef.current, WIN_DISTANCE);
         landmark.position.y = EGG_HEIGHT + Math.sin(t.current * 1.45) * 0.21;
-        landmark.scale.setScalar(1 + Math.sin(t.current * 2.1) * 0.016);
+        landmark.scale.setScalar(EGG_HORIZON_SCALE * (.55 + .45 * Math.min(1, progress * 3)) + Math.sin(t.current * 2.1) * .016);
     });
 
     return (
-        <group name="DistantEggLandmark" ref={group} position={[0, EGG_HEIGHT, distantEggZ(0)]}>
+        <group name="DistantEggLandmark" ref={group} position={[0, EGG_HEIGHT, distantEggZ(0)]} scale={EGG_HORIZON_SCALE} visible={false}>
             <mesh scale={[1, 1, 0.55]} name="LandmarkEggBody">
                 <latheGeometry args={[profile, 40]} />
-                <meshBasicMaterial color="#ffcf87" toneMapped={false} />
+                <meshBasicMaterial color="#ffcf87" toneMapped={false} fog={false} />
                 <InkOutline pixels={2.8} name="EggBodyInk" />
             </mesh>
             <mesh position={[-1.15, 1.45, 0.98]} rotation={[0.06, -0.34, -0.43]} scale={[0.23, 0.77, 0.12]}>
                 <sphereGeometry args={[1, 12, 8]} />
-                <meshBasicMaterial color="#fff3c8" toneMapped={false} />
+                <meshBasicMaterial color="#fff3c8" toneMapped={false} fog={false} />
             </mesh>
             {SPECKLES.map(([x, y, z, r]) => (
                 <mesh key={x} position={[x, y, z]}>
-                    <sphereGeometry args={[r, 7, 5]} /><meshBasicMaterial color="#b76b4f" toneMapped={false} />
+                    <sphereGeometry args={[r, 7, 5]} /><meshBasicMaterial color="#b76b4f" toneMapped={false} fog={false} />
                 </mesh>
             ))}
             {[-1, 1].map(side => (
                 <group key={side} position={[side * 0.78, side === -1 ? .55 : .76, 1.37]} rotation-z={side * .13}>
                     <mesh scale={[side === -1 ? 0.57 : 0.47, side === -1 ? 0.65 : 0.53, 0.20]}>
                         <sphereGeometry args={[1, 15, 10]} />
-                        <meshBasicMaterial color="#fff9e9" toneMapped={false} />
+                        <meshBasicMaterial color="#fff9e9" toneMapped={false} fog={false} />
                         <InkOutline pixels={2.1} name={`EggEyeInk${side}`} />
                     </mesh>
                     <mesh position={[side === -1 ? .17 : -.21, side === -1 ? -.21 : .13, .187]} scale={[.16, .19, .07]}>
-                        <sphereGeometry args={[1, 10, 7]} /><meshBasicMaterial color="#30182c" toneMapped={false} />
+                        <sphereGeometry args={[1, 10, 7]} /><meshBasicMaterial color="#30182c" toneMapped={false} fog={false} />
                     </mesh>
                     <mesh position={[side * .025, .77, .035]} rotation-z={side * .21} scale={[.28, .075, .062]}>
-                        <sphereGeometry args={[1, 10, 7]} /><meshBasicMaterial color="#6d3532" toneMapped={false} />
+                        <sphereGeometry args={[1, 10, 7]} /><meshBasicMaterial color="#6d3532" toneMapped={false} fog={false} />
                     </mesh>
                 </group>
             ))}
             <group name="EggMouth" position={[0, EGG_MOUTH_Y, EGG_MOUTH_Z]}>
                 <mesh scale={[.80, .61, .12]}>
-                    <sphereGeometry args={[1, 20, 12]} /><meshBasicMaterial color="#30162a" toneMapped={false} />
+                    <sphereGeometry args={[1, 20, 12]} /><meshBasicMaterial color="#30162a" toneMapped={false} fog={false} />
                 </mesh>
                 <mesh position={[.12, -.26, .104]} scale={[.39, .20, .036]}>
-                    <sphereGeometry args={[1, 13, 8]} /><meshBasicMaterial color="#ec796c" toneMapped={false} />
+                    <sphereGeometry args={[1, 13, 8]} /><meshBasicMaterial color="#ec796c" toneMapped={false} fog={false} />
                 </mesh>
                 <mesh position={[-.29, .37, .102]} rotation-z={-.23}>
-                    <boxGeometry args={[.25, .25, .052]} /><meshBasicMaterial color="#fff6d9" toneMapped={false} />
+                    <boxGeometry args={[.25, .25, .052]} /><meshBasicMaterial color="#fff6d9" toneMapped={false} fog={false} />
                 </mesh>
             </group>
         </group>

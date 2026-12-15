@@ -124,7 +124,7 @@ export const GameOverScreen: React.FC = () => {
                             <div className="absolute inset-0 bg-halftone opacity-10" />
                             <div className="relative z-10">
                                 <div className="text-[10px] font-black uppercase mb-1 tracking-tighter opacity-70">ДИСТАНЦІЯ</div>
-                                <div className="font-bangers text-3xl leading-none">{Math.floor(Number(distance))}m</div>
+                                <div className="font-bangers text-3xl leading-none">{Math.floor(Number(distance))} м</div>
                             </div>
                         </motion.div>
                         <motion.div 

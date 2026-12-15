@@ -17,7 +17,7 @@ import { useCombatSystem } from '../Gameplay/Combat/useCombatSystem';
 interface InputState {
     keys: Set<string>;
     mouse: { x: number; y: number; buttons: number };
-    touch: { active: boolean; id: number; startX: number; startY: number; currentX: number; currentY: number };
+    touch: { active: boolean; id: number; startX: number; startY: number; currentX: number; currentY: number; swiped: boolean };
     gamepad: Gamepad | null;
 }
 
@@ -33,7 +33,7 @@ export class EnhancedInputManager {
     private inputState: InputState = {
         keys: new Set(),
         mouse: { x: 0, y: 0, buttons: 0 },
-        touch: { active: false, id: -1, startX: 0, startY: 0, currentX: 0, currentY: 0 },
+        touch: { active: false, id: -1, startX: 0, startY: 0, currentX: 0, currentY: 0, swiped: false },
         gamepad: null
     };
 
@@ -184,7 +184,8 @@ export class EnhancedInputManager {
             startX: touch.clientX,
             startY: touch.clientY,
             currentX: touch.clientX,
-            currentY: touch.clientY
+            currentY: touch.clientY,
+            swiped: false
         };
         this.triggerEvent('touchstart', { x: touch.clientX, y: touch.clientY });
     }
@@ -200,6 +201,7 @@ export class EnhancedInputManager {
         const deltaX = touch.clientX - this.inputState.touch.startX;
         const deltaY = touch.clientY - this.inputState.touch.startY;
 
+        this.commitSwipe(deltaX, deltaY);
         this.triggerEvent('touchmove', { x: touch.clientX, y: touch.clientY, deltaX, deltaY });
     }
 
@@ -218,19 +220,18 @@ export class EnhancedInputManager {
         const deltaX = currentX - startX;
         const deltaY = currentY - startY;
 
-        // Определяем тип жеста
-        const swipeThreshold = 50;
-        const tapThreshold = 10;
-
-        if (Math.abs(deltaX) < tapThreshold && Math.abs(deltaY) < tapThreshold) {
-            this.triggerEvent('tap', { x: currentX, y: currentY });
-        } else if (Math.abs(deltaX) > swipeThreshold || Math.abs(deltaY) > swipeThreshold) {
-            const direction = this.getSwipeDirection(deltaX, deltaY);
-            this.triggerEvent('swipe', { direction, deltaX, deltaY });
-            this.playHaptic({ duration: 100, strongMagnitude: 0.5, weakMagnitude: 0.2 });
-        }
+        this.commitSwipe(deltaX, deltaY);
 
         this.triggerEvent('touchend', { deltaX, deltaY });
+    }
+
+    private commitSwipe(deltaX: number, deltaY: number) {
+        const gesture = this.inputState.touch;
+        if (gesture.swiped || useStore.getState().status !== GameStatus.PLAYING ||
+            Math.max(Math.abs(deltaX), Math.abs(deltaY)) < 34) return;
+        gesture.swiped = true;
+        this.triggerEvent('swipe', { direction: this.getSwipeDirection(deltaX, deltaY), deltaX, deltaY });
+        this.playHaptic({ duration: 45, strongMagnitude: 0.35, weakMagnitude: 0.18 });
     }
 
     private getSwipeDirection(deltaX: number, deltaY: number): string {
@@ -412,7 +413,7 @@ export const EnhancedControls: React.FC = () => {
     const cancelJumpRelease = useCallback(() => clearTimeout(jumpRelease.current), []);
     const pulseJump = useCallback((duration: number) => {
         cancelJumpRelease();
-        useStore.getState().jump();
+        useStore.getState().jump(true);
         jumpRelease.current = setTimeout(() => {
             if (useStore.getState().status === GameStatus.PLAYING) useStore.getState().stopJump();
         }, duration);
@@ -492,7 +493,6 @@ export const EnhancedControls: React.FC = () => {
         }
     }, [handleMovement, pulseJump, triggerAttack]);
 
-    const handleTap = useCallback(() => pulseJump(150), [pulseJump]);
 
     const handleGamepadButton = useCallback((data: { index: number }) => {
         const store = useStore.getState();
@@ -568,7 +568,6 @@ export const EnhancedControls: React.FC = () => {
         inputManager.on('keydown', handleKeyDownInternal as InputCallback);
         inputManager.on('keyup', handleKeyUp as InputCallback);
         inputManager.on('swipe', handleSwipeInternal as InputCallback);
-        inputManager.on('tap', handleTap);
         inputManager.on('gamepad-button', handleGamepadButton as InputCallback);
         inputManager.on('speed-combo', handleSpeedCombo);
 
@@ -576,14 +575,13 @@ export const EnhancedControls: React.FC = () => {
             inputManager.off('keydown', handleKeyDownInternal as InputCallback);
             inputManager.off('keyup', handleKeyUp as InputCallback);
             inputManager.off('swipe', handleSwipeInternal as InputCallback);
-            inputManager.off('tap', handleTap);
             inputManager.off('gamepad-button', handleGamepadButton as InputCallback);
             inputManager.off('speed-combo', handleSpeedCombo);
 
             // Сбрасываем состояния при размонтировании
             eventBus.emit('player:clear_input', undefined);
         };
-    }, [handleMovement, handleSwipe, handleTap, handleGamepadButton, handleSpeedCombo, handleKeyUp]);
+    }, [handleMovement, handleSwipe, handleGamepadButton, handleSpeedCombo, handleKeyUp]);
 
     // Physics publishes jump and slide state. Keyboard polling must never
     // overwrite that state: doing so cancels touch and gamepad actions every frame.

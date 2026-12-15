@@ -11,7 +11,8 @@ import { LANE_WIDTH } from '../../constants';
 import { PATTERNS, PatternDef, PatternDifficulty, TYPE_MAP_KEYS, POWERUP_POOL, ROAD_CHUNKS } from './PatternDefinitions';
 import { CurveHelper } from '../../core/utils/CurveHelper';
 
-import { entersSafeLane, safeLanes } from './SafeCourse';
+import { COIN_MIN_SPACING, coinTrailLane, entersSafeLane } from './SafeCourse';
+import { INTRO_END } from './IntroCourse';
 
 const LATER_MICROBES = ['OBSTACLE_JUMP', 'BACTERIA_HAPPY', 'OBSTACLE_SLIDE', 'OBSTACLE_DODGE'] as const;
 const PROFILE = {
@@ -52,7 +53,6 @@ export class ProceduralSystem {
     private callback: ((data: Float32Array) => void) | null = null;
 
     // Track distance to adjust difficulty
-    private totalGeneratedDistance = 0;
 
     constructor(seed: string) {
         this.generator = new SimpleRNG(seed);
@@ -62,7 +62,6 @@ export class ProceduralSystem {
     init(seed: string) {
         this.generator = new SimpleRNG(seed);
         this.routeOffset = Math.floor(this.generator.random() * 4);
-        this.totalGeneratedDistance = 0;
     }
 
     setCallback(cb: ((data: Float32Array) => void) | null) {
@@ -170,7 +169,9 @@ export class ProceduralSystem {
         // Current generation pointer within this batch (integer steps for stability)
         const laneLimit = Math.max(0, Math.floor((laneCount - 1) / 2));
         let currentZ = Math.round(startZ / 2) * 2; // snap to 2-unit grid for stability
+        const batchStartZ = currentZ;
         const targetZ = currentZ - BATCH_LENGTH;
+        const coinPositions: number[] = [];
 
         // Keep adding patterns until we cover the batch length
         // Prefer whole road chunks for clearer prototype flow
@@ -178,10 +179,9 @@ export class ProceduralSystem {
 
         while (currentZ > targetZ) {
             const useChunk = this.generator.random() < USE_CHUNK_PROB && ROAD_CHUNKS.length > 0;
-            const firstPattern = this.totalGeneratedDistance === 0 && currentZ === 0;
-            const distance = this.totalGeneratedDistance + Math.max(0, Math.round(startZ / 2) * 2 - currentZ);
-            const pattern = firstPattern ? PATTERNS[0] : useChunk ? this.selectRoadChunk(distance) : this.selectPattern(distance);
-            const isIntro = firstPattern && pattern?.id === 'proto_run_intro';
+            const distance = Math.max(0, -currentZ);
+            const isIntro = distance < INTRO_END;
+            const pattern = isIntro ? PATTERNS[0] : useChunk ? this.selectRoadChunk(distance) : this.selectPattern(distance);
 
             if (!pattern || pattern.items.length === 0) {
                 const fillerType = TYPE_MAP_KEYS.GENE;
@@ -197,8 +197,8 @@ export class ProceduralSystem {
                 // before clearance/placement; never swap art and rules after generation.
                 if (Math.abs(item.lane) > laneLimit) return;
                 let lane = item.lane;
-                const z = currentZ - item.zOffset;
-                if (z <= targetZ) return;
+                const z = (isIntro ? 0 : currentZ) - item.zOffset;
+                if (z <= targetZ || z > batchStartZ) return;
                 let type = item.type;
                 if (type === 'OBSTACLE') {
                     const varied = Math.imul(Math.floor(-z) + 5 * lane, 0x9e3779b1) >>> 0;
@@ -214,13 +214,19 @@ export class ProceduralSystem {
                     if (isIntro) lane = this.introLessonLane(-z, lane, width, laneLimit);
                     if (entersSafeLane(lane, width, -z, laneLimit, this.routeOffset)) return;
                 }
-                if (isIntro && type === 'COIN' && item.zOffset >= 24) {
-                    lane = safeLanes(-z, laneLimit, this.routeOffset).at(-1) ?? 0;
+                if (type === 'COIN') {
+                    // Leave half a spacing at batch seams so two independent chunks cannot stack rings.
+                    if (z > batchStartZ - COIN_MIN_SPACING * .5 || z < targetZ + COIN_MIN_SPACING * .5) return;
+                    if (coinPositions.some(other => Math.abs(other - z) < COIN_MIN_SPACING)) return;
+                    const trail = isIntro && -z < 24 ? 0 : coinTrailLane(-z, laneLimit, this.routeOffset);
+                    if (trail === undefined) return;
+                    lane = trail;
+                    coinPositions.push(z);
                 }
 
                 const curve = CurveHelper.getCurveAt(z);
                 const x = curve.x + lane * LANE_WIDTH;
-                const baseY = hazard ? 0 : item.yOffset ?? 0.5;
+                const baseY = hazard ? 0 : type === 'COIN' ? 0.46 : item.yOffset ?? 0.5;
                 const y = curve.y + baseY;
                 const height = hazard?.height ?? item.height ?? 1;
                 const color = item.color;
@@ -241,14 +247,12 @@ export class ProceduralSystem {
                 pushObj(typeId, x, y, z, color, height, width);
             });
 
-            currentZ -= pattern.length;
+            currentZ = isIntro ? Math.max(targetZ, -INTRO_END) : currentZ - pattern.length;
             const varyDist = useChunk || isIntro ? 0 : (this.generator.random() * 5);
             currentZ -= varyDist;
             
             currentZ = Math.floor(currentZ);
         }
-
-        this.totalGeneratedDistance += BATCH_LENGTH;
 
         const finalBuffer = buffer.slice(0, offset);
         if (this.callback) {

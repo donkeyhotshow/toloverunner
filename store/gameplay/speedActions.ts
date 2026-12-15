@@ -194,6 +194,7 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
                 type: 'coin',
                 points: emitCollectPoints,
                 color: emitCollectColor,
+                combo: get().combo,
             });
         },
 

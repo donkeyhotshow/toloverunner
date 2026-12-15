@@ -171,12 +171,12 @@ export interface GameplaySlice {
   collectCoin: (points: number) => void;
   collectGene: () => void;
   graze: () => void;
-  takeDamage: (obj?: { type?: string | number }) => void;
+  takeDamage: (obj?: { type?: string | number; fatal?: boolean }) => void;
   slowDown: (factor?: number, duration?: number) => void;
   /** Decrement remainingTime on all slow effects by dt (seconds) and recompute speed. Call once per fixed tick. */
   updateSlowEffects: (dt: number) => void;
   bacteriaJumpBonus: () => void;
-  jump: () => void;
+  jump: (fromSwipe?: boolean) => void;
   stopJump: () => void;
   dash: () => void;
   updateDashCooldown: (delta: number) => void;

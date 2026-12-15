@@ -47,5 +47,6 @@ test('a real grounded slide knocks out a weak cell but not a tall wall', async (
     const initial = (await state(page)).lives;
     const proof = () => page.evaluate(() => (window as unknown as QAWindow).knockoutProof);
     await expect.poll(proof, { timeout: 45000 }).toMatchObject({ lives: initial, text: expect.stringMatching(/Збито! \+50/) });
-    await expect.poll(async () => (await state(page)).lives, { timeout: 35000 }).toBe(initial - 1);
+    await expect.poll(async () => (await state(page)).lives, { timeout: 35000 }).toBe(0);
+    await expect(page.getByTestId('game-over')).toBeVisible();
 });

@@ -28,6 +28,7 @@ export const ComicMoments: React.FC = () => {
         let hitTimer: ReturnType<typeof setTimeout> | undefined;
         let hitCount = 0;
         let lastComboBand = 0;
+        let announcedRecord = false;
         setLine(null);
         setHit(null);
         const show = (kind: keyof typeof jokes) => {
@@ -48,7 +49,7 @@ export const ComicMoments: React.FC = () => {
                 if (!popups) return;
                 const key = ++sequence.current;
                 lastLineAt = useStore.getState().gameClock;
-                setLine({ key, text: `Збито! +${points} · А казало, що міцне.` });
+                setLine({ key, text: `ШМЯК! · Збито! +${points}` });
                 clearTimeout(lineTimer);
                 lineTimer = setTimeout(() => setLine(null), 1900);
             }),
@@ -68,6 +69,15 @@ export const ComicMoments: React.FC = () => {
                 if (s.status !== GameStatus.PLAYING) {
                     if (p.status === GameStatus.PLAYING) { setLine(null); setHit(null); }
                     return;
+                }
+                if (!announcedRecord && s.previousBestRunDistance > 0 &&
+                    Math.floor(s.distance) > s.previousBestRunDistance &&
+                    Math.floor(p.distance) <= s.previousBestRunDistance) {
+                    announcedRecord = true;
+                    lastLineAt = s.gameClock;
+                    setLine({ key: ++sequence.current, text: 'Новий рекорд!' });
+                    clearTimeout(lineTimer);
+                    lineTimer = setTimeout(() => setLine(null), 2200);
                 }
                 const band = Math.floor(s.combo / 5);
                 if (band > lastComboBand) show('chain');

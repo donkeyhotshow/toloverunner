@@ -55,3 +55,10 @@ it('does not let an ordinary dash phase through the hanging cell or the wall', (
     expect(activeHitProtection(ObjectType.OBSTACLE_DODGE, { ...dash, invincibilityTimer: 1 })).toBe(true);
     expect(activeHitProtection(ObjectType.OBSTACLE_SLIDE, { ...dash, isImmortalityActive: true })).toBe(true);
 });
+
+it('labels center and shoulder wall contacts separately during a sweep', () => {
+    const probe = (x: number) => CollisionSystem.checkWithCCD(x, 0, x, 0, 60, [createHazard('dodge')], 1, -1);
+    expect(probe(0).wallContact).toBe('front');
+    expect(probe(RUNNER_HAZARDS.dodge.width * .48).wallContact).toBe('edge');
+    expect(probe(2).hit).toBe(false);
+});

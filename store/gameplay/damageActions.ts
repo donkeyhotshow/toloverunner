@@ -9,7 +9,7 @@ import { StateCreator } from 'zustand';
 import { GameState } from '../storeTypes';
 import { GameStatus, VirusTypes } from '../../types';
 import { PLAYER_PHYSICS } from '../../constants/physicsConfig';
-import { GAMEPLAY_CONFIG } from '../../constants';
+import { DASH_RECHARGE_SECONDS, GAMEPLAY_CONFIG } from '../../constants';
 import { eventBus } from '../../utils/eventBus';
 import { safeClamp } from '../../utils/safeMath';
 import { activeHitProtection } from '../../core/physics/runnerProtection';
@@ -20,7 +20,7 @@ type Get = Parameters<StateCreator<GameState>>[1];
 /** GDD: all VirusTypes cause instant death and bypass MEMBRANE_SHIELD. */
 const VIRUS_TYPE_SET = new Set<string | number>(VirusTypes);
 
-const DASH_COOLDOWN = 2;
+const DASH_COOLDOWN = DASH_RECHARGE_SECONDS;
 const DASH_CHAIN_WINDOW = DASH_COOLDOWN + 1.5;
 
 function dashProtects(cooldown: number) {
@@ -29,12 +29,12 @@ function dashProtects(cooldown: number) {
 
 export function createDamageActions(set: Set, get: Get) {
     return {
-        takeDamage: (obj?: { type?: string | number }) => {
+        takeDamage: (obj?: { type?: string | number; fatal?: boolean }) => {
             const protection = get();
             const { shieldActive } = protection;
 
             // GDD: Viruses bypass shield — instant death
-            const ignoresShield = !!obj?.type && VIRUS_TYPE_SET.has(obj.type);
+            const ignoresShield = obj?.fatal === true || (!!obj?.type && VIRUS_TYPE_SET.has(obj.type));
 
             if (shieldActive && !ignoresShield) {
                 // Use state callback so speedBoostActive is read from the same snapshot
@@ -95,8 +95,8 @@ export function createDamageActions(set: Set, get: Get) {
             }
         },
 
-        jump: () => {
-            eventBus.emit('player:jump_input', undefined);
+        jump: (fromSwipe = false) => {
+            eventBus.emit('player:jump_input', { fromSwipe });
         },
 
         stopJump: () => {
@@ -123,6 +123,13 @@ export function createDamageActions(set: Set, get: Get) {
                 });
 
                 eventBus.emit('player:dash', { chain: newChain });
+                if (typeof window !== 'undefined' && !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+                    eventBus.emit('system:screen-shake', { intensity: .12, duration: .065 });
+                    eventBus.emit('system:hit-stop', { duration: .04, scale: .4 });
+                    eventBus.emit('particle:burst', {
+                        position: [...state.localPlayerState.position], count: 9, color: '#FFE572', type: 'powerup',
+                    });
+                }
                 if (newChain > 1) {
                     eventBus.emit('player:dash-chain', undefined);
                 }

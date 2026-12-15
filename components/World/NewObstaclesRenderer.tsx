@@ -107,7 +107,7 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         const kind = getKind(obj.type);
         if (!kind || counts[kind] >= MAX_COUNT) continue;
         const z = obj.position[2] + distance;
-        if (z > 16 || z < -160) continue;
+        if (z > 16 || z < -116) continue;
         const mesh = refs[kind].current;
         if (!mesh) continue;
         const style = VIRUS_STYLES[kind];
@@ -155,7 +155,7 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
     {assets.map(({ kind, geometry, materials, cueGeometry, cueMaterial }, i) => (
       <React.Fragment key={kind}>
         <instancedMesh ref={refs[kind]} name={`ComicVirus-${kind}`} args={[geometry, materials, MAX_COUNT]} count={0} frustumCulled={false}>
-          <InkOutline name={`ComicVirusInk-${kind}`} pixels={2.25} />
+          <InkOutline name={`ComicVirusInk-${kind}`} pixels={kind === 'jump' ? 3.3 : 2.65} />
         </instancedMesh>
         <instancedMesh ref={mesh => { footprints.current[i] = mesh; }} name={`VirusRoadCue-${kind}`}
           args={[cueGeometry, cueMaterial, MAX_COUNT]} count={0} frustumCulled={false} renderOrder={3} />

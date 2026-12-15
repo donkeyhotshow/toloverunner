@@ -33,8 +33,8 @@ export const useGamePhysics = () => {
     useEffect(() => {
         // Listen for jump input via eventBus (single event system — no window events)
         getPhysicsStabilizer().resetAccumulator();
-        const handleJumpInput = () => {
-            physicsEngine.jump();
+        const handleJumpInput = (input: { fromSwipe: boolean } | void) => {
+            physicsEngine.getPlayerPhysics().requestJump(input?.fromSwipe === true);
         };
 
         const handleStopJump = () => {
@@ -92,6 +92,7 @@ export const useGamePhysics = () => {
         const stabilizer = getPhysicsStabilizer();
         const touchedPickups = new Set<GameObject>();
         const touchedObstacles = new Set<GameObject>();
+        let fatalWalls: Set<GameObject> | undefined;
         let slideKnockouts: Set<GameObject> | undefined;
 
         const safeDelta = safeDeltaTime(delta, SAFETY_CONFIG.MAX_DELTA_TIME, 0.001);
@@ -162,6 +163,7 @@ export const useGamePhysics = () => {
                 const obstacle = collision?.obstacleObject;
                 if (obstacle && !touchedObstacles.has(obstacle)) {
                     touchedObstacles.add(obstacle);
+                    if (collision.wallContact === 'front') (fatalWalls ??= new Set()).add(obstacle);
                     if (canKnockOutWithSlide(obstacle.type, p.isSliding, p.isGrounded)) {
                         (slideKnockouts ??= new Set()).add(obstacle);
                     }
@@ -315,13 +317,18 @@ export const useGamePhysics = () => {
                     store.addScore(points);
                     const direction = x === 0 ? (pos.x <= 0 ? 1 : -1) : Math.sign(x);
                     eventBus.emit('player:slide-knockout', { position: [x, y, z + totalDistanceRef.current], direction, points });
-                    eventBus.emit('system:play-sound', { sound: 'membrane_pop', volume: 0.65 });
+                    if (!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+                        eventBus.emit('system:screen-shake', { intensity: .16, duration: .067 });
+                        eventBus.emit('system:hit-stop', { duration: .052, scale: .16 });
+                    }
+                    eventBus.emit('particle:burst', { position: [x, y, z + totalDistanceRef.current], color: '#ffce75', type: 'combat-kill', count: 15 });
                     gameObjectPool.release(obj);
                     continue;
                 }
                 const protection = useStore.getState();
+                const fatalWall = fatalWalls?.has(obj) === true;
                 const isVirusHit = VIRUS_TYPE_SET.has(obj.type);
-                const willTakeDamage = isVirusHit ||
+                const willTakeDamage = fatalWall || isVirusHit ||
                     (!activeHitProtection(obj.type, protection) && protection.lives > 0 && !protection.shieldActive);
 
                 // Всегда убираем препятствие при столкновении
@@ -333,7 +340,7 @@ export const useGamePhysics = () => {
                 }
 
                 // Логика урона и статов остаётся в store
-                store.takeDamage(obj);
+                store.takeDamage(fatalWall ? { type: obj.type, fatal: true } : obj);
 
                 if (willTakeDamage) {
                     // Тяжёлый удар: отбрасывание, тряска, красные частицы и звук врага
@@ -386,7 +393,6 @@ export const useGamePhysics = () => {
                     eventBus.emit('ui:hud-pulse', { element: 'score', intensity: 1.3 });
                 } else if (obj.type === ObjectType.COIN) {
                     store.collectCoin(5); // GDD v2.2.0: 5 points per coin
-                    eventBus.emit('system:play-sound', { sound: 'coin-collect', volume: 0.6 });
                     eventBus.emit('ui:hud-pulse', { element: 'score', intensity: 1.2 });
                     // ✨ Visual Feedback: Turquoise Burst for Rings
                     eventBus.emit('particle:burst', {

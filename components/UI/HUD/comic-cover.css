@@ -17,3 +17,6 @@
 .comic-cover-best { margin:11px 0 0; font-size:12px; font-weight:800; }
 @media(min-width:650px) and (min-aspect-ratio:1/1) { .comic-cover { grid-template-columns:1.5fr 1fr; } .comic-cover-art { border-bottom:0;border-right:4px solid #241222;height:clamp(300px,63vh,420px); } .comic-cover-deck { display:flex; flex-direction:column; justify-content:center; padding:22px; } }
 @media(max-height:660px) and (max-width:649px) { .comic-cover-art { min-height:210px;height:41dvh; } }
+
+.comic-cover-swipe { display:none; margin:0 0 10px; color:#633b49; font-size:12px; font-weight:700; }
+@media(pointer:coarse) { .comic-cover-swipe { display:block; } }

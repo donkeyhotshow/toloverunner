@@ -13,6 +13,7 @@ it('teaches each hazard one at a time and always leaves the reserved lane open',
             for (let i = 0; i < buffer.length; i += 7) objects.push([...buffer.slice(i, i + 7)]);
         });
         world.requestChunk(0, 8, 3, BiomeType.FALLOPIAN_TUBE);
+        world.requestChunk(-160, 8, 3, BiomeType.FALLOPIAN_TUBE);
         for (const lesson of INTRO_LESSONS) {
             expect(introLessonAt(lesson.at - 5)?.kind).toBe(lesson.kind);
             expect(introLessonAt(lesson.at + 3)?.kind).not.toBe(lesson.kind);

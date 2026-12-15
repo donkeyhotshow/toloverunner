@@ -8,6 +8,7 @@
 import React, { useRef, useMemo, useEffect } from 'react';
 import { Object3D, MeshToonMaterial } from 'three';
 import { InstancedMesh } from 'three';
+import { createGenePickup } from './genePickup';
 import { InkOutline } from './InkOutline';
 import { GameObject, ObjectType } from '../../types';
 import { SAFETY_CONFIG } from '../../constants';
@@ -42,7 +43,7 @@ export const InstancedLevelObjects: React.FC<{
 
     // GEOMETRIES
     const coinGeo = useMemo(() => getGeometryPool().getTorusGeometry(0.5, 0.15, 12, 16), []);
-    const geneGeo = useMemo(() => getGeometryPool().getOctahedronGeometry(0.6, 0), []);
+    const geneGeo = useMemo(() => createGenePickup(), []);
     const shieldGeo = useMemo(() => getGeometryPool().getSphereGeometry(0.7, 12, 12), []);
     const boostGeo = useMemo(() => getGeometryPool().getCylinderGeometry(0, 0.5, 1.2, 8, 1), []);
     const magnetGeo = useMemo(() => getGeometryPool().getTorusGeometry(0.5, 0.2, 8, 24), []);
@@ -97,7 +98,8 @@ export const InstancedLevelObjects: React.FC<{
 
     useEffect(() => {
         return () => {
-            [coinGeo, geneGeo, shieldGeo, boostGeo, magnetGeo].forEach(g => getGeometryPool().release(g));
+            [coinGeo, shieldGeo, boostGeo, magnetGeo].forEach(g => getGeometryPool().release(g));
+            geneGeo.dispose();
             [coinMat, geneMat, shieldMat, boostMat, magnetMat].forEach(m => safeDispose(m));
         };
     }, [coinGeo, geneGeo, shieldGeo, boostGeo, magnetGeo, coinMat, geneMat, shieldMat, boostMat, magnetMat]);
@@ -113,14 +115,14 @@ export const InstancedLevelObjects: React.FC<{
             // PERF: Dynamic culling based on quality settings
             const quality = pm.getCurrentQuality();
             let cullBehind = 50;
-            let cullAhead = -600;
+            let cullAhead = -118;
             
             if (quality === QualityLevel.LOW) {
                 cullBehind = 30;
-                cullAhead = -300;
+                cullAhead = -118;
             } else if (quality === QualityLevel.MEDIUM) {
                 cullBehind = 40;
-                cullAhead = -500;
+                cullAhead = -118;
             }
             
             const CULL_BEHIND = cullBehind;
@@ -139,7 +141,7 @@ export const InstancedLevelObjects: React.FC<{
 
                 const curve = CurveHelper.getCurveAt(worldZ);
 
-                _dummy.position.set(curve.x + obj.position[0], obj.position[1] + 0.8, worldZ);
+                _dummy.position.set(curve.x + obj.position[0], obj.position[1] + (obj.type === ObjectType.COIN ? .16 : .43), worldZ);
                 const remaining = obj.collecting ?? 0;
                 const collectScale = remaining > 0 ? Math.min(1, (remaining / 0.35) ** 3) : 1;
                 if (remaining > 0) {
@@ -152,13 +154,17 @@ export const InstancedLevelObjects: React.FC<{
                 if (obj.type === ObjectType.COIN) {
                     if (coinCount >= MAX_COUNT / 2) continue;
                     // Keep the ring readable up close without masking enemy silhouettes in depth.
+                    _dummy.rotation.y = time * 1.45 + obj.position[2] * .075;
+                    _dummy.rotation.z = .08;
+                    _dummy.position.y += Math.sin(time * 3.1 + obj.position[2] * .24) * .072;
                     const coinSize = Math.max(.49, .64 - Math.max(0, -worldZ - 22) * .0024);
                     _dummy.scale.setScalar(coinSize * pulse);
                     _dummy.updateMatrix();
                     coinMeshRef.current?.setMatrixAt(coinCount++, _dummy.matrix);
                 } else if (obj.type === ObjectType.GENE || obj.type === ObjectType.DNA_HELIX) {
                     if (geneCount >= MAX_COUNT / 4) continue;
-                    _dummy.rotation.x = time * 2;
+                    _dummy.rotation.x = .11;
+                    _dummy.rotation.y = time * 2.2 + i;
                     _dummy.updateMatrix();
                     geneMeshRef.current?.setMatrixAt(geneCount++, _dummy.matrix);
                 } else if (obj.type === ObjectType.SHIELD) {

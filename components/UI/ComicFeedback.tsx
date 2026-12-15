@@ -28,7 +28,7 @@ export const ComicFeedback: React.FC = () => {
         lastSpawnTime.current = now;
 
         const pool = OnomatopoeiaTags[type];
-        const text = pool[Math.floor(Math.random() * pool.length)] || 'WOW!';
+        const text = pool[Math.floor(Math.random() * pool.length)] || 'ОГО!';
         const idBase = Math.random().toString(36).substr(2, 9);
 
         const isLeft = Math.random() < 0.5;
