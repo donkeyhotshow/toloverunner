@@ -102,12 +102,51 @@
       z-index: 9999;
     }
   </style>
-  <!-- CSS подключается через index.tsx (Vite bundle) -->
+  <!-- The fallback must work even when the application script or CSS is missing. -->
+  <script>
+    (function () {
+      var retryParam = '_runner_boot';
+      function retry() {
+        var url = new URL(window.location.href);
+        url.searchParams.set(retryParam, String(Date.now()));
+        window.location.replace(url.href);
+      }
+      window.addEventListener('error', function (event) {
+        var script = event.target;
+        if (!script || script.tagName !== 'SCRIPT' || script.type !== 'module' ||
+            !script.src || new URL(script.src).origin !== window.location.origin) return;
+        if (navigator.onLine !== false &&
+            !new URL(window.location.href).searchParams.has(retryParam)) {
+          retry();
+        } else {
+          var showFailure = function () {
+            var fallback = document.getElementById('runner-boot-fallback');
+            var loading = document.getElementById('runner-boot-loading');
+            if (loading) loading.hidden = true;
+            if (fallback) fallback.hidden = false;
+          };
+          if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', showFailure, { once: true });
+          } else {
+            showFailure();
+          }
+        }
+      }, true);
+      document.addEventListener('click', function (event) {
+        if (event.target && event.target.id === 'runner-boot-retry') retry();
+      });
+    })();
+  </script>
 </head>
 
 <body>
   <div id="root">
-    <div class="loading">Завантаження ToLOVERunner…</div>
+    <div id="runner-boot-loading" class="loading">Завантаження ToLOVERunner…</div>
+    <section id="runner-boot-fallback" hidden class="loading" style="width:min(90%,26rem);text-align:center;font-size:1rem;line-height:1.5">
+      <h1 style="font-size:1.4rem">Не вдалося завантажити гру</h1>
+      <p>Перевірте з’єднання та спробуйте ще раз.</p>
+      <button id="runner-boot-retry" type="button" style="margin-top:1rem;padding:.75rem 1rem;border:0;border-radius:.5rem;background:#ffd452;color:#251319;font:inherit">Спробувати ще раз</button>
+    </section>
   </div>
   <script type="module" src="/index.tsx"></script>
 </body>
