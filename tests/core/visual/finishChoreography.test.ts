@@ -7,6 +7,15 @@ describe('finish shot', () => {
     it('starts from the actual lane and landmark without teleporting', () => {
         expect(finishChoreography(0, start)).toMatchObject({ ...start, runnerZ: 0, runnerScale: 1, entered: false });
     });
+    it('keeps the hero fully visible until its head reaches the mouth', () => {
+        const exact = {...start, eggStartScale: 1.48, headCenterY: .48, headCenterZ: .02};
+        expect(finishChoreography(.81, exact).runnerScale).toBe(1);
+        const frame = finishChoreography(.82, exact);
+        expect(frame.entered).toBe(true);
+        expect(frame.runnerY + exact.headCenterY).toBeCloseTo(frame.mouthY, 5);
+        expect(frame.runnerZ + exact.headCenterZ).toBeCloseTo(frame.mouthZ, 5);
+        expect(finishChoreography(.94, exact).runnerScale).toBeLessThan(.2);
+    });
     it('centres the runner, approaches the egg, crosses the mouth and fades inside', () => {
         const approach = finishChoreography(.55, start);
         expect(approach.eggZ).toBeGreaterThan(start.eggZ);

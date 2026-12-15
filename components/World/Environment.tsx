@@ -1,3 +1,4 @@
+import { visualDelta } from '../../utils/visualTime';
 import React, { useEffect, useRef } from 'react';
 import { MicroPlankton } from '../Effects/MicroPlankton';
 import { useStore } from '../../store';
@@ -24,8 +25,10 @@ export const Environment: React.FC = () => {
   // Higher speed → slightly denser fog (hides far pop-in, sells velocity)
   const dynamicFogDensity = Math.max(0.0045, biomeData.fogDensity) + (speed - 30) * 0.0001;
 
-  useFrame((state) => {
-    const time = state.clock.elapsedTime;
+  const lightClock = useRef(0);
+  useFrame((state, delta) => {
+    if (!document.hidden) lightClock.current += visualDelta(delta);
+    const time = lightClock.current;
 
     if (ambientRef.current) {
       const flicker = Math.sin(time * 8) * 0.04 + 0.96;

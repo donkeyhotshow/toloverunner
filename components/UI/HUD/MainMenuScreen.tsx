@@ -1,5 +1,5 @@
 /** @license SPDX-License-Identifier: Apache-2.0 */
-import React, { useId } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { Eye, Flag, FlaskConical, Play } from 'lucide-react';
 import { useStore } from '../../../store';
 import { GameMode, GameStatus } from '../../../types';
@@ -54,18 +54,21 @@ export const MainMenuScreen: React.FC = () => {
     const zenMode = useStore(s => s.zenMode);
     const setZenMode = useStore(s => s.setZenMode);
 
+    const heading = useRef<HTMLHeadingElement>(null);
+    useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
+
     return (
         <main className="comic-cover-shell" data-testid="comic-cover">
             <div className="comic-cover" aria-labelledby="comic-cover-title">
                 <div className="comic-cover-art">
                     <CoverArt />
                     <span className="comic-cover-issue">АРКАДА · № 01</span>
-                    <h1 id="comic-cover-title" aria-label="ToLOVERunner"><span>ToLOVE</span><span>Runner</span></h1>
+                    <h1 id="comic-cover-title" tabIndex={-1} ref={heading} aria-label="ToLOVERunner"><span>ToLOVE</span><span>Runner</span></h1>
                     <div className="comic-cover-tag"><Flag size={15} aria-hidden="true" /> ФІНІШ · 3 КМ</div>
                 </div>
                 <div className="comic-cover-deck">
                     <p className="comic-cover-logline">Три смуги. Три кілометри.<br />Один дуже дивний фініш.</p>
-                    <p className="comic-cover-swipe">На телефоні — керуй свайпами.</p>
+                    <p className="comic-cover-swipe"><span className="comic-cover-touch">Свайпи: смуга, стрибок і підкат.</span><span className="comic-cover-keys">Стрілки: рух · Shift: ривок · Esc: пауза</span></p>
                     <button type="button" data-testid="start-button" className="comic-cover-play" onClick={() => startGame(GameMode.ENDLESS)}>
                         <Play size={20} fill="currentColor" aria-hidden="true" /> Почати забіг
                     </button>
@@ -73,10 +76,10 @@ export const MainMenuScreen: React.FC = () => {
                         <button type="button" data-testid="shop-button" onClick={() => setStatus(GameStatus.SHOP)}>
                             <FlaskConical size={16} aria-hidden="true" /> Лабораторія
                         </button>
-                        <button type="button" aria-pressed={zenMode}
-                            title="Приховує панель і репліки"
+                        <button type="button" aria-label="Без панелі" aria-pressed={zenMode}
+                            title="Приховує рахунок і репліки. Пауза й ривок залишаються."
                             onClick={() => { setZenMode(!zenMode); setShowPopups(zenMode); }}>
-                            <Eye size={17} aria-hidden="true" /> Без панелі
+                            <Eye size={17} aria-hidden="true" /> {zenMode ? 'Панель вимкнено' : 'Без панелі'}
                         </button>
                     </div>
                 </div>

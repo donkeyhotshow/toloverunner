@@ -1,9 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
-import { Vector3 } from 'three';
+import { Vector3, type Group } from 'three';
 import { useStore } from '../../store';
 import { eventBus } from '../../utils/eventBus';
+import { useReducedMotion } from 'framer-motion';
+import { GameStatus } from '../../types';
+import { visualDelta } from '../../utils/visualTime';
 
 /**
  * ComicPopupSystem - Visual Onomatopoeia
@@ -15,7 +18,6 @@ interface Popup {
     id: number;
     text: string;
     position: Vector3;
-    life: number;
     color: string;
     scale: number;
     velocity: Vector3;
@@ -77,7 +79,6 @@ export const ComicPopupSystem: React.FC = () => {
                     id: nextId.current++,
                     text,
                     position: startPos,
-                    life: 1.0,
                     color,
                     scale: scaleJitter,
                     velocity: vel,
@@ -109,44 +110,43 @@ export const ComicPopupSystem: React.FC = () => {
         return () => unsubs.forEach(unsub => unsub());
     }, []);
 
-    // Update without allocations: mutate position/velocity in-place
-    useFrame((_state, delta) => {
-        if (popups.length === 0) return;
+    const removePopup = useCallback((id: number) => setPopups(list => list.filter(popup => popup.id !== id)), []);
+    return <group>{popups.map(popup => <FloatingPopup key={popup.id} popup={popup} remove={removePopup} />)}</group>;
+};
 
-        setPopups(prev => {
-            const next: Popup[] = [];
-            const maxPopups = 5;
-            for (let i = prev.length - 1; i >= 0 && next.length < maxPopups; i--) {
-                const p = prev[i];
-                if (!p) continue;
-                const newLife = p.life - delta * LIFE_DECAY;
-                if (newLife <= 0) continue;
-                p.position.addScaledVector(p.velocity, delta);
-                p.velocity.y -= delta * 10;
-                p.life = newLife;
-                next.unshift(p);
-            }
-            return next.length > maxPopups ? next.slice(-maxPopups) : next;
-        });
+function FloatingPopup({ popup, remove }: { popup: Popup; remove: (id: number) => void }) {
+    const anchor = useRef<Group>(null);
+    const label = useRef<HTMLSpanElement>(null);
+    const life = useRef(1);
+    const reduced = useReducedMotion();
+
+    useFrame((_, raw) => {
+        if (!anchor.current || life.current <= 0 || document.hidden) return;
+        const {status} = useStore.getState();
+        if (status === GameStatus.PAUSED) return;
+        if (status === GameStatus.FINISHING || status === GameStatus.VICTORY || status === GameStatus.COUNTDOWN) {
+            life.current = 0;
+            remove(popup.id);
+            return;
+        }
+        const dt = visualDelta(raw);
+        life.current = Math.max(0, life.current - dt * LIFE_DECAY);
+        if (!reduced) {
+            anchor.current.position.addScaledVector(popup.velocity, dt);
+            popup.velocity.y -= dt * 10;
+        }
+        if (label.current) label.current.style.opacity = String(Math.min(1, life.current / FADE_START));
+        if (life.current === 0) remove(popup.id);
     });
 
-    return (
-        <group>
-            {popups.map(p => {
-                const opacity = p.life < FADE_START
-                    ? Math.max(0, p.life / FADE_START)
-                    : 1.0;
-                return (
-                    <Html key={p.id} position={p.position} center pointerEvents="none" zIndexRange={[30, 0]}>
-                        <span aria-hidden="true" style={{
-                            display: 'block', pointerEvents: 'none', whiteSpace: 'nowrap',
-                            font: `900 ${Math.round(p.scale * 16)}px system-ui, sans-serif`,
-                            color: p.color, opacity, transform: `rotate(${p.rotation}rad)`,
-                            textShadow: '0 2px 5px #000, 1px 1px #000, -1px -1px #000',
-                        }}>{p.text}</span>
-                    </Html>
-                );
-            })}
-        </group>
-    );
-};
+    return <group ref={anchor} position={popup.position}>
+        <Html center pointerEvents="none" zIndexRange={[30, 0]}>
+            <span ref={label} aria-hidden="true" style={{
+                display: 'block', pointerEvents: 'none', whiteSpace: 'nowrap',
+                font: `900 ${Math.round(popup.scale * 16)}px system-ui, sans-serif`,
+                color: popup.color, transform: `rotate(${popup.rotation}rad)`,
+                textShadow: '0 2px 5px #000, 1px 1px #000, -1px -1px #000',
+            }}>{popup.text}</span>
+        </Html>
+    </group>;
+}

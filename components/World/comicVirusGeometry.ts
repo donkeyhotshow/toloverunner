@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferGeometry, CapsuleGeometry, ConeGeometry, SphereGeometry, TorusGeometry } from 'three';
+import { BufferGeometry, CapsuleGeometry, ConeGeometry, SphereGeometry, TorusGeometry } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { VirusStyle } from './organicCourse';
 
@@ -15,16 +15,20 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
     };
 
     if (kind === 'jump') {
-        // A squat warning bar with vertical cones. It reads correctly in silhouette,
-        // unlike a face or a floating pickup, and fills one lane.
-        layers[0]!.push(new BoxGeometry(1, .24, .62).translate(0, -.38, 0));
+        // A viral colony: four capsid cones erupt out of one low,
+        // pill-shaped membrane. The tips still say “jump” at a glance.
+        rod(0, 0, -.35, -.02, .155, .71, Math.PI / 2, 2.03);
+        rod(1, .012, -.25, .247, .047, .69, Math.PI / 2, .90);
         for (const [i, x] of [-.36, -.12, .12, .36].entries()) {
-            layers[1]!.push(new ConeGeometry(.13, .68, 9).translate(x, .095, -.075));
-            if (i % 2 === 0) sphere(2, x - .032, .102, .028, .018, .14, .013);
+            const h = i === 1 || i === 2 ? .74 : .58;
+            layers[1]!.push(new ConeGeometry(.137, h, 8).translate(x, -.235 + h / 2, -.075));
+            sphere(0, x, -.21, -.075, .14, .059, .16);
+            sphere(2, x - .028, -.016, .051, .016, .10, .018);
         }
-        for (const x of [-.39, -.20, -.01, .18, .37]) {
-            layers[3]!.push(new BoxGeometry(.080, .17, .032).rotateZ(-.54).translate(x, -.379, .318));
-        }
+        eye(-.25, -.345, .276, .084, .074, .033);
+        eye(.21, -.343, .268, .072, .063, -.023);
+        sphere(3, 0, -.391, .308, .083, .040, .022);
+        for (const x of [-.44, .41]) sphere(1, x, -.39, .223, .041, .034, .045);
     } else if (kind === 'slide') {
         // Long floating ciliate: a bright rim and dangling hairs make the gap legible.
         rod(0, 0, .065, 0, .29, .63, Math.PI / 2, 1.08);
@@ -37,20 +41,38 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
         }
         eye(-.17, .065, .293, .082, .111, .022);
         eye(.17, .05, .293, .096, .104, -.021);
-        sphere(3, .014, -.09, .299, .066, .044, .039);
-    } else if (kind === 'dodge') {
-        // A solid backing joins the ribs into a closed, unmistakably tall wall.
-        rod(0, 0, .015, -.072, .255, .62, 0, 1.12);
-        for (const [index, y] of [-.34, -.12, .10, .32].entries()) {
-            const x = index % 2 ? .047 : -.047;
-            rod(0, x, y, 0, .141, .52, Math.PI / 2 + (index % 2 ? .14 : -.14), 2.25);
-            for (const dx of [-.27, .27]) sphere(1, x + dx, y + .027, .14, .096, .049, .16);
+        sphere(3, .014, -.099, .299, .091, .062, .039);
+        sphere(1, .038, -.123, .329, .049, .023, .017);
+        rod(3, -.163, .203, .248, .015, .12, 1.88, .70);
+        rod(3, .185, .171, .272, .015, .12, 1.45, .70);
+        for (const [idx, x] of [-.43,-.31,.32,.44].entries()) {
+            sphere(1, x, -.01 + .025 * (idx % 2), .24, .064, .034, .07);
+            sphere(2, x, .023 + .025 * (idx % 2), .295, .02, .013, .018);
         }
-        rod(1, -.23, .443, 0, .04, .14, .42);
-        rod(1, .23, .463, 0, .04, .13, -.43);
-        eye(-.15, .245, .279, .096, .082, .018);
-        eye(.15, .255, .279, .096, .081, -.023);
-        rod(3, 0, .12, .299, .026, .16, Math.PI / 2, .57);
+    } else if (kind === 'dodge') {
+        // Neutrophil bouncer: a solid membrane and lobes rebuild the tall wall
+        // as a character. The body intentionally has no gaps to jump through.
+        rod(0, 0, .012, -.078, .29, .56, 0, 1.05);
+        for (const [index, y] of [-.377, -.16, .098, .342].entries()) {
+            const x = index % 2 ? .028 : -.028;
+            rod(0, x, y, -.008, .142, .53, Math.PI / 2 + (index % 2 ? .09 : -.12), 1.93);
+            for (const dx of [-.289, .289]) sphere(1, x + dx, y + .014, .099, .095, .060, .12);
+        }
+        // Three connected lobes suggest a segmented nucleus in the cytoplasm.
+        rod(1, 0, -.217, .233, .039, .29, Math.PI / 2 -.27, 1.3);
+        sphere(1, -.166, -.272, .242, .123, .095, .074);
+        sphere(1, -.013, -.213, .247, .108, .086, .081);
+        sphere(1, .135, -.159, .247, .114, .083, .081);
+        for (const [x,y] of [[-.22,-.325], [.21,-.32], [-.13,-.069], [.24,-.038], [.25,.042], [.013,-.342]] as const) {
+            sphere(2, x, y, .254, .018, .013, .016);
+        }
+        // Heavy lids and a single tooth: not malicious, just doing his shift.
+        eye(-.147, .245, .272, .105, .072, .024);
+        eye(.152, .240, .275, .092, .062, -.030);
+        rod(3, -.145, .294, .295, .020, .17, 1.82, .69);
+        rod(3, .156, .286, .300, .019, .14, 1.35, .69);
+        sphere(3, .045, .105, .279, .125, .054, .039);
+        sphere(2, -.003, .128, .313, .031, .023, .014);
     } else {
         // A tiny budding yeast cell: soft round body, two little buds, no spikes.
         sphere(0, -.08, -.05, 0, .41, .39, .36);
@@ -61,6 +83,12 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
         eye(.066, .08, .33, .08, .095, .027);
         layers[3]!.push(new TorusGeometry(.073, .023, 6, 10, Math.PI).rotateZ(Math.PI).translate(-.04, -.092, .353));
         sphere(2, .025, -.125, .376, .032, .036, .017);
+        sphere(1, .19, -.04, .323, .079, .043, .027);
+        sphere(1, -.21, -.023, .351, .075, .038, .027);
+        for (const [x, y, z] of [[-.29,-.15,.292],[.19,-.10,.276],[.32,.164,.268]] as const) {
+            sphere(1, x, y, z, .062, .034, .026);
+            sphere(2, x - .015, y + .01, z + .025, .015, .010, .009);
+        }
     }
 
     const merged = layers.map(parts => {

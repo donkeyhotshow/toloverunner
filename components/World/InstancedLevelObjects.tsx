@@ -12,7 +12,7 @@ import { createGenePickup } from './genePickup';
 import { InkOutline } from './InkOutline';
 import { GameObject, ObjectType } from '../../types';
 import { SAFETY_CONFIG } from '../../constants';
-import { getGeometryPool } from '../../infrastructure/rendering/GeometryPool';
+import { createComicPickup } from './comicPickups';
 import { scheduleMatrixUpdate } from '../System/InstanceUpdateScheduler';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
 import { safeDispose } from '../../utils/errorHandler';
@@ -42,17 +42,17 @@ export const InstancedLevelObjects: React.FC<{
     const _dummy = useMemo(() => new Object3D(), []);
 
     // GEOMETRIES
-    const coinGeo = useMemo(() => getGeometryPool().getTorusGeometry(0.5, 0.15, 12, 16), []);
+    const coinGeo = useMemo(() => createComicPickup('coin'), []);
     const geneGeo = useMemo(() => createGenePickup(), []);
-    const shieldGeo = useMemo(() => getGeometryPool().getSphereGeometry(0.7, 12, 12), []);
-    const boostGeo = useMemo(() => getGeometryPool().getCylinderGeometry(0, 0.5, 1.2, 8, 1), []);
-    const magnetGeo = useMemo(() => getGeometryPool().getTorusGeometry(0.5, 0.2, 8, 24), []);
+    const shieldGeo = useMemo(() => createComicPickup('shield'), []);
+    const boostGeo = useMemo(() => createComicPickup('boost'), []);
+    const magnetGeo = useMemo(() => createComicPickup('magnet'), []);
 
     // MATERIALS
     // MATERIALS (Matte Cartoon Style)
     const coinMat = useMemo(() => {
         const mat = new MeshToonMaterial({
-            color: '#FFD700', // Gold
+            color: '#FFFFFF', vertexColors: true,
             emissive: '#B8860B', // Dark Goldenrod shadow
             emissiveIntensity: 0.2 // Low emission, just for color pop
         });
@@ -70,7 +70,7 @@ export const InstancedLevelObjects: React.FC<{
     }, []);
     const shieldMat = useMemo(() => {
         const mat = new MeshToonMaterial({
-            color: '#1E90FF', // DodgerBlue
+            color: '#FFFFFF', vertexColors: true,
             emissive: '#00008B',
             emissiveIntensity: 0.24
         });
@@ -79,7 +79,7 @@ export const InstancedLevelObjects: React.FC<{
     }, []);
     const boostMat = useMemo(() => {
         const mat = new MeshToonMaterial({
-            color: '#FF4500', // OrangeRed
+            color: '#FFFFFF', vertexColors: true,
             emissive: '#8B0000',
             emissiveIntensity: 0.2
         });
@@ -88,7 +88,7 @@ export const InstancedLevelObjects: React.FC<{
     }, []);
     const magnetMat = useMemo(() => {
         const mat = new MeshToonMaterial({
-            color: '#9370DB', // MediumPurple
+            color: '#FFFFFF', vertexColors: true,
             emissive: '#4B0082',
             emissiveIntensity: 0.2
         });
@@ -98,8 +98,7 @@ export const InstancedLevelObjects: React.FC<{
 
     useEffect(() => {
         return () => {
-            [coinGeo, shieldGeo, boostGeo, magnetGeo].forEach(g => getGeometryPool().release(g));
-            geneGeo.dispose();
+            [coinGeo, shieldGeo, boostGeo, magnetGeo, geneGeo].forEach(g => g.dispose());
             [coinMat, geneMat, shieldMat, boostMat, magnetMat].forEach(m => safeDispose(m));
         };
     }, [coinGeo, geneGeo, shieldGeo, boostGeo, magnetGeo, coinMat, geneMat, shieldMat, boostMat, magnetMat]);
@@ -153,7 +152,7 @@ export const InstancedLevelObjects: React.FC<{
 
                 if (obj.type === ObjectType.COIN) {
                     if (coinCount >= MAX_COUNT / 2) continue;
-                    // Keep the ring readable up close without masking enemy silhouettes in depth.
+                    // Keep the medallion readable up close without masking enemy silhouettes in depth.
                     _dummy.rotation.y = time * 1.45 + obj.position[2] * .075;
                     _dummy.rotation.z = .08;
                     _dummy.position.y += Math.sin(time * 3.1 + obj.position[2] * .24) * .072;
@@ -174,13 +173,13 @@ export const InstancedLevelObjects: React.FC<{
                     shieldMeshRef.current?.setMatrixAt(shieldCount++, _dummy.matrix);
                 } else if (obj.type === ObjectType.SPEED_BOOST) {
                     if (boostCount >= MAX_COUNT / 8) continue;
-                    _dummy.rotation.x = Math.PI / 2;
-                    _dummy.scale.set(0.8 * collectScale, 2.0 * collectScale, 0.8 * collectScale);
+                    _dummy.rotation.set(.08, Math.sin(time * 2 + i) * .61, -.14);
+                    _dummy.scale.setScalar(1.12 * pulse);
                     _dummy.updateMatrix();
                     boostMeshRef.current?.setMatrixAt(boostCount++, _dummy.matrix);
                 } else if (obj.type === ObjectType.MAGNET) {
                     if (magnetCount >= MAX_COUNT / 8) continue;
-                    _dummy.rotation.x = time * 3;
+                    _dummy.rotation.set(.06, Math.sin(time * 1.9 + i) * .8, Math.sin(time * 2 + i) * .13);
                     _dummy.updateMatrix();
                     magnetMeshRef.current?.setMatrixAt(magnetCount++, _dummy.matrix);
                 }

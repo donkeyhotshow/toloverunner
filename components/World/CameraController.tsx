@@ -1,14 +1,15 @@
 /**
  * CameraController
- * Uses projection mathematics to guarantee player stays at fixed screen position.
+ * Follows interpolated movement, leaving room to read upcoming lanes.
  * Subscribes to game events via eventBus only (no window events).
  * FOV dynamically reacts to gameplay speed for sense of velocity.
  * MVP: slight Y follow on jump so air time is readable.
  */
 
 import React, { useRef, useEffect } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { useThree } from '@react-three/fiber';
-import { Vector3, PerspectiveCamera, MathUtils } from 'three';
+import { Vector3, PerspectiveCamera } from 'three';
 import { useStore } from '../../store';
 import { GameStatus } from '../../types';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
@@ -16,41 +17,37 @@ import { getPhysicsStabilizer } from '../../core/physics/PhysicsStabilizer';
 import { useCameraShake } from '../../store/cameraShakeStore';
 import { eventBus } from '../../utils/eventBus';
 import { GAMEPLAY_CONFIG, RUN_SPEED_BASE } from '../../constants';
-import { damp, dampVec3 } from '../../utils/damp';
+import { damp } from '../../utils/damp';
+import { RUNNER_CHASE } from '../player/runnerOpening';
+import { chaseFraming } from './chaseFraming';
+import { visualDelta } from '../../utils/visualTime';
 
 const CAMERA_CONFIG = {
-  FIXED_SCREEN_X: 0.0,
-  FIXED_SCREEN_Y: -0.2,
 
-  BASE_DISTANCE: 8,
+  BASE_DISTANCE: RUNNER_CHASE.z,
   BOOST_DISTANCE: 9.5,
   DASH_DISTANCE: 11,
 
-  HEIGHT_OFFSET: 2.6,
+  HEIGHT_OFFSET: RUNNER_CHASE.y,
   BOOST_HEIGHT_OFFSET: 2.9,
-  /** How much camera lifts with player Y while airborne (0..1) */
-  AIR_Y_FOLLOW: 0.45,
 
-  BASE_FOV: 58,
+  BASE_FOV: RUNNER_CHASE.fov,
   MAX_FOV: 70,
   DASH_FOV: 74,
   BOOST_FOV: 68,
 
-  POSITION_LERP: 5.5,
   FOV_LERP: 2.8,
-  MAX_LATERAL_OFFSET: 1.25,
   MAX_SHAKE: 0.08,
 
-  LOOK_AHEAD: 5.0
 };
 
 const CameraController: React.FC = () => {
   const { camera } = useThree();
+  const reduceMotion = useReducedMotion();
   const dutchTilt = useRef(0);
   const targetDutchTilt = useRef(0);
   const dutchResetTimerA = useRef(0);
   const dutchResetTimerB = useRef(0);
-  const impactLag = useRef(0);
   const playerPosRef = useRef(new Vector3());
   const currentPos = useRef(new Vector3());
   const cameraInitialized = useRef(false);
@@ -58,20 +55,16 @@ const CameraController: React.FC = () => {
   const shakeDirection = useRef(new Vector3());
   const lookAtTarget = useRef(new Vector3());
 
-  const calculateCameraPosition = (playerPos: Vector3, distance: number, heightOffset: number) => {
-    const lateralTarget = MathUtils.clamp(
-      playerPos.x * 0.22,
-      -CAMERA_CONFIG.MAX_LATERAL_OFFSET,
-      CAMERA_CONFIG.MAX_LATERAL_OFFSET
-    );
-    // Follow player height slightly in air so jumps read on screen
-    const airLift = Math.max(0, playerPos.y) * CAMERA_CONFIG.AIR_Y_FOLLOW;
-    targetPos.current.set(
-      lateralTarget,
-      heightOffset + airLift,
-      playerPos.z + distance
-    );
-  };
+  const aimOffset = useRef(new Vector3());
+  useEffect(() => useStore.subscribe((next, prev) => {
+    if (next.status !== prev.status && next.status === GameStatus.COUNTDOWN) {
+      cameraInitialized.current = false;
+      aimOffset.current.set(0, 0, 0);
+      dutchTilt.current = targetDutchTilt.current = 0;
+      dutchResetTimerA.current = dutchResetTimerB.current = 0;
+      shakeDirection.current.set(0, 0, 0);
+    }
+  }), []);
 
   useEffect(() => {
     const unsubShake = eventBus.on('system:screen-shake', ({ intensity, duration }) => {
@@ -79,7 +72,6 @@ const CameraController: React.FC = () => {
     });
     const unsubHit = eventBus.on('player:hit', () => {
       useCameraShake.getState().shake(0.22, 0.18);
-      impactLag.current = 1.0;
     });
     const unsubCollect = eventBus.on('player:collect', () => {
       useCameraShake.getState().shake(0.08, 0.08);
@@ -119,13 +111,14 @@ const CameraController: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const updateCamera = (delta: number, _time: number) => {
+    const updateCamera = (rawDelta: number) => {
+      if (document.hidden) return;
+      const delta = visualDelta(rawDelta);
       const state = useStore.getState();
       const { status, localPlayerState } = state;
 
       const isIngameState =
         status === GameStatus.MENU ||
-        status === GameStatus.COUNTDOWN ||
         status === GameStatus.PLAYING ||
         status === GameStatus.PAUSED ||
         status === GameStatus.GAME_OVER;
@@ -150,7 +143,6 @@ const CameraController: React.FC = () => {
         }
       }
 
-      impactLag.current = Math.max(0, impactLag.current - delta * 3.0);
 
       const physicsStabilizer = getPhysicsStabilizer();
       const interpolated = physicsStabilizer.getInterpolatedState();
@@ -164,19 +156,22 @@ const CameraController: React.FC = () => {
         playerPosRef.current.set(interpolated.position.x, interpolated.position.y, interpolated.position.z);
       }
       const playerPos = playerPosRef.current;
+      const framing = chaseFraming(playerPos.x, playerPos.y, localPlayerState.isSliding, Boolean(reduceMotion));
 
       const gameState = useStore.getState();
-      const targetDistance = gameState.isDashing
+      const targetDistance = reduceMotion ? CAMERA_CONFIG.BASE_DISTANCE : gameState.isDashing
         ? CAMERA_CONFIG.DASH_DISTANCE
         : gameState.speedBoostActive
           ? CAMERA_CONFIG.BOOST_DISTANCE
           : CAMERA_CONFIG.BASE_DISTANCE;
-      const targetHeightOffset = gameState.speedBoostActive
+      const targetHeightOffset = !reduceMotion && gameState.speedBoostActive
         ? CAMERA_CONFIG.BOOST_HEIGHT_OFFSET
         : CAMERA_CONFIG.HEIGHT_OFFSET;
 
       let targetFOV: number;
-      if (gameState.isDashing) {
+      if (reduceMotion) {
+        targetFOV = CAMERA_CONFIG.BASE_FOV;
+      } else if (gameState.isDashing) {
         targetFOV = CAMERA_CONFIG.DASH_FOV;
       } else if (gameState.speedBoostActive) {
         targetFOV = CAMERA_CONFIG.BOOST_FOV;
@@ -186,18 +181,21 @@ const CameraController: React.FC = () => {
         targetFOV = CAMERA_CONFIG.BASE_FOV + speedT * (CAMERA_CONFIG.MAX_FOV - CAMERA_CONFIG.BASE_FOV);
       }
 
-      calculateCameraPosition(playerPos, targetDistance, targetHeightOffset);
+      targetPos.current.set(framing.cameraX, targetHeightOffset + framing.cameraLift, targetDistance);
 
       // Start in the chase position, not inside the character at the origin.
       if (!cameraInitialized.current) {
         currentPos.current.copy(targetPos.current);
         cameraInitialized.current = true;
       } else {
-        dampVec3(currentPos.current, targetPos.current, 25.0, delta);
+        const current = currentPos.current;
+        current.x = damp(current.x, targetPos.current.x, 11, delta);
+        current.y = damp(current.y, targetPos.current.y, 8, delta);
+        current.z = damp(current.z, targetPos.current.z, 5.5, delta);
       }
 
       const shakeMag = useCameraShake.getState().update(delta);
-      if (shakeMag > 0) {
+      if (shakeMag > 0 && !reduceMotion) {
         if (shakeDirection.current.lengthSq() === 0) {
           shakeDirection.current.set(
             (Math.random() - 0.5) * 2,
@@ -215,7 +213,7 @@ const CameraController: React.FC = () => {
       camera.position.copy(currentPos.current).add(shakeDirection.current);
 
       const perspectiveCamera = camera as PerspectiveCamera;
-      if (perspectiveCamera.isPerspectiveCamera) {
+      if (perspectiveCamera.isPerspectiveCamera && Math.abs(perspectiveCamera.fov - targetFOV) > .001) {
         perspectiveCamera.fov = damp(
           perspectiveCamera.fov,
           targetFOV,
@@ -225,19 +223,21 @@ const CameraController: React.FC = () => {
         perspectiveCamera.updateProjectionMatrix();
       }
 
-      // Look ahead; lift look target slightly with player height for air reads
+      // Follow the player's direction with an independently damped aim.
+      aimOffset.current.x = damp(aimOffset.current.x, framing.aimX, 10, delta);
+      aimOffset.current.y = damp(aimOffset.current.y, framing.aimLift, 9, delta);
       lookAtTarget.current.set(
-        currentPos.current.x,
-        0.75 + Math.max(0, playerPos.y) * 0.25,
-        currentPos.current.z - 6.0
+        aimOffset.current.x,
+        RUNNER_CHASE.targetY + aimOffset.current.y,
+        currentPos.current.z - RUNNER_CHASE.aimDepth
       );
       camera.lookAt(lookAtTarget.current);
-      camera.rotation.z += dutchTilt.current;
+      if (!reduceMotion) camera.rotation.z += dutchTilt.current;
     };
 
     registerGameLoopCallback('lateUpdate', updateCamera);
     return () => unregisterGameLoopCallback('lateUpdate', updateCamera);
-  }, [camera]);
+  }, [camera, reduceMotion]);
 
   return null;
 };

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { AnimState } from './PlayerController';
 import { runnerScaleY } from './runnerPose';
 import { damp } from '../../utils/damp';
+import { visualDelta } from '../../utils/visualTime';
 import { InkOutline } from '../World/InkOutline';
 
 export interface ToonSpermProps {
@@ -72,6 +73,10 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
   const cameraInFace = useRef(new THREE.Vector3());
   const leftEye = useRef<THREE.Group>(null);
   const rightEye = useRef<THREE.Group>(null);
+  const grin = useRef<THREE.Mesh>(null);
+  const browL = useRef<THREE.Mesh>(null);
+  const browR = useRef<THREE.Mesh>(null);
+  const motion = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)'), []);
   const runPhaseRef = useRef(0);
   const timeRef = useRef(0);
   const styleRef = useRef({ amplitude: 0.32, drag: 0, length: TAIL_LENGTH, lift: 0 });
@@ -101,6 +106,8 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
   }), [toonGradient]);
 
   const stripeGeo = useMemo(() => new THREE.SphereGeometry(1, 16, 10), []);
+  const membraneMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#a0cdde', toneMapped: false }), []);
+  const blushMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#f0a8b5', toneMapped: false }), []);
   const shineMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#faffff', toneMapped: false }), []);
   const smileGeo = useMemo(() => new THREE.TorusGeometry(0.107, 0.021, 6, 16, Math.PI * 0.72), []);
   const eyeWhiteMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#FFFFFF' }), []);
@@ -115,13 +122,13 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
   }), [toonGradient]);
   React.useEffect(() => () => {
     for (const geo of [headGeo, eyeGeo, pupilGeo, hlGeo, tailGeo, smileGeo, stripeGeo]) geo.dispose();
-    for (const mat of [bodyMat, tailMat, eyeWhiteMat, eyeBlackMat, eyeHlMat, shineMat]) mat.dispose();
+    for (const mat of [bodyMat, tailMat, eyeWhiteMat, eyeBlackMat, eyeHlMat, shineMat, membraneMat, blushMat]) mat.dispose();
     toonGradient.dispose();
-  }, [toonGradient, headGeo, eyeGeo, pupilGeo, hlGeo, tailGeo, smileGeo, stripeGeo, bodyMat, tailMat, eyeWhiteMat, eyeBlackMat, eyeHlMat, shineMat]);
+  }, [toonGradient, headGeo, eyeGeo, pupilGeo, hlGeo, tailGeo, smileGeo, stripeGeo, bodyMat, tailMat, eyeWhiteMat, eyeBlackMat, eyeHlMat, shineMat, membraneMat, blushMat]);
 
   useFrame(({ camera }, delta) => {
-    if (frozen) return;
-    const dt = Math.min(delta, 1 / 20);
+    if (frozen || document.hidden) return;
+    const dt = visualDelta(delta);
     timeRef.current += dt;
     const spd = THREE.MathUtils.clamp(speed > 4 ? speed / 32 : speed, 0.4, 2.4);
     const anim = animState?.current ?? (isJumping ? 'jump' : 'run');
@@ -131,7 +138,8 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     const turn = lateralTilt?.current ?? 0;
     runPhaseRef.current += dt * (isDashing ? 12 : inAir ? 5 : 7 + spd * 1.9);
     const phase = runPhaseRef.current;
-    const headBob = Math.sin(phase * 1.1) * (isSliding ? 0.009 : inAir ? 0.012 : 0.032);
+    const wobble = motion.matches ? .38 : 1;
+    const headBob = wobble * Math.sin(phase * 1.1) * (isSliding ? 0.009 : inAir ? 0.012 : 0.032);
     const pitch = isSliding ? 0.09 : anim === 'jump' ? -0.24 : anim === 'fall' ? 0.22 : -0.06;
     const flash = isDashing ? 1 : 0;
     bodyMat.emissiveIntensity = damp(bodyMat.emissiveIntensity, 0.31 + 0.68 * flash, 16, dt);
@@ -141,7 +149,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
       headRef.current.position.y = headBob;
       headRef.current.rotation.x = damp(headRef.current.rotation.x, pitch, 10, dt);
       headRef.current.rotation.y = damp(headRef.current.rotation.y, -turn * 0.28, 12, dt);
-      headRef.current.rotation.z = Math.sin(phase * 0.75) * 0.038;
+      headRef.current.rotation.z = damp(headRef.current.rotation.z, Math.sin(phase * 0.75) * .038, 18, dt);
     }
 
     if (bodyRef.current) {
@@ -173,9 +181,14 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
       face.visible = face.worldToLocal(cameraInFace.current).z > HEAD_RADIUS;
       if (face.visible) {
         const blinkClock = (timeRef.current + 0.63) % 3.9;
-        const blink = 1 - 0.84 * Math.max(0, 1 - Math.abs(blinkClock - 3.72) / 0.095);
+        const blink = 1 - (motion.matches ? 0 : .84) * Math.max(0, 1 - Math.abs(blinkClock - 3.72) / 0.095);
         if (leftEye.current) leftEye.current.scale.y = blink;
         if (rightEye.current) rightEye.current.scale.y = blink;
+        // A quick half-grin and eyebrow check, visible only from the front.
+        const acting = motion.matches ? 0 : wobble * Math.sin(timeRef.current * 5.5);
+        if (grin.current) grin.current.scale.set(1 + acting * .11, 1 + acting * .17, 1);
+        if (browL.current) browL.current.position.y = .325 + .024 * acting;
+        if (browR.current) browR.current.rotation.z = -.13 - .12 * acting;
       }
     }
 
@@ -186,7 +199,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     style.lift = damp(style.lift, isSliding ? -0.14 : anim === 'jump' ? -0.22 : anim === 'fall' ? 0.24 : 0.035, 10, dt);
     // Anchor the first ring under the animated head after its banks and squash.
     const pose = bodyRef.current;
-    tailRoot.set(0, headBob - 0.32, 0.40);
+    tailRoot.set(0, headBob - 0.42, 0.34);
     if (pose) {
       pose.updateMatrix();
       tailRoot.applyMatrix4(pose.matrix);
@@ -196,10 +209,10 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     for (let i = 0; i < TAIL_RINGS; i++) {
       const t = i / (TAIL_RINGS - 1);
       const wave = phase - t * 6.8;
-      const drop = Math.sin(Math.PI * Math.min(1, t * 2.3) / 2) * (isSliding ? .075 : .29);
+      const drop = Math.sin(Math.PI * Math.min(1, t * 3.1) / 2) * (isSliding ? .10 : .35);
       tailCenters[i]!.set(
-        tailRoot.x + ((.36 + Math.sin(wave) * style.amplitude) - style.drag * .60) * t + .32 * Math.sin(Math.PI * t),
-        Math.max(.07, tailRoot.y - drop + (Math.cos(wave) * (isSliding ? .035 : .105) + style.lift) * t),
+        tailRoot.x + ((.36 + Math.sin(wave) * style.amplitude * wobble) - style.drag * .60) * t + .32 * Math.sin(Math.PI * t),
+        Math.max(.105 - .027 * t, tailRoot.y - drop + (Math.cos(wave) * wobble * (isSliding ? .023 : .064) + style.lift * .47) * t),
         tailRoot.z + style.length * 1.16 * t,
       );
     }
@@ -209,7 +222,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
       tangent.subVectors(tailCenters[Math.min(TAIL_RINGS - 1, i + 1)]!, tailCenters[Math.max(0, i - 1)]!).normalize();
       across.set(tangent.z, 0, -tangent.x).normalize();
       up.crossVectors(tangent, across);
-      const radius = 0.139 * (1 - i / (TAIL_RINGS - 1)) ** 1.40 + 0.010;
+      const radius = 0.125 * (1 - i / (TAIL_RINGS - 1)) ** 1.38 + 0.010;
       for (let j = 0; j < TAIL_SIDES; j++) {
         const u = RING_COS[j]! * radius;
         const v = RING_SIN[j]! * radius;
@@ -233,6 +246,12 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
           <InkOutline name="RunnerHeadInk" pixels={2.9} />
           {/* Rounded rear markings read from the chase camera without exposing eyes. */}
           <group name="RunnerRearMarkings">
+            <mesh geometry={stripeGeo} material={membraneMat} position={[.236,-.23,.484]}
+              scale={[.19,.029,.028]} rotation={[.13, .18, .49]} />
+            <mesh geometry={stripeGeo} material={membraneMat} position={[.338,-.31,.369]}
+              scale={[.041,.020,.017]} rotation-z={.58} />
+            <mesh geometry={stripeGeo} material={shineMat} position={[-.318,.123,.515]}
+              scale={[.041,.027,.019]} rotation-z={-.53} />
             <mesh geometry={stripeGeo} material={shineMat} position={[-.16, .20, .584]}
                 rotation={[-.31, -.30, -.37]} scale={[.079, .133, .061]} />
           </group>
@@ -251,7 +270,13 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
                 <mesh geometry={hlGeo} material={eyeHlMat} position={[-0.034, 0.008, 0.148]} frustumCulled={false} />
               </mesh>
             </group>
-            <mesh geometry={smileGeo} material={eyeBlackMat} position={[0, 0.055, 0.56]} rotation={[0, 0, Math.PI * 1.14]} />
+            <mesh ref={browL} geometry={stripeGeo} material={eyeBlackMat} position={[-.19,.325,.475]} scale={[.078,.024,.024]} rotation-z={.22} />
+            <mesh ref={browR} geometry={stripeGeo} material={eyeBlackMat} position={[.19,.31,.487]} scale={[.072,.023,.025]} rotation-z={-.13} />
+            <mesh geometry={stripeGeo} material={blushMat} position={[-.31,.038,.542]}
+              scale={[.059,.025,.017]} rotation-z={.13} />
+            <mesh geometry={stripeGeo} material={blushMat} position={[.30,.048,.547]}
+              scale={[.053,.022,.017]} rotation-z={-.18} />
+            <mesh ref={grin} name="RunnerSmile" geometry={smileGeo} material={eyeBlackMat} position={[0, .032, .598]} rotation-z={Math.PI * 1.14} />
           </group>
         </mesh>
         <mesh name="RunnerTail" geometry={tailGeo} material={tailMat} frustumCulled={false}>

@@ -1,9 +1,10 @@
 /**
  * @license SPDX-License-Identifier: Apache-2.0
  */
-import { useRef, type MutableRefObject } from 'react';
+import { useRef, useMemo, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Vector2, type Group } from 'three';
+import { visualDelta } from '../../utils/visualTime';
 import { WIN_DISTANCE } from '../../constants';
 import { GameStatus } from '../../types';
 import { useStore } from '../../store';
@@ -16,6 +17,10 @@ const profile = [
     [2.76, -0.16], [2.54, 0.70], [2.14, 1.50], [1.64, 2.24], [1.09, 2.82],
     [0.55, 3.15], [0, 3.26],
 ].map(([r, y]) => new Vector2(r, y));
+const JELLY_BUMPS = Array.from({ length: 16 }, (_, i) => {
+    const a = i * Math.PI / 8;
+    return { x: Math.cos(a) * 2.66, y: Math.sin(a) * 2.79, a, size: .42 + .11 * (i % 3) };
+});
 const SPECKLES = [
     [-1.62, -1.44, 1.13, .10], [-2.0, -1.03, 1.03, .08], [-1.87, -.76, 1.11, .09],
     [1.82, -1.51, 1.07, .12], [2.14, -1.09, 1.0, .075], [1.69, -2.0, .90, .085],
@@ -24,11 +29,22 @@ const SPECKLES = [
 export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<number> }) {
     const group = useRef<Group>(null);
     const t = useRef(0);
+    const motion = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)'), []);
+    const corona = useRef<Group>(null);
+    const matrix = useRef<Group>(null);
     useFrame((_, dt) => {
         const landmark = group.current;
         const { status } = useStore.getState();
-        if (!landmark || status === GameStatus.FINISHING || status === GameStatus.VICTORY) return;
-        if (status === GameStatus.PLAYING) t.current += Math.min(dt, 0.05);
+        if (!landmark || document.hidden) return;
+        const reduced = motion.matches;
+        if (!reduced && (status === GameStatus.PLAYING || status === GameStatus.FINISHING)) t.current += visualDelta(dt, .05);
+        if (corona.current) {
+            corona.current.rotation.z = reduced ? 0 : Math.sin(t.current * 1.24) * .045;
+            const pulse = reduced ? 1 : 1 + Math.sin(t.current * 2.43) * .027;
+            corona.current.scale.set(1 / pulse, pulse, 1);
+        }
+        if (matrix.current) matrix.current.rotation.z = reduced ? 0 : Math.cos(t.current * .94) * .09;
+        if (status === GameStatus.FINISHING || status === GameStatus.VICTORY) return;
         const progress = eggApproach(distanceRef.current, WIN_DISTANCE);
         landmark.visible = progress > 0;
         landmark.position.z = distantEggZ(distanceRef.current, WIN_DISTANCE);
@@ -38,6 +54,22 @@ export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<numbe
 
     return (
         <group name="DistantEggLandmark" ref={group} position={[0, EGG_HEIGHT, distantEggZ(0)]} scale={EGG_HORIZON_SCALE} visible={false}>
+            <group ref={corona} name="EggJellyCorona" position={[0, .12, -.48]}>
+                <mesh scale={[1, 1, .37]}>
+                    <latheGeometry args={[profile, 32]} />
+                    <meshBasicMaterial color="#df777e" toneMapped={false} fog={false} />
+                    <InkOutline pixels={2.2} name="EggJellyInk" />
+                </mesh>
+                <group ref={matrix}>
+                    {JELLY_BUMPS.map(({ x, y, a, size }, i) => (
+                        <mesh key={i} position={[x, y, -.14 + (i % 2) * .16]}
+                            rotation-z={a} scale={[size * .83, size * 1.15, .40]}>
+                            <sphereGeometry args={[1, 9, 6]} />
+                            <meshBasicMaterial color={i % 2 ? '#ffc1ae' : '#e99291'} toneMapped={false} fog={false} />
+                        </mesh>
+                    ))}
+                </group>
+            </group>
             <mesh scale={[1, 1, 0.55]} name="LandmarkEggBody">
                 <latheGeometry args={[profile, 40]} />
                 <meshBasicMaterial color="#ffcf87" toneMapped={false} fog={false} />
@@ -53,7 +85,7 @@ export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<numbe
                 </mesh>
             ))}
             {[-1, 1].map(side => (
-                <group key={side} position={[side * 0.78, side === -1 ? .55 : .76, 1.37]} rotation-z={side * .13}>
+                <group name={`EggExpression${side}`} key={side} position={[side * 0.78, side === -1 ? .55 : .76, 1.37]} rotation-z={side * .13}>
                     <mesh scale={[side === -1 ? 0.57 : 0.47, side === -1 ? 0.65 : 0.53, 0.20]}>
                         <sphereGeometry args={[1, 15, 10]} />
                         <meshBasicMaterial color="#fff9e9" toneMapped={false} fog={false} />

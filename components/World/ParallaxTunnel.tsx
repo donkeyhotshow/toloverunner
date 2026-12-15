@@ -2,6 +2,7 @@ import React, { useMemo, useRef, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useStore } from '../../store';
+import { visualDelta } from '../../utils/visualTime';
 import { GameStatus } from '../../types';
 
 /**
@@ -13,12 +14,13 @@ const PATTERN_LENGTH = 200.0;
 export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }> = ({ distanceRef }) => {
   const tunnelRef = useRef<THREE.Mesh>(null);
   const visualTimeRef = useRef(0);
+  const reducedMotion = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)'), []);
 
   const tunnelGeometry = useMemo(() => {
     // The tunnel wraps the track without encroaching on the lane geometry.
-    const geo = new THREE.CylinderGeometry(13, 13, 1500, 24, 1, true);
+    const geo = new THREE.CylinderGeometry(13, 13, 310, 40, 128, true);
     geo.rotateX(Math.PI / 2);
-    geo.translate(0, 5, -520);
+    geo.translate(0, 5, -112);
     return geo;
   }, []);
 
@@ -54,7 +56,13 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
           vUv = uv;
           // Angular position around the tube (for cross-section shading)
           vAngle = uv.x * 6.28318;
-          vec4 world = modelMatrix * vec4(position, 1.0);
+          vec3 p = position;
+          float q = (uDistance - p.z) / uPatternLength;
+          float phase = q * 14.0 + 0.25 * sin(vAngle * 2.0 + q * 2.1) + 0.10 * sin(vAngle * 5.0 - q * 3.0);
+          float fold = pow(0.5 + 0.5 * cos(phase * 6.28318), 3.0);
+          float wave = sin(q * 8.0 - uTime * 1.14 + sin(vAngle * 2.0)) * .14;
+          p.xy -= normalize(vec2(p.x, p.y - 5.0)) * (.70 * fold + wave);
+          vec4 world = modelMatrix * vec4(p, 1.0);
           vec4 view = viewMatrix * world;
           vWorldPos = world.xyz;
           vViewDepth = -view.z;
@@ -93,7 +101,11 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
           float ribInk = smoothstep(0.76, 0.85, ribSignal) * (1.0 - rib);
           float tissue = 0.5 + 0.5 * cos(vAngle * 3.0 - uv.y * 7.5 + sin(uv.y * 4.0));
           float wallLight = 0.5 + 0.5 * sin(vAngle + 0.45);
-          vec3 baseColor = mix(uColorGroove, uColorFlesh, tissue * 0.48 + wallLight * 0.24);
+          // Broad temperature changes give the run different neighborhoods
+          // without contradicting the palette used for controls and pickups.
+          float region = 0.5 + 0.5 * sin(uDistance * .010 - .5);
+          vec3 warmTissue = mix(uColorFlesh, uColorFlesh * vec3(1.33,.93,.83), region);
+          vec3 baseColor = mix(uColorGroove, warmTissue, tissue * 0.48 + wallLight * 0.34);
           baseColor = mix(baseColor, uColorDeep, (1.0 - wallLight) * 0.24);
           float seam = pow(0.5 + 0.5 * cos(vAngle * 2.0 - 0.32), 7.0);
           float n = hash(floor(uv * vec2(88.0, 130.0)));
@@ -117,6 +129,20 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
           baseColor = mix(baseColor, uColorGroove * 0.64, stipple * stableInk * (0.10 + 0.28 * ribInk));
           baseColor += uColorHighlight * (1.0 - smoothstep(0.023, 0.05, abs(vein - 0.11))) * closeDetail * rib * 0.027;
           baseColor += uColorHighlight * pow(smoothstep(0.82, 1.0, ribSignal), 3.0) * 0.042;
+          float crease = smoothstep(0.05, 0.21, ribSignal) * (1.0 - smoothstep(0.40, 0.73, ribSignal));
+          baseColor *= 1.0 - crease * closeDetail * .20;
+          // Patchwork tissue on the flanks. Soft boundaries and distance-based
+          // filtering keep the print from buzzing on a moving phone viewport.
+          vec2 printCell = vec2(vAngle * 2.864789, uv.y * 23.0);
+          float row = floor(printCell.y);
+          printCell.x += mod(row, 2.0) * .5;
+          vec2 pCell = fract(printCell) - .5;
+          float cellDist = length(pCell * vec2(1.05, 1.20));
+          float cellInk = (smoothstep(.30,.35,cellDist) - smoothstep(.38,.44,cellDist));
+          float cellLight = 1.0 - smoothstep(.13,.37,cellDist);
+          float flank = pow(abs(cos(vAngle)), 2.5) * (1.0 - smoothstep(0.0,.55,length(fwidth(printCell))));
+          baseColor = mix(baseColor, uColorDeep * .65, cellInk * flank * closeDetail * .34);
+          baseColor += uColorHighlight * cellLight * flank * closeDetail * .065;
           float haze = smoothstep(24.0, 109.0, vViewDepth);
           baseColor = mix(baseColor, uColorGroove, haze * 0.72);
           gl_FragColor = vec4(baseColor, 1.0);
@@ -130,7 +156,7 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
   useFrame((_, delta) => {
     const material = tunnelRef.current?.material as THREE.ShaderMaterial;
     if (!material?.uniforms) return;
-    if (useStore.getState().status === GameStatus.PLAYING) visualTimeRef.current += Math.min(delta, 0.05);
+    if (!document.hidden && !reducedMotion.matches && useStore.getState().status === GameStatus.PLAYING) visualTimeRef.current += visualDelta(delta, .05);
     if (material.uniforms.uTime) material.uniforms.uTime.value = visualTimeRef.current;
     if (material.uniforms.uDistance) material.uniforms.uDistance.value = distanceRef.current;
 

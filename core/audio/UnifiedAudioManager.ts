@@ -69,6 +69,7 @@ class UnifiedAudioManager {
 
     // Фильтры
     private lowPassFilter: BiquadFilterNode | null = null;
+    private readonly lastCueAt = new Map<SFXType, number>();
 
     // Предгенерированные буферы для оптимизации
     private buffers: Map<string, AudioBuffer> = new Map();
@@ -184,7 +185,14 @@ class UnifiedAudioManager {
         this.lowPassFilter = this.ctx.createBiquadFilter();
         this.lowPassFilter.type = 'lowpass';
         this.lowPassFilter.frequency.value = 22000;
-        this.lowPassFilter.connect(this.ctx.destination);
+        const peakGuard = this.ctx.createDynamicsCompressor();
+        peakGuard.threshold.value = -12;
+        peakGuard.knee.value = 8;
+        peakGuard.ratio.value = 8;
+        peakGuard.attack.value = .003;
+        peakGuard.release.value = .11;
+        this.lowPassFilter.connect(peakGuard);
+        peakGuard.connect(this.ctx.destination);
 
         // Master gain
         this.masterGain = this.ctx.createGain();
@@ -275,6 +283,7 @@ class UnifiedAudioManager {
             this.setMuffled(false);
         }));
         unsub(eventBus.on('player:dash', () => this.playSFX('dash', { volume: 0.7, pitch: 1.2 })));
+        unsub(eventBus.on('player:boost', () => this.playSFX('speedBoost', { volume: .68 })));
         unsub(eventBus.on('player:graze', () => this.playSFX('swipe', { volume: 0.4 })));
         unsub(eventBus.on('system:play-sound', (data) => {
             const soundKey = data?.sound as string | undefined;
@@ -316,6 +325,7 @@ class UnifiedAudioManager {
         this.sfxGain = null;
         this.lowPassFilter = null;
         this.buffers.clear();
+        this.lastCueAt.clear();
         this.initialized = false;
     }
 
@@ -363,10 +373,15 @@ class UnifiedAudioManager {
     // ==================== SOUND EFFECTS ====================
 
     public playSFX(type: SFXType, options?: { volume?: number; pitch?: number }): void {
-        if (!this.ensureContext()) return;
-
-        const volume = options?.volume ?? 1.0;
-        const pitch = options?.pitch ?? 1.0;
+        if (!this.ensureContext() || document.hidden) return;
+        const finite = (n: number | undefined, max: number) =>
+            typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : 1;
+        const volume = finite(options?.volume, 1);
+        const pitch = Math.max(.25, finite(options?.pitch, 2));
+        const t = this.ctx!.currentTime;
+        const gap = type === 'coin' ? .060 : type === 'swipe' ? .090 : type === 'hit' || type === 'damage' ? .14 : .045;
+        if (volume === 0 || t - (this.lastCueAt.get(type) ?? -Infinity) < gap) return;
+        this.lastCueAt.set(type, t);
 
         switch (type) {
             case 'click':
@@ -386,20 +401,20 @@ class UnifiedAudioManager {
                 break;
             case 'coin':
             case 'gem':
-                this._playCollect(volume, pitch);
+                this._playCollect(type, volume, pitch);
                 break;
             case 'powerup':
             case 'shield':
             case 'magnet':
             case 'speedBoost':
-                this._playPowerUp();
+                this._playPowerUp(type, volume, pitch);
                 break;
             case 'squish':
                 this.playSquish(volume);
                 break;
             case 'hit':
             case 'damage':
-                this._playDamage();
+                this._playDamage(volume, pitch);
                 break;
             case 'gameOver':
                 this._playGameOver();
@@ -412,6 +427,9 @@ class UnifiedAudioManager {
                 break;
             case 'perfectTiming':
                 this.playPerfectTiming();
+                break;
+            case 'win':
+                this.playTones([392, 494, 587, 784], .09, .21, .16 * volume, 'triangle', pitch);
                 break;
             default:
                 this.playGenericSFX(volume, pitch);
@@ -455,6 +473,7 @@ class UnifiedAudioManager {
             gain.gain.exponentialRampToValueAtTime(.001, t + .13);
             voice.connect(gain);
             gain.connect(this.sfxGain);
+            voice.onended = () => { voice.disconnect(); gain.disconnect(); };
             voice.start(t);
             voice.stop(t + .135);
         }
@@ -600,78 +619,43 @@ class UnifiedAudioManager {
         }
     }
 
-    private _playCollect(volume: number, pitch: number): void {
-        if (!this.ctx || !this.sfxGain) return;
-
-        try {
-            const t = this.ctx.currentTime;
-            const variation = (Math.random() * 200) - 100;
-
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
-
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime((800 + variation) * pitch, t);
-            osc.frequency.linearRampToValueAtTime((1600 + variation) * pitch, t + 0.1);
-
-            gain.gain.setValueAtTime(0.2 * volume, t);
-            gain.gain.exponentialRampToValueAtTime(0.01, t + 0.15);
-
-            osc.connect(gain);
-            gain.connect(this.sfxGain);
+    private playTones(freqs: readonly number[], spacing: number, duration: number, level: number,
+        shape: OscillatorType, pitch = 1): void {
+        const ctx = this.ctx;
+        const bus = this.sfxGain;
+        if (!ctx || !bus) return;
+        const start = ctx.currentTime;
+        freqs.forEach((freq, index) => {
+            const t = start + index * spacing;
+            const osc = ctx.createOscillator();
+            const env = ctx.createGain();
+            osc.type = shape;
+            osc.frequency.value = freq * pitch;
+            env.gain.setValueAtTime(.0001, t);
+            env.gain.linearRampToValueAtTime(level, t + .006);
+            env.gain.exponentialRampToValueAtTime(.0001, t + duration);
+            osc.connect(env);
+            env.connect(bus);
+            osc.onended = () => { osc.disconnect(); env.disconnect(); };
             osc.start(t);
-            osc.stop(t + 0.15);
-        } catch (e) {
-            console.warn('Audio: playCollect failed', e);
-        }
+            osc.stop(t + duration + .005);
+        });
     }
 
-    private _playPowerUp(): void {
-        if (!this.ctx || !this.sfxGain) return;
-
-        try {
-            const t = this.ctx.currentTime;
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
-
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(300, t);
-            osc.frequency.linearRampToValueAtTime(1200, t + 0.4);
-
-            gain.gain.setValueAtTime(0.3, t);
-            gain.gain.linearRampToValueAtTime(0, t + 0.4);
-
-            osc.connect(gain);
-            gain.connect(this.sfxGain);
-            osc.start(t);
-            osc.stop(t + 0.4);
-        } catch (e) {
-            console.warn('Audio: playPowerUp failed', e);
-        }
+    private _playCollect(type: 'coin' | 'gem', volume: number, pitch: number): void {
+        // Coin chains have a short rounded note instead of overlapping high glissandi.
+        if (type === 'coin') this.playTones([600], 0, .083, .13 * volume, 'sine', pitch);
+        else this.playTones([524, 810], .046, .145, .14 * volume, 'triangle', pitch);
     }
 
-    private _playDamage(): void {
-        if (!this.ctx || !this.sfxGain) return;
+    private _playPowerUp(type: 'powerup' | 'shield' | 'magnet' | 'speedBoost', volume: number, pitch: number): void {
+        const notes = type === 'shield' ? [349, 698] : type === 'magnet' ? [523, 440, 587] :
+            type === 'speedBoost' ? [240, 370, 575, 770] : [392, 523, 659];
+        this.playTones(notes, .054, .15, .14 * volume, 'triangle', pitch);
+    }
 
-        try {
-            const t = this.ctx.currentTime;
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
-
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(150, t);
-            osc.frequency.exponentialRampToValueAtTime(40, t + 0.3);
-
-            gain.gain.setValueAtTime(0.4, t);
-            gain.gain.exponentialRampToValueAtTime(0.01, t + 0.3);
-
-            osc.connect(gain);
-            gain.connect(this.sfxGain);
-            osc.start(t);
-            osc.stop(t + 0.3);
-        } catch (e) {
-            console.warn('Audio: playDamage failed', e);
-        }
+    private _playDamage(volume: number, pitch: number): void {
+        this.playTones([132, 89], .039, .123, .23 * volume, 'triangle', pitch);
     }
 
     private _playGameOver(): void {
@@ -1157,6 +1141,7 @@ class UnifiedAudioManager {
         this.sfxGain = null;
         this.lowPassFilter = null;
         this.buffers.clear();
+        this.lastCueAt.clear();
         this.initialized = false;
     }
 

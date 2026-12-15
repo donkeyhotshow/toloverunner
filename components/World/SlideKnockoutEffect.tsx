@@ -8,6 +8,7 @@ import { WEAK_BACTERIUM } from '../../core/physics/slideKnockout';
 import { eventBus } from '../../utils/eventBus';
 import { useStore } from '../../store';
 import { GameStatus } from '../../types';
+import { visualDelta } from '../../utils/visualTime';
 
 type Toss = { id: number; position: [number, number, number]; direction: number };
 
@@ -20,13 +21,13 @@ function TossedBacterium({ toss, finish }: { toss: Toss; finish: (id: number) =>
         .map(color => new MeshBasicMaterial({ color, toneMapped: false })), []);
     useEffect(() => () => { geometry.dispose(); materials.forEach(material => material.dispose()); }, [geometry, materials]);
     useFrame((_, dt) => {
-        if (finished.current || !mesh.current || useStore.getState().status === GameStatus.PAUSED) return;
-        time.current = Math.min(1, time.current + Math.min(dt, 0.1) / 0.41);
+        if (finished.current || !mesh.current || document.hidden || useStore.getState().status === GameStatus.PAUSED) return;
+        time.current = Math.min(1, time.current + visualDelta(dt) / .46);
         const t = time.current;
         const [x, y, z] = toss.position;
         mesh.current.position.set(x + toss.direction * 2.25 * t, y + WEAK_BACTERIUM.height * .5 + Math.sin(Math.PI * t) * 1.16, z + 1.8 * t);
         mesh.current.rotation.set(2 * t, 0, toss.direction * 6 * t);
-        const shrink = 1 - t * t;
+        const shrink = Math.max(.001, 1 - t * t * t);
         mesh.current.scale.set(WEAK_BACTERIUM.width * shrink, WEAK_BACTERIUM.height * shrink, WEAK_BACTERIUM.halfDepth * 2 * shrink);
         if (t >= 1) { finished.current = true; finish(toss.id); }
     });
