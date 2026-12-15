@@ -53,6 +53,7 @@ const CameraController: React.FC = () => {
   const impactLag = useRef(0);
   const playerPosRef = useRef(new Vector3());
   const currentPos = useRef(new Vector3());
+  const cameraInitialized = useRef(false);
   const targetPos = useRef(new Vector3());
   const shakeDirection = useRef(new Vector3());
   const lookAtTarget = useRef(new Vector3());
@@ -184,7 +185,14 @@ const CameraController: React.FC = () => {
 
       calculateCameraPosition(playerPos, targetDistance, targetHeightOffset);
 
-      dampVec3(currentPos.current, targetPos.current, 25.0, delta);
+      // Start behind the runner. Easing from the origin puts the first frames
+      // inside the character and makes its tail fill the whole viewport.
+      if (!cameraInitialized.current) {
+        currentPos.current.copy(targetPos.current);
+        cameraInitialized.current = true;
+      } else {
+        dampVec3(currentPos.current, targetPos.current, 25.0, delta);
+      }
 
       const shakeMag = useCameraShake.getState().update(delta);
       if (shakeMag > 0) {
