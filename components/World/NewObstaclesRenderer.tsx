@@ -11,7 +11,7 @@ import { createComicVirus } from './comicVirusGeometry';
 import { ROAD_SURFACE_Y } from './trackLayout';
 import { RUNNER_HAZARDS } from '../../core/physics/runnerHazards';
 import { applyCellInk } from './shaders/inkTexture';
-import { VIRUS_STYLES, type VirusStyle } from './organicCourse';
+import { hazardBreath, VIRUS_STYLES, type VirusStyle } from './organicCourse';
 
 interface Props {
   objectsRef: React.MutableRefObject<GameObject[]>;
@@ -99,6 +99,7 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
   useEffect(() => {
     const counts = { jump: 0, slide: 0, dodge: 0, weak: 0 };
     const refs = { jump, slide, dodge, weak };
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const update = (_dt: number, time: number) => {
       counts.jump = counts.slide = counts.dodge = counts.weak = 0;
       const distance = totalDistanceRef.current;
@@ -113,10 +114,9 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         const style = VIRUS_STYLES[kind];
         const width = obj.width && obj.width > 0 ? obj.width : style.width;
         const height = obj.height && obj.height > 0 ? obj.height : style.height;
-        const phase = time * 4 + obj.position[2] * .1;
         // Breathing never widens or raises the collision silhouette. The
         // lower edge of the floating ciliate stays exactly at its clearance.
-        const breath = 1 - (1 + Math.sin(phase)) * .017;
+        const breath = hazardBreath(kind, time, obj.id.length * .23 + obj.position[2] * .31, motion.matches);
         const centerY = (kind === 'slide' ? RUNNER_HAZARDS.slide.clearance : 0) + height * breath * .5;
         dummy.position.set(obj.position[0], obj.position[1] + centerY, z);
         dummy.scale.set(width, height * breath, style.halfDepth * 2);

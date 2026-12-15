@@ -30,3 +30,14 @@
 - The 60 Hz contact sweep includes travel from render frames without physics ticks. Its range shares the actual virus dimensions and slide clearance; a dash no longer snaps the runner between lanes, and its cooldown and protection freeze on pause.
 - A plum fog fades world objects before culling. Dark thin rings, stipple and veins stay behind high-contrast silhouettes. Coins rotate slowly and bob above the road. Jump, slide and dodge cells use distinct object-space surface patterns and show corresponding ink marks on the road. The tail follows the animated body with a continuous tapered cross-section.
 - Coins follow a low safe trail with an 8m buffer around hazards in the same lane, including at chunk and lane transitions. Difficulty ramps between individual patterns and alternates between pressure and recovery without removing the clear lane.
+
+## Мікробіом у коміксному стилі
+
+Це вигадана подорож, не анатомічна карта. Тунель нагадує кишку: об’ємні складки, судини, ворсинки на узбіччі, еритроцити в глибині. Імунні спостерігачі з кавою не є перешкодами. Усі декорації залишаються за межами смуг; змінюють силует і колір окруження, але не впливають на фізику.
+
+- Низька вірусна колонія з гострими капсидами: перестрибнути.
+- Довгий війчастий мікроорганізм: проскочити під ним, зазор незмінний.
+- Високий імунний охоронець із сегментованим ядром: змінити смугу.
+- Малий дріжджовий «пампушок»: можна збити підкатом.
+
+Кожен тип має власний ритм руху всередині своїх колізійних меж. Монети залишаються золотими, але замість зірки мають спіраль ДНК. Модель героя отримала міміку для прологу та позначки мембрани на потилиці; яйцеклітина має нерівну оболонку й здивоване обличчя, її рот залишається незмінною ціллю фінального пірнання. Декорації повторюються лише за межами видимості; анімації не наздоганяють пропущений час після повернення у вкладку.

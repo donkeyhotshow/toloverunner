@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferGeometry, Color, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, Shape, TorusGeometry } from 'three';
+import { SphereGeometry, BoxGeometry, BufferGeometry, Color, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, Shape, TorusGeometry } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export type ComicPickup = 'coin' | 'shield' | 'boost' | 'magnet';
@@ -29,8 +29,18 @@ export function createComicPickup(kind: ComicPickup): BufferGeometry {
         for (const side of [-1, 1]) {
             add(new TorusGeometry(.445, .046, 6, 20).translate(0, 0, side * .08), '#FFE977');
             add(new CylinderGeometry(.363, .363, .038, 20).rotateX(Math.PI / 2).translate(0, 0, side * .072), '#FFCB4A');
-            add(plate([[0,.20],[.077,.078],[.18,0],[.077,-.067],[0,-.21],[-.076,-.067],[-.17,0],[-.076,.078]], .025)
-                .translate(0, 0, side * .097), '#FFF4AF');
+            // Keep the coin silhouette; replace its star with a readable DNA engraving.
+            for (let i = 0; i < 7; i++) {
+                const y = (i - 3) * .077;
+                const x = Math.cos(i * .82) * .132;
+                for (const strand of [-1, 1]) {
+                    add(new SphereGeometry(.053, 6, 4).scale(1, 1.19, .5)
+                        .translate(x * strand, y, side * (.112 + strand * x * .11)),
+                        strand === -1 ? '#FFE88D' : '#9E482A');
+                }
+                if (i % 2 === 0) add(new BoxGeometry(Math.abs(x) * 1.65 + .045, .023, .018)
+                    .translate(0, y, side * .11), '#F59237');
+            }
         }
     } else if (kind === 'shield') {
         const shield = [[-.41,.37],[.41,.37],[.37,-.03],[.26,-.23],[0,-.46],[-.26,-.23],[-.37,-.03]] as const;

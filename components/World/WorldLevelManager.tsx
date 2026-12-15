@@ -29,6 +29,7 @@ const MEMB_TYPE_SET_WLM   = new Set<string>(MembraneTypes);
 import { InstancedLevelObjects } from './InstancedLevelObjects';
 import { BioInfiniteTrack } from './BioInfiniteTrack';
 import { ParallaxTunnel } from './ParallaxTunnel';
+import { IntestinalScenery } from './IntestinalScenery';
 import { WarningIndicator } from './WarningIndicator';
 
 
@@ -270,6 +271,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
     return (
         <group name="WorldLevel">
             <ParallaxTunnel distanceRef={visualDistanceRef} />
+            <IntestinalScenery distanceRef={visualDistanceRef} roadWidth={laneCount * LANE_WIDTH} />
             <BioInfiniteTrack distanceRef={visualDistanceRef} width={laneCount * LANE_WIDTH} laneCount={laneCount} />
 
             {/* 🛡️ DECORATION (New Biome Decor) */}

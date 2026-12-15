@@ -23,7 +23,22 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
     const egg = scene?.getObjectByName('DistantEggLandmark');
     if (!scene || !camera || !egg) return null;
     const projection = egg.getWorldPosition(egg.position.clone()).project(camera);
+    const scenery = ['TissueVilli', 'PeripheralRedCells', 'ImmuneLookouts'].map(name => {
+      const mesh = scene.getObjectByName(name) as InstancedMesh | undefined;
+      const road = scene.getObjectByName('RunnerWallRight');
+      if (!mesh?.count || !road) return { count: 0, outsideRoad: false };
+      const m = mesh.matrix.clone();
+      const halfWidth = road.position.x;
+      let outsideRoad = true;
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, m);
+        outsideRoad &&= Math.abs(m.elements[12]!) > halfWidth;
+      }
+      return { count: mesh.count, outsideRoad };
+    });
     return {
+      scenery,
+      eggCorona: Boolean(egg.getObjectByName('EggJellyCorona')),
       eggZ: egg.position.z,
       visible: egg.visible && Math.abs(projection.x) < 1 && Math.abs(projection.y) < 1 && projection.z < 1,
       virusCounts: ['jump', 'slide', 'dodge', 'weak'].map(kind => (scene.getObjectByName(`ComicVirus-${kind}`) as InstancedMesh | undefined)?.count ?? 0),
@@ -36,6 +51,8 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
   expect(opening.visible).toBe(false);
   expect(opening.cueCounts).toEqual(opening.virusCounts);
   expect(opening.texture).toBe(true);
+  expect(opening.eggCorona).toBe(true);
+  expect(opening.scenery.every(batch => batch.count > 0 && batch.outsideRoad)).toBe(true);
   expect(opening.eggZ).toBeLessThan(-80);
 
   const model = () => page.evaluate(() => {
