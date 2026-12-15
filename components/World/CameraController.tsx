@@ -7,6 +7,7 @@
  */
 
 import React, { useRef, useEffect } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { useThree } from '@react-three/fiber';
 import { Vector3, PerspectiveCamera, MathUtils } from 'three';
 import { useStore } from '../../store';
@@ -17,21 +18,22 @@ import { useCameraShake } from '../../store/cameraShakeStore';
 import { eventBus } from '../../utils/eventBus';
 import { GAMEPLAY_CONFIG, RUN_SPEED_BASE } from '../../constants';
 import { damp, dampVec3 } from '../../utils/damp';
+import { RUNNER_CHASE } from '../player/runnerOpening';
 
 const CAMERA_CONFIG = {
   FIXED_SCREEN_X: 0.0,
   FIXED_SCREEN_Y: -0.2,
 
-  BASE_DISTANCE: 8,
+  BASE_DISTANCE: RUNNER_CHASE.z,
   BOOST_DISTANCE: 9.5,
   DASH_DISTANCE: 11,
 
-  HEIGHT_OFFSET: 2.6,
+  HEIGHT_OFFSET: RUNNER_CHASE.y,
   BOOST_HEIGHT_OFFSET: 2.9,
   /** How much camera lifts with player Y while airborne (0..1) */
   AIR_Y_FOLLOW: 0.45,
 
-  BASE_FOV: 58,
+  BASE_FOV: RUNNER_CHASE.fov,
   MAX_FOV: 70,
   DASH_FOV: 74,
   BOOST_FOV: 68,
@@ -46,6 +48,7 @@ const CAMERA_CONFIG = {
 
 const CameraController: React.FC = () => {
   const { camera } = useThree();
+  const reduceMotion = useReducedMotion();
   const dutchTilt = useRef(0);
   const targetDutchTilt = useRef(0);
   const dutchResetTimerA = useRef(0);
@@ -125,7 +128,6 @@ const CameraController: React.FC = () => {
 
       const isIngameState =
         status === GameStatus.MENU ||
-        status === GameStatus.COUNTDOWN ||
         status === GameStatus.PLAYING ||
         status === GameStatus.PAUSED ||
         status === GameStatus.GAME_OVER;
@@ -160,8 +162,7 @@ const CameraController: React.FC = () => {
         localPlayerState.position[1],
         localPlayerState.position[2]
       );
-      if (status === GameStatus.COUNTDOWN) playerPosRef.current.set(0, 0, 0);
-      else if (interpolated) {
+      if (interpolated) {
         playerPosRef.current.set(interpolated.position.x, interpolated.position.y, interpolated.position.z);
       }
       const playerPos = playerPosRef.current;
@@ -198,7 +199,7 @@ const CameraController: React.FC = () => {
       }
 
       const shakeMag = useCameraShake.getState().update(delta);
-      if (shakeMag > 0) {
+      if (shakeMag > 0 && !reduceMotion) {
         if (shakeDirection.current.lengthSq() === 0) {
           shakeDirection.current.set(
             (Math.random() - 0.5) * 2,
@@ -229,16 +230,16 @@ const CameraController: React.FC = () => {
       // Look ahead; lift look target slightly with player height for air reads
       lookAtTarget.current.set(
         currentPos.current.x,
-        0.75 + Math.max(0, playerPos.y) * 0.25,
-        currentPos.current.z - 6.0
+        RUNNER_CHASE.targetY + Math.max(0, playerPos.y) * 0.25,
+        currentPos.current.z - RUNNER_CHASE.aimDepth
       );
       camera.lookAt(lookAtTarget.current);
-      camera.rotation.z += dutchTilt.current;
+      if (!reduceMotion) camera.rotation.z += dutchTilt.current;
     };
 
     registerGameLoopCallback('lateUpdate', updateCamera);
     return () => unregisterGameLoopCallback('lateUpdate', updateCamera);
-  }, [camera]);
+  }, [camera, reduceMotion]);
 
   return null;
 };

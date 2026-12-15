@@ -162,3 +162,16 @@
   letter-spacing: .03em;
 }
 @media (max-height: 420px) { .runner-start-card { left: 22%; } }
+
+.runner-start-card strong { animation: runner-card-reveal .28s ease-out both; }
+.finish-caption strong {
+  padding: 4px 15px; color: #2e1730; background: #ffe388;
+  text-shadow: none; text-transform: uppercase; animation: runner-card-reveal .28s ease-out both;
+}
+.finish-caption button { bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); }
+.strip-screen-transition { animation: runner-screen-reveal .18s ease-out both; }
+@keyframes runner-card-reveal { from { opacity: 0; scale: .92; } to { opacity: 1; scale: 1; } }
+@keyframes runner-screen-reveal { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .runner-start-card strong, .finish-caption strong, .strip-screen-transition { animation: none; }
+}

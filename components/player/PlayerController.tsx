@@ -20,6 +20,7 @@ import { eventBus } from '../../utils/eventBus';
 import { comicRunnerPose, type ComicBeat } from './comicRunnerPose';
 import { ROAD_SURFACE_Y } from '../World/trackLayout';
 import { runnerOpeningPose } from './runnerOpening';
+import { visualDelta } from '../../utils/visualTime';
 
 interface PlayerControllerProps {
   visible?: boolean;
@@ -54,7 +55,6 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
   const dashRef = useRef(false);
   const shadowRef = useRef<THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>>(null);
   const shadowUniforms = useRef({ uOpacity: { value: 0.81 } });
-  const lastX = useRef<number | null>(null);
   const lastGrounded = useRef(true);
   const frozen = useStore(s => s.status !== GameStatus.PLAYING && s.status !== GameStatus.COUNTDOWN);
   const counting = useStore(s => s.status === GameStatus.COUNTDOWN);
@@ -73,7 +73,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
     return () => { offHit(); offStatus(); beat.current = null; };
   }, [reduceMotion]);
 
-  useFrame((_, rawDelta) => {
+  useFrame(({ camera }, rawDelta) => {
     const state = useStore.getState();
     const { status } = state;
     if (status === GameStatus.COUNTDOWN) {
@@ -82,17 +82,29 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
       if (!headingRef.current || document.hidden) return;
       const pose = runnerOpeningPose(openingElapsed.current, Boolean(reduceMotion));
       headingRef.current.rotation.y = pose.yaw;
+      costumeRef.current?.scale.set(1 + .06 * pose.brace, 1 - .075 * pose.brace, 1);
+      camera.position.set(pose.cameraX, pose.cameraY, pose.cameraZ);
+      camera.lookAt(0, pose.targetY, pose.targetZ);
+      if (camera instanceof THREE.PerspectiveCamera && camera.fov !== pose.fov) {
+        camera.fov = pose.fov;
+        camera.updateProjectionMatrix();
+      }
       if (pose.ready) state.startGameplay();
-      else openingElapsed.current += Math.min(rawDelta, .05);
+      else openingElapsed.current += visualDelta(rawDelta);
       return;
     }
     openingElapsed.current = 0;
-    if (status === GameStatus.FINISHING || status === GameStatus.VICTORY) return;
+    if (status === GameStatus.FINISHING || status === GameStatus.VICTORY) {
+      slidingRef.current = dashRef.current = false;
+      landSquashRef.current = 0;
+      animStateRef.current = 'run';
+      return;
+    }
     if (status !== GameStatus.PAUSED && costumeRef.current) {
       const current = beat.current;
       const model = costumeRef.current;
       if (current && !reduceMotion) {
-        current.t = Math.min(0.75, current.t + Math.min(rawDelta, 0.08));
+        current.t = Math.min(0.75, current.t + visualDelta(rawDelta));
         const pose = comicRunnerPose(current.kind, current.t);
         model.position.set(0, pose.lift, pose.z);
         model.rotation.set(pose.pitch, 0, pose.roll);
@@ -105,7 +117,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
       }
     }
     if (frozen || !groupRef.current) return;
-    const delta = Math.min(rawDelta, 1 / 20);
+    const delta = visualDelta(rawDelta);
     const interpolated = getPhysicsStabilizer().getInterpolatedState();
     const storeState = state.localPlayerState;
     dashRef.current = state.isDashing;
@@ -113,14 +125,13 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
     const physX = interpolated ? interpolated.position.x : storeState.position[0];
     const physY = interpolated ? interpolated.position.y : storeState.position[1];
     const velY  = interpolated ? interpolated.velocity.y  : 0;
-    const velX = lastX.current !== null && delta > 0 ? (physX - lastX.current) / delta : 0;
-    lastX.current = physX;
+    const velX = interpolated?.velocity.x ?? storeState.velocity[0];
     slidingRef.current = storeState.isSliding;
     const onGround = interpolated ? interpolated.isGrounded : !storeState.isJumping;
 
     if (onGround && !lastGrounded.current) landSquashRef.current = 1;
     lastGrounded.current = onGround;
-    animStateRef.current = getRunnerPhase(onGround, velY);
+    animStateRef.current = getRunnerPhase(onGround, velY, animStateRef.current);
 
     if (landSquashRef.current > 0) {
       landSquashRef.current = Math.max(0, landSquashRef.current - delta * 6.5);

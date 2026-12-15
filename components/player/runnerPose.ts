@@ -1,7 +1,10 @@
 export type RunnerPhase = 'run' | 'jump' | 'fall';
 
-export function getRunnerPhase(grounded: boolean, verticalSpeed: number): RunnerPhase {
-  return grounded ? 'run' : verticalSpeed >= 0 ? 'jump' : 'fall';
+export function getRunnerPhase(grounded: boolean, verticalSpeed: number, previous?: RunnerPhase): RunnerPhase {
+  if (grounded) return 'run';
+  // Avoid flipping the squash/tilt target around the apex at interpolated substeps.
+  if (Math.abs(verticalSpeed) < .38 && previous && previous !== 'run') return previous;
+  return verticalSpeed >= 0 ? 'jump' : 'fall';
 }
 
 // Stretch is deliberately modest: the silhouette stays recognizable at 30 fps,

@@ -1,21 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { runnerOpeningPose, RUNNER_OPENING } from '../../../components/player/runnerOpening';
+import { runnerOpeningPose, RUNNER_CHASE, RUNNER_OPENING } from '../../../components/player/runnerOpening';
 import { createComicPickup, type ComicPickup } from '../../../components/World/comicPickups';
 
 describe('runner opening', () => {
     it('shows the face, turns only after the hold, then releases play', () => {
-        expect(runnerOpeningPose(0)).toEqual({yaw: Math.PI, ready: false});
+        expect(runnerOpeningPose(0)).toMatchObject({yaw: Math.PI, ready: false});
         expect(runnerOpeningPose(RUNNER_OPENING.faceSeconds - .04).yaw).toBe(Math.PI);
         const half = RUNNER_OPENING.faceSeconds + .5 * RUNNER_OPENING.turnSeconds;
         expect(runnerOpeningPose(half).yaw).toBeCloseTo(Math.PI / 2);
         expect(runnerOpeningPose(half).ready).toBe(false);
-        expect(runnerOpeningPose(1.44)).toEqual({yaw: 0, ready: false});
-        expect(runnerOpeningPose(2)).toEqual({yaw: 0, ready: true});
+        expect(runnerOpeningPose(1.59)).toMatchObject({yaw: 0, ready: false});
+        expect(runnerOpeningPose(2)).toMatchObject({
+            yaw: 0, ready: true, cameraX: 0, cameraY: RUNNER_CHASE.y, cameraZ: RUNNER_CHASE.z,
+            fov: RUNNER_CHASE.fov, targetY: RUNNER_CHASE.targetY, targetZ: RUNNER_CHASE.z - RUNNER_CHASE.aimDepth,
+        });
     });
 
     it('preserves the face reveal but skips the swing with reduced motion', () => {
-        expect(runnerOpeningPose(.6, true)).toEqual({yaw: Math.PI, ready: false});
-        expect(runnerOpeningPose(.9, true)).toEqual({yaw: 0, ready: true});
+        expect(runnerOpeningPose(.6, true)).toMatchObject({yaw: Math.PI, ready: false});
+        expect(runnerOpeningPose(.9, true)).toMatchObject({yaw: 0, ready: true});
     });
 });
 

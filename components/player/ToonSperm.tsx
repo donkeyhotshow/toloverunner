@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { AnimState } from './PlayerController';
 import { runnerScaleY } from './runnerPose';
 import { damp } from '../../utils/damp';
+import { visualDelta } from '../../utils/visualTime';
 import { InkOutline } from '../World/InkOutline';
 
 export interface ToonSpermProps {
@@ -121,7 +122,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
 
   useFrame(({ camera }, delta) => {
     if (frozen) return;
-    const dt = Math.min(delta, 1 / 20);
+    const dt = visualDelta(delta);
     timeRef.current += dt;
     const spd = THREE.MathUtils.clamp(speed > 4 ? speed / 32 : speed, 0.4, 2.4);
     const anim = animState?.current ?? (isJumping ? 'jump' : 'run');
@@ -141,7 +142,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
       headRef.current.position.y = headBob;
       headRef.current.rotation.x = damp(headRef.current.rotation.x, pitch, 10, dt);
       headRef.current.rotation.y = damp(headRef.current.rotation.y, -turn * 0.28, 12, dt);
-      headRef.current.rotation.z = Math.sin(phase * 0.75) * 0.038;
+      headRef.current.rotation.z = damp(headRef.current.rotation.z, Math.sin(phase * 0.75) * .038, 18, dt);
     }
 
     if (bodyRef.current) {

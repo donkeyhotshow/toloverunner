@@ -1,35 +1,54 @@
-export const FINISH_DIVE_DURATION = 1.85;
-export const FINISH_DURATION = FINISH_DIVE_DURATION + 0.28;
-export const EGG_MOUTH_Y = -0.82;
+import { blend, easeInOut } from '../../utils/visualTime';
+
+export const FINISH_DIVE_DURATION = 2.38;
+export const FINISH_DURATION = FINISH_DIVE_DURATION + .44;
+export const EGG_MOUTH_Y = -.82;
 export const EGG_MOUTH_Z = 1.64;
 export const EGG_FINAL_Z = -14.5;
-export const EGG_FINAL_Y = 3.55;
+export const EGG_FINAL_Y = 3.43;
+const ENTRY = .82;
 
-const smooth = (t: number) => {
-    const x = Math.min(1, Math.max(0, t));
-    return x * x * (3 - 2 * x);
+type FinishStart = {
+    eggZ: number; eggY: number; runnerX: number; runnerY: number;
+    eggStartScale?: number; headCenterY?: number; headCenterZ?: number;
 };
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-export function finishChoreography(progress: number, start: { eggZ: number; eggY: number; runnerX: number; runnerY: number }) {
-    const approach = smooth(progress / 0.6);
-    const dive = smooth((progress - 0.42) / 0.48);
-    const reach = smooth(progress / 0.78);
-    const eggZ = lerp(start.eggZ, EGG_FINAL_Z, approach);
-    const eggY = lerp(start.eggY, EGG_FINAL_Y, approach);
-    const runnerZ = lerp(0, eggZ + EGG_MOUTH_Z - 0.83, dive);
-    const entered = runnerZ <= eggZ + EGG_MOUTH_Z;
+export function finishChoreography(progress: number, start: FinishStart) {
+    const t = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+    const approach = easeInOut(t / .48);
+    const center = easeInOut(t / .53);
+    const approachRun = easeInOut(t / .46);
+    const dive = easeInOut((t - .38) / (ENTRY - .38));
+    const dip = easeInOut(t / .19);
+    const lift = Math.sin(dive * Math.PI) * .96;
+    const after = Math.max(0, t - ENTRY);
+    const entered = t >= ENTRY;
+    const wobble = entered ? Math.sin(after * 39) * (1 - easeInOut(after / .18)) * .082 : 0;
+    const eggZ = blend(start.eggZ, EGG_FINAL_Z, approach);
+    const eggY = blend(start.eggY, EGG_FINAL_Y, approach);
+    const eggScale = blend(start.eggStartScale ?? 1, 1, approach);
+    const mouthY = eggY + EGG_MOUTH_Y * (eggScale - wobble);
+    const mouthZ = eggZ + EGG_MOUTH_Z * eggScale;
+    // The body, rather than its ground-level origin, is aimed at the mouth.
+    const runnerY = blend(start.runnerY, .03, dip) * (1 - dive) +
+        (mouthY - (start.headCenterY ?? 0)) * dive + lift;
+    const progressToPlane = easeInOut((t - .38) / (ENTRY - .38));
+    const tunnelDepth = easeInOut(after / (1 - ENTRY)) * .98;
+    const runnerZ = blend(blend(0, -3.05, approachRun), mouthZ - (start.headCenterZ ?? 0), progressToPlane) - tunnelDepth;
+    const anticipation = Math.sin(Math.PI * easeInOut((t - .10) / .35)) ** 2;
+    const swallow = easeInOut(after / .14);
+
     return {
-        eggZ,
-        eggY,
-        eggWobble: Math.sin((progress - 0.79) * 34) * (1 - smooth((progress - 0.79) / 0.21)) * (entered ? 0.075 : 0),
-        runnerX: lerp(start.runnerX, 0, reach),
-        runnerY: lerp(start.runnerY, eggY + EGG_MOUTH_Y, dive) + Math.sin(dive * Math.PI) * 0.8,
-        // Cross the mouth plane at the end of the dive, then disappear inside the shell.
-        runnerZ,
-        runnerPitch: Math.sin(dive * Math.PI * 2) * 0.26,
-        runnerScale: 1 - smooth((progress - 0.81) / 0.14),
-        lensBlend: smooth(progress / 0.64),
+        eggZ, eggY, eggScale, eggWobble: wobble,
+        jaw: easeInOut((t - .38) / .27) * (1 - swallow),
+        eyeSquint: Math.sin(Math.PI * swallow) ** 2,
+        mouthY, mouthZ,
+        runnerX: blend(start.runnerX, 0, center),
+        runnerY, runnerZ,
+        runnerPitch: (Math.sin(dive * Math.PI * 2) * .31) + anticipation * .20,
+        brace: anticipation,
+        runnerScale: 1 - easeInOut(after / .14),
+        lensBlend: easeInOut(t / .67),
         entered,
     };
 }

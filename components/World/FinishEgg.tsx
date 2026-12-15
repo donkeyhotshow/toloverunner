@@ -53,7 +53,7 @@ export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<numbe
                 </mesh>
             ))}
             {[-1, 1].map(side => (
-                <group key={side} position={[side * 0.78, side === -1 ? .55 : .76, 1.37]} rotation-z={side * .13}>
+                <group name={`EggExpression${side}`} key={side} position={[side * 0.78, side === -1 ? .55 : .76, 1.37]} rotation-z={side * .13}>
                     <mesh scale={[side === -1 ? 0.57 : 0.47, side === -1 ? 0.65 : 0.53, 0.20]}>
                         <sphereGeometry args={[1, 15, 10]} />
                         <meshBasicMaterial color="#fff9e9" toneMapped={false} fog={false} />
