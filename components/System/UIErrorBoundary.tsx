@@ -69,13 +69,16 @@ export class UIErrorBoundary extends React.Component<Props, State> {
 
     public render(): ReactNode {
         if (this.state.hasError) {
+            const graphicsUnavailable = /Error creating WebGL context/i.test(this.state.error?.message ?? "");
             return (
                 <div className="fixed inset-0 bg-black z-[9999] flex items-center justify-center p-4">
                     <div className="bg-gray-900 border border-red-500/50 rounded-2xl p-8 max-w-md w-full text-center shadow-[0_0_50px_rgba(255,0,0,0.2)]">
                         <ShieldAlert className="w-16 h-16 text-red-500 mx-auto mb-6" />
-                        <h1 className="text-2xl font-bold text-white mb-2 font-cyber">SYSTEM CRITICAL FAILURE</h1>
+                        <h1 className="text-2xl font-bold text-white mb-2 font-cyber">{graphicsUnavailable ? "Не вдалося запустити 3D-графіку" : "SYSTEM CRITICAL FAILURE"}</h1>
                         <p className="text-gray-400 mb-6 font-mono text-sm">
-                            An unexpected anomaly has occurred in the rendering matrix.
+                            {graphicsUnavailable
+                                ? "Для гри потрібен WebGL. Відкрийте гру у звичайній вкладці Safari або Chrome й спробуйте ще раз."
+                                : "An unexpected anomaly has occurred in the rendering matrix."}
                         </p>
                         <div className="bg-black/50 p-4 rounded-lg mb-6 text-left overflow-auto max-h-32">
                             <code className="text-red-400 text-xs font-mono">
@@ -88,7 +91,7 @@ export class UIErrorBoundary extends React.Component<Props, State> {
                                 onClick={this.handleReload}
                                 className="w-full py-4 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl flex items-center justify-center transition-colors shadow-lg"
                             >
-                                <RotateCcw className="mr-2 w-5 h-5" /> REBOOT SYSTEM
+                                <RotateCcw className="mr-2 w-5 h-5" /> {graphicsUnavailable ? "Спробувати ще раз" : "REBOOT SYSTEM"}
                             </button>
 
                             <button

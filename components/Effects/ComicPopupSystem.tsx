@@ -7,7 +7,7 @@ import { eventBus } from '../../utils/eventBus';
 
 /**
  * ComicPopupSystem - Visual Onomatopoeia
- * Manages floating text for "СТРИБОК!", "РИВОК!", "SPLAT!", etc.
+ * Manages floating text for "СТРИБОК!", "РИВОК!", "ШЛЬОП!", etc.
  * Popups arc toward upper-left/right corners with jitter and fade-out.
  */
 
@@ -90,21 +90,20 @@ export const ComicPopupSystem: React.FC = () => {
             eventBus.on('game:start', () => spawn("РУШ!", "#FFFFFF", 1.2)),
             eventBus.on('player:jump', () => spawn("СТРИБОК!", "#FFD700", 1.2)),
             eventBus.on('player:dash', () => spawn("РИВОК!", "#00FFFF", 1.5)),
-            eventBus.on('player:hit', () => spawn("УДАР!", "#FF0000", 2.0)),
-            eventBus.on('player:graze', () => spawn("ZOOM!", "#FFFFFF", 1.5)),
+            eventBus.on('player:graze', () => spawn("ЛЕДЬ НЕ!", "#FFFFFF", 1.5)),
             eventBus.on('player:collect', (data: { type?: string } | undefined) => {
                 if (data?.type === 'magnet') spawn("ЙОУ МАГНІТ!", "#FFD700", 1.5);
                 else if (data?.type === 'shield') spawn("ЩИТ!", "#FF00FF", 1.5);
-                else if (Math.random() > 0.6) spawn("DING!", "#FFD700", 0.8);
+                else if (Math.random() > 0.6) spawn("ДЗЕНЬ!", "#FFD700", 0.8);
             }),
-            eventBus.on('player:membrane_pop', () => spawn("POP!", "#00BFFF", 2.5)),
-            eventBus.on('player:death', () => spawn("SPLAT!", "#8B0000", 3.0)),
-            eventBus.on('player:wasted', () => spawn("SPLAT!", "#8B0000", 3.0)),
+            eventBus.on('player:membrane_pop', () => spawn("ХЛЯП!", "#00BFFF", 2.5)),
+            eventBus.on('player:death', () => spawn("ШЛЬОП!", "#8B0000", 3.0)),
+            eventBus.on('player:wasted', () => spawn("ШЛЬОП!", "#8B0000", 3.0)),
             // === COMBAT SYSTEM v2.4.0 ===
-            eventBus.on('combat:attack_up', () => spawn("POW!", "#FF4500", 2.5)),
-            eventBus.on('combat:attack_down', () => spawn("SPLAT!", "#32CD32", 2.5)),
-            eventBus.on('combat:damage', () => spawn("CRUNCH!", "#DC143C", 2.0)),
-            eventBus.on('combat:boss_hit', () => spawn("WHAM!", "#FFD700", 3.0)),
+            eventBus.on('combat:attack_up', () => spawn("БАЦ!", "#FF4500", 2.5)),
+            eventBus.on('combat:attack_down', () => spawn("ШЛЬОП!", "#32CD32", 2.5)),
+            eventBus.on('combat:damage', () => spawn("ХРУСЬ!", "#DC143C", 2.0)),
+            eventBus.on('combat:boss_hit', () => spawn("ГЕП!", "#FFD700", 3.0)),
         ];
 
         return () => unsubs.forEach(unsub => unsub());

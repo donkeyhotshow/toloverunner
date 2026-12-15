@@ -42,6 +42,10 @@ function isDevMode(): boolean {
     return import.meta.env.DEV;
 }
 
+function canInspectScene(): boolean {
+    return isDevMode() || import.meta.env.VITE_VQA_EXPOSE_STORE === '1';
+}
+
 /**
  * Получить namespace объект для debug globals
  */
@@ -73,7 +77,7 @@ export function registerDebugRenderer(gl: WebGLRenderer): void {
  * Регистрация Three.js сцены для отладки
  */
 export function registerDebugScene(scene: Scene): void {
-    if (!isDevMode()) return;
+    if (!canInspectScene()) return;
 
     const ns = getDebugNamespace();
     ns.SCENE = scene;
@@ -87,7 +91,7 @@ export function registerDebugScene(scene: Scene): void {
  * Регистрация камеры для отладки
  */
 export function registerDebugCamera(camera: Camera): void {
-    if (!isDevMode()) return;
+    if (!canInspectScene()) return;
 
     const ns = getDebugNamespace();
     ns.CAMERA = camera;
@@ -194,7 +198,7 @@ export function registerAllDebugGlobals(deps: {
     scene?: Scene;
     camera?: Camera;
 }): void {
-    if (!isDevMode()) return;
+    if (!canInspectScene()) return;
 
     if (deps.gl) registerDebugRenderer(deps.gl);
     if (deps.scene) registerDebugScene(deps.scene);

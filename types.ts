@@ -30,6 +30,7 @@ export enum GameStatus {
   PAUSED = 'PAUSED',
   SHOP = 'SHOP',
   GAME_OVER = 'GAME_OVER',
+  FINISHING = 'FINISHING',
   VICTORY = 'VICTORY',
   STATS = 'STATS',
   SHOWCASE = 'SHOWCASE'

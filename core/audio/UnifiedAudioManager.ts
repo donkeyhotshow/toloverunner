@@ -15,7 +15,7 @@ import { AudioCacheConfig } from './DynamicAudioCache';
 export type SFXType =
     | 'click' | 'jump' | 'doubleJump' | 'swipe' | 'dash'
     | 'coin' | 'gem' | 'powerup' | 'shield' | 'magnet' | 'speedBoost'
-    | 'hit' | 'damage' | 'gameOver' | 'respawn' | 'win'
+    | 'hit' | 'damage' | 'squish' | 'gameOver' | 'respawn' | 'win'
     | 'comboTrigger' | 'perfectTiming' | 'levelUp'
     | 'narrator_welcome' | 'narrator_danger' | 'narrator_egg' | 'narrator_failure';
 
@@ -117,6 +117,10 @@ class UnifiedAudioManager {
     private eventBusUnsubs: (() => void)[] = [];
 
     /** Очистка при закрытии вкладки (beforeunload) */
+    private resumePending: { context: AudioContext; result: Promise<boolean> } | null = null;
+    private recoverAudio = () => {
+        if (document.visibilityState === 'visible' && this.ctx) void this.resumeIfNeeded(this.ctx);
+    };
     private beforeUnloadBound: (() => void) | null = null;
 
     private constructor() {
@@ -134,19 +138,17 @@ class UnifiedAudioManager {
      * Инициализация аудио системы (вызывать после пользовательского взаимодействия)
      */
     public async init(): Promise<boolean> {
-        if (this.initialized && this.ctx?.state === 'running') {
-            return true;
-        }
-
         try {
             // Создаем или возобновляем AudioContext
             if (!this.ctx) {
-                this.ctx = new (window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext)();
+                const Audio = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+                if (!Audio) return false;
+                this.ctx = new Audio();
             }
 
-            if (this.ctx.state === 'suspended') {
-                await this.ctx.resume();
-            }
+            const context = this.ctx;
+            if (!await this.resumeIfNeeded(context) || this.ctx !== context) return false;
+            if (this.initialized) return true;
 
             // Создаем граф узлов
             this.setupAudioGraph();
@@ -162,6 +164,8 @@ class UnifiedAudioManager {
             if (typeof window !== 'undefined' && !this.beforeUnloadBound) {
                 this.beforeUnloadBound = () => this.destroy();
                 window.addEventListener('beforeunload', this.beforeUnloadBound);
+                window.addEventListener('pageshow', this.recoverAudio);
+                document.addEventListener('visibilitychange', this.recoverAudio);
             }
             if (import.meta.env.DEV) {
                 console.log('🎵 Unified Audio Manager initialized');
@@ -238,7 +242,15 @@ class UnifiedAudioManager {
         const unsub = (fn: () => void) => {
             this.eventBusUnsubs.push(fn);
         };
-        unsub(eventBus.on('player:collect', (data) => this.playSFX('coin', { volume: 0.8, pitch: 1.0 + (data.points > 100 ? 0.2 : 0) })));
+        unsub(eventBus.on('player:collect', ({ type, combo }) => {
+            if (type === 'coin') this.playSFX('coin', { volume: 0.72, pitch: 1.0 + Math.min(0.42, (combo ?? 0) * 0.045) });
+            else if (type === 'shield' || type === 'magnet') this.playSFX(type);
+            else this.playSFX('gem', { volume: 0.64, pitch: 1.23 });
+        }));
+        unsub(eventBus.on('player:slide-knockout', () => {
+            this.playSFX('squish', { volume: 0.75 });
+            this.playHaptic('light');
+        }));
         unsub(eventBus.on('player:hit', () => this.playSFX('hit', { volume: 0.9, pitch: 0.8 })));
         unsub(eventBus.on('player:death', () => {
             this.playSFX('gameOver', { pitch: 0.5 });
@@ -286,6 +298,8 @@ class UnifiedAudioManager {
         this.stopListening();
         if (typeof window !== 'undefined' && this.beforeUnloadBound) {
             window.removeEventListener('beforeunload', this.beforeUnloadBound);
+            window.removeEventListener('pageshow', this.recoverAudio);
+            document.removeEventListener('visibilitychange', this.recoverAudio);
             this.beforeUnloadBound = null;
         }
         if (this.dynamicAudioManager) {
@@ -296,6 +310,7 @@ class UnifiedAudioManager {
             this.ctx?.close().catch(() => {});
         }
         this.ctx = null;
+        this.resumePending = null;
         this.masterGain = null;
         this.musicGain = null;
         this.sfxGain = null;
@@ -379,6 +394,9 @@ class UnifiedAudioManager {
             case 'speedBoost':
                 this._playPowerUp();
                 break;
+            case 'squish':
+                this.playSquish(volume);
+                break;
             case 'hit':
             case 'damage':
                 this._playDamage();
@@ -400,22 +418,46 @@ class UnifiedAudioManager {
         }
     }
 
+    private resumeIfNeeded(context: AudioContext): Promise<boolean> {
+        if (context.state === 'running') return Promise.resolve(true);
+        if (context.state === 'closed') return Promise.resolve(false);
+        // Always issue the call inside a trusted tap when available: iOS may
+        // still have a pending (blocked) promise from a pageshow recovery.
+        if (this.resumePending?.context === context && !navigator.userActivation?.isActive) return this.resumePending.result;
+        const result = context.resume().then(() => context.state === 'running', () => false).finally(() => {
+            if (this.resumePending?.result === result) this.resumePending = null;
+        });
+        this.resumePending = { context, result };
+        return result;
+    }
+
     private ensureContext(): boolean {
-        if (!this.ctx) {
-            this.init();
+        if (!this.ctx || !this.initialized) return false;
+        if (this.ctx.state !== 'running') {
+            if (navigator.userActivation?.isActive) void this.resumeIfNeeded(this.ctx);
+            return false;
         }
+        return !!this.sfxGain;
+    }
 
-        if (!this.ctx) return false;
-
-        // CRITICAL: Handle context states
-        if (this.ctx.state === 'closed') {
-            this.ctx = null;
-            this.init();
-        } else if (this.ctx.state === 'suspended') {
-            this.ctx.resume().catch(() => {});
+    private playSquish(volume: number): void {
+        if (!this.ctx || !this.sfxGain) return;
+        const ctx = this.ctx;
+        for (const [offset, high, low, level] of [[0, 230, 71, .2], [.035, 410, 122, .09]]) {
+            const t = ctx.currentTime + offset!;
+            const voice = ctx.createOscillator();
+            const gain = ctx.createGain();
+            voice.type = offset === 0 ? 'triangle' : 'sine';
+            voice.frequency.setValueAtTime(high!, t);
+            voice.frequency.exponentialRampToValueAtTime(low!, t + .105);
+            gain.gain.setValueAtTime(.001, t);
+            gain.gain.linearRampToValueAtTime(Math.max(.002, level! * volume), t + .014);
+            gain.gain.exponentialRampToValueAtTime(.001, t + .13);
+            voice.connect(gain);
+            gain.connect(this.sfxGain);
+            voice.start(t);
+            voice.stop(t + .135);
         }
-
-        return !!(this.ctx && this.sfxGain && this.ctx.state !== 'closed');
     }
 
     private _playClick(): void {
@@ -1109,6 +1151,7 @@ class UnifiedAudioManager {
         }
 
         this.ctx = null;
+        this.resumePending = null;
         this.masterGain = null;
         this.musicGain = null;
         this.sfxGain = null;

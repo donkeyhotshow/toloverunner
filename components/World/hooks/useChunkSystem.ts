@@ -6,6 +6,7 @@ import { debugError } from '../../../utils/debug';
 import { validatePosition, validateScale } from '../../../utils/validation';
 import { gameObjectPool } from '../SharedPool';
 import { Color } from 'three';
+import { WEAK_BACTERIUM } from '../../../core/physics/slideKnockout';
 import { CHUNK_SIZE } from '../../../core/track/TrackSystem';
 
 /** Дистанція впереди игрока, которую держим сгенерированной */
@@ -15,17 +16,18 @@ const CHUNKS_PER_REQUEST = 8;
 
 // Map for safer lookups
 const ID_TO_TYPE_MAP: Record<number, ObjectType> = {
-    0: ObjectType.OBSTACLE,
+    0: ObjectType.OBSTACLE_JUMP,
     1: ObjectType.GENE,
     2: ObjectType.DNA_HELIX,
-    3: ObjectType.JUMP_BAR,
+    3: ObjectType.OBSTACLE_JUMP,
     4: ObjectType.COIN,
     5: ObjectType.SHIELD,
     6: ObjectType.SPEED_BOOST,
     7: ObjectType.MAGNET,
     8: ObjectType.OBSTACLE_JUMP,
     9: ObjectType.OBSTACLE_SLIDE,
-    10: ObjectType.OBSTACLE_DODGE
+    10: ObjectType.OBSTACLE_DODGE,
+    11: ObjectType.BACTERIA_HAPPY
 };
 
 const intToHex = (int: number) => '#' + new Color(int).getHexString();
@@ -79,23 +81,7 @@ export const useChunkSystem = (
                 const idx = i * stride;
                 const val = data[idx] ?? 0;
                 const typeIdx = Math.floor(val) || 0;
-                let type = ID_TO_TYPE_MAP[typeIdx] ?? ObjectType.OBSTACLE;
-
-                const zPos = data[idx + 3] ?? 0;
-                const r = Math.abs(Math.sin(zPos * 12.9898 + i * 78.233)) - Math.floor(Math.abs(Math.sin(zPos * 12.9898 + i * 78.233)));
-
-                if (type === ObjectType.OBSTACLE) {
-                    if (r < 0.3) type = ObjectType.GLOBUS_NORMAL;
-                    else if (r < 0.5) type = ObjectType.GLOBUS_ANGRY;
-                    else if (r < 0.6) type = ObjectType.VIRUS_KILLER_LOW;
-                    else if (r < 0.8) type = ObjectType.BACTERIA_LOW;
-                    else type = ObjectType.BACTERIA_HAPPY;
-                } else if (type === ObjectType.OBSTACLE_DODGE) {
-                    if (r < 0.5) type = ObjectType.BACTERIA_WALL;
-                    else type = ObjectType.MEMBRANE_WALL;
-                } else if (type === ObjectType.OBSTACLE_JUMP) {
-                    if (r < 0.3) type = ObjectType.GLOBUS_BOSS;
-                }
+                const type = ID_TO_TYPE_MAP[typeIdx] ?? ObjectType.OBSTACLE_JUMP;
 
                 const rawPosition: [number, number, number] = [
                     data[idx + 1] ?? 0,
@@ -117,6 +103,11 @@ export const useChunkSystem = (
                 const w = data[idx + 6];
                 if (h != null && Number.isFinite(h) && h > 0) newObj.height = h;
                 if (w != null && Number.isFinite(w) && w > 0) newObj.width = w;
+
+                if (type === ObjectType.BACTERIA_HAPPY) {
+                    newObj.width = WEAK_BACTERIUM.width;
+                    newObj.height = WEAK_BACTERIUM.height;
+                }
 
                 objectsRef.current.push(newObj);
 
@@ -177,11 +168,11 @@ export const useChunkSystem = (
         const timer = window.setTimeout(() => {
             performance.mark('tolove:track-ready');
             performance.mark('tolove:chunk-requested');
-            procGen.requestChunk(0, CHUNKS_PER_REQUEST, laneCount, biome);
+            procGen.requestChunk(0, CHUNKS_PER_REQUEST, laneCount, useStore.getState().biome);
             lastChunkDistance.current = CHUNKS_PER_REQUEST * CHUNK_SIZE;
         }, 0);
         return () => window.clearTimeout(timer);
-    }, [isPlaying, procGen, laneCount, biome, objectsRef, obstaclesRef, pickupsRef]);
+    }, [isPlaying, procGen, laneCount, objectsRef, obstaclesRef, pickupsRef]);
 
     return {
         checkChunkGeneration

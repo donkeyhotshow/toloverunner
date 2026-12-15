@@ -163,6 +163,7 @@ const AppContent: React.FC = () => {
     status === GameStatus.PLAYING ||
     status === GameStatus.COUNTDOWN ||
     status === GameStatus.PAUSED ||
+    status === GameStatus.FINISHING ||
     status === GameStatus.VICTORY ||
     status === GameStatus.GAME_OVER;
 
@@ -176,10 +177,10 @@ const AppContent: React.FC = () => {
   }
 
   return (
-    <div className="relative w-full h-screen bg-[#000033] overflow-hidden select-none">
+    <div className="relative w-full h-screen supports-[height:100dvh]:h-dvh bg-[#000033] overflow-hidden select-none">
 
           {/* 📰 PAPER TEXTURE OVERLAY - Comic print effect */}
-          <div className="paper-texture-overlay" />
+          <div className="paper-texture-overlay" style={status === GameStatus.PLAYING ? { opacity: 0.028 } : undefined} />
 
           {/* Gameplay textures are not needed for the menu's first paint. */}
           {(status === GameStatus.PLAYING || status === GameStatus.COUNTDOWN) && (
@@ -247,7 +248,7 @@ const AppContent: React.FC = () => {
                 }
 
                 scene.background = new THREE.Color('#1a0515'); // Dark organic purple
-                scene.fog = new THREE.FogExp2('#1a0515', 0.001); // Slightly denser organic fog
+                scene.fog = new THREE.Fog('#29182c', 28, 108); // Softly fades the track before instances are culled
 
                 // Enable color management
                 THREE.ColorManagement.enabled = true;

@@ -1,3 +1,4 @@
+import { unifiedAudio } from '../../../core/audio/UnifiedAudioManager';
 import React from 'react';
 import { Play, Home } from 'lucide-react';
 import { useStore } from '../../../store';
@@ -12,7 +13,10 @@ export const PauseScreen: React.FC = () => {
     const setStatus = useStore(s => s.setStatus);
     const resetGame = useStore(s => s.resetGame);
 
-    const handleResume = () => setStatus(GameStatus.PLAYING);
+    const handleResume = () => {
+        void unifiedAudio.init();
+        setStatus(GameStatus.PLAYING);
+    };
     const handleMenu = () => resetGame();
 
     return (

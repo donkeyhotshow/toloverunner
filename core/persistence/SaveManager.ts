@@ -20,6 +20,8 @@ export interface PlayerStats {
     losses: number;
     gamesPlayed: number;
     bestScore: number;
+    /** Missing on existing v3 saves. */
+    bestRunDistance?: number;
     totalScore: number;
     totalPlayTime: number;
     totalCoinsCollected: number;
@@ -66,6 +68,7 @@ const DEFAULT_STATS: PlayerStats = {
     losses: 0,
     gamesPlayed: 0,
     bestScore: 0,
+    bestRunDistance: 0,
     totalScore: 0,
     totalPlayTime: 0,
     totalCoinsCollected: 0,

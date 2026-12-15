@@ -2,6 +2,9 @@ import React, { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { AnimState } from './PlayerController';
+import { runnerScaleY } from './runnerPose';
+import { damp } from '../../utils/damp';
+import { InkOutline } from '../World/InkOutline';
 
 export interface ToonSpermProps {
   speed?: number;
@@ -10,15 +13,46 @@ export interface ToonSpermProps {
   animState?: React.MutableRefObject<AnimState>;
   landSquash?: React.MutableRefObject<number>;
   lateralTilt?: React.MutableRefObject<number>;
+  sliding?: React.MutableRefObject<boolean>;
+  dash?: React.MutableRefObject<boolean>;
+  frozen?: boolean;
 }
 
-const TAIL_COUNT = 20;
-const SEG_SPACING = 0.175;
-const HIST_SIZE = 160;
+const TAIL_RINGS = 22;
+const TAIL_SIDES = 8;
+const TAIL_LENGTH = 2.55;
+const HEAD_RADIUS = 0.57;
+const HEAD_OUTLINE_SCALE = 1.04;
+const RING_COS = Array.from({ length: TAIL_SIDES }, (_, i) => Math.cos(i * Math.PI * 2 / TAIL_SIDES));
+const RING_SIN = Array.from({ length: TAIL_SIDES }, (_, i) => Math.sin(i * Math.PI * 2 / TAIL_SIDES));
+
+function createTailGeometry() {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(
+    new Float32Array(TAIL_RINGS * TAIL_SIDES * 3), 3
+  ).setUsage(THREE.DynamicDrawUsage));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(
+    new Float32Array(TAIL_RINGS * TAIL_SIDES * 3), 3
+  ).setUsage(THREE.DynamicDrawUsage));
+  const indices: number[] = [];
+  for (let i = 0; i < TAIL_RINGS - 1; i++) {
+    for (let j = 0; j < TAIL_SIDES; j++) {
+      const a = i * TAIL_SIDES + j;
+      const b = i * TAIL_SIDES + (j + 1) % TAIL_SIDES;
+      indices.push(a, b, a + TAIL_SIDES, b, b + TAIL_SIDES, a + TAIL_SIDES);
+    }
+  }
+  const end = (TAIL_RINGS - 1) * TAIL_SIDES;
+  for (let i = 1; i < TAIL_SIDES - 1; i++) {
+    indices.push(0, i + 1, i, end, end + i, end + i + 1);
+  }
+  geometry.setIndex(indices);
+  return geometry;
+}
 
 /**
  * Readable toon sperm: clear run wave, stretch on jump, squash on land.
- * Tail uses a history buffer so it lags behind the head like a real flagellum.
+ * A continuous tapered mesh stays attached even during jumps and lane changes.
  */
 export const ToonSperm: React.FC<ToonSpermProps> = ({
   speed = 1,
@@ -27,270 +61,202 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
   animState,
   landSquash,
   lateralTilt,
+  sliding,
+  dash,
+  frozen = false,
 }) => {
   const groupRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);
   const headRef = useRef<THREE.Mesh>(null);
-  const tailGroupRef = useRef<THREE.Group>(null);
-  const tailSegRefs = useRef<(THREE.Mesh | null)[]>(Array(TAIL_COUNT).fill(null));
-
-  const xHistRef = useRef(new Float32Array(HIST_SIZE));
-  const yHistRef = useRef(new Float32Array(HIST_SIZE));
-  const histPtrRef = useRef(0);
+  const faceRef = useRef<THREE.Group>(null);
+  const cameraInFace = useRef(new THREE.Vector3());
+  const leftEye = useRef<THREE.Group>(null);
+  const rightEye = useRef<THREE.Group>(null);
   const runPhaseRef = useRef(0);
+  const timeRef = useRef(0);
+  const styleRef = useRef({ amplitude: 0.32, drag: 0, length: TAIL_LENGTH, lift: 0 });
+  const tailCenters = useMemo(() => Array.from({ length: TAIL_RINGS }, () => new THREE.Vector3()), []);
+  const tailFrame = useMemo(() => ({ tangent: new THREE.Vector3(), across: new THREE.Vector3(), up: new THREE.Vector3() }), []);
+  const tailRoot = useMemo(() => new THREE.Vector3(), []);
 
-  const headGeo = useMemo(() => new THREE.SphereGeometry(0.52, 32, 32), []);
-  const headOutlineGeo = useMemo(() => new THREE.SphereGeometry(0.52, 32, 32), []);
-  const eyeGeo = useMemo(() => new THREE.SphereGeometry(0.09, 16, 16), []);
-  const pupilGeo = useMemo(() => new THREE.SphereGeometry(0.048, 10, 10), []);
+  const headGeo = useMemo(() => new THREE.SphereGeometry(HEAD_RADIUS, 28, 20).scale(.98, 1.0, 1.05), []);
+  const eyeGeo = useMemo(() => new THREE.SphereGeometry(0.116, 16, 12), []);
+  const pupilGeo = useMemo(() => new THREE.SphereGeometry(0.060, 10, 10), []);
   const hlGeo = useMemo(() => new THREE.SphereGeometry(0.022, 8, 8), []);
-  const nucleusGeo = useMemo(() => new THREE.SphereGeometry(0.22, 20, 20), []);
-  const outerGlowGeo = useMemo(() => new THREE.SphereGeometry(0.62, 24, 24), []);
-  const innerGlowGeo = useMemo(() => new THREE.SphereGeometry(0.54, 24, 24), []);
-  const tailGeos = useMemo(
-    () =>
-      Array.from({ length: TAIL_COUNT }, (_, i) => {
-        const r = 0.175 * Math.pow(0.87, i);
-        return new THREE.SphereGeometry(Math.max(0.035, r), 12, 10);
-      }),
-    []
-  );
+  const tailGeo = useMemo(() => createTailGeometry(), []);
 
-  const bodyMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: '#F7FBFF',
-        roughness: 0.34,
-        metalness: 0,
-        emissive: '#5D78A8',
-        emissiveIntensity: 0.22,
-        depthTest: false,
-        depthWrite: false,
-      }),
-    []
-  );
+  const toonGradient = useMemo(() => {
+    const texture = new THREE.DataTexture(new Uint8Array([82, 82, 82, 255, 155, 155, 155, 255, 249, 249, 249, 255]), 3, 1, THREE.RGBAFormat);
+    texture.minFilter = THREE.NearestFilter;
+    texture.magFilter = THREE.NearestFilter;
+    texture.generateMipmaps = false;
+    texture.needsUpdate = true;
+    return texture;
+  }, []);
+  const bodyMat = useMemo(() => new THREE.MeshToonMaterial({
+    color: '#FFFFFF',
+    gradientMap: toonGradient,
+    emissive: '#8498BC',
+    emissiveIntensity: 0.25,
+  }), [toonGradient]);
 
-  const outlineMat = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        color: '#24304A',
-        side: THREE.BackSide,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1,
-      }),
-    []
-  );
-
+  const stripeGeo = useMemo(() => new THREE.SphereGeometry(1, 16, 10), []);
+  const shineMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#faffff', toneMapped: false }), []);
+  const smileGeo = useMemo(() => new THREE.TorusGeometry(0.107, 0.021, 6, 16, Math.PI * 0.72), []);
   const eyeWhiteMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#FFFFFF' }), []);
   const eyeBlackMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#111111' }), []);
   const eyeHlMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#FFFFFF' }), []);
 
-  const nucleusMat = useMemo(
-    () =>
-      new THREE.MeshToonMaterial({
-        color: '#BFC8FF',
-        emissive: '#8899FF',
-        emissiveIntensity: 0.28,
-      }),
-    []
-  );
+  const tailMat = useMemo(() => new THREE.MeshToonMaterial({
+    color: '#C9E9F1',
+    gradientMap: toonGradient,
+    emissive: '#497DA5',
+    emissiveIntensity: 0.19,
+  }), [toonGradient]);
+  React.useEffect(() => () => {
+    for (const geo of [headGeo, eyeGeo, pupilGeo, hlGeo, tailGeo, smileGeo, stripeGeo]) geo.dispose();
+    for (const mat of [bodyMat, tailMat, eyeWhiteMat, eyeBlackMat, eyeHlMat, shineMat]) mat.dispose();
+    toonGradient.dispose();
+  }, [toonGradient, headGeo, eyeGeo, pupilGeo, hlGeo, tailGeo, smileGeo, stripeGeo, bodyMat, tailMat, eyeWhiteMat, eyeBlackMat, eyeHlMat, shineMat]);
 
-  const outerGlowMat = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        color: '#AEE3FF',
-        transparent: true,
-        opacity: 0.1,
-        side: THREE.BackSide,
-        depthTest: false,
-        depthWrite: false,
-      }),
-    []
-  );
-  const innerGlowMat = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        color: '#DDEEFF',
-        transparent: true,
-        opacity: 0.14,
-        side: THREE.BackSide,
-        depthTest: false,
-        depthWrite: false,
-      }),
-    []
-  );
-
-  const tailMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: '#D8F1FF',
-        roughness: 0.28,
-        metalness: 0,
-        emissive: '#5274A8',
-        emissiveIntensity: 0.16,
-        depthTest: false,
-        depthWrite: false,
-      }),
-    []
-  );
-
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
+    if (frozen) return;
     const dt = Math.min(delta, 1 / 20);
-    const spd = Math.max(speed, 0.4);
+    timeRef.current += dt;
+    const spd = THREE.MathUtils.clamp(speed > 4 ? speed / 32 : speed, 0.4, 2.4);
     const anim = animState?.current ?? (isJumping ? 'jump' : 'run');
-    const inAir = anim === 'jump' || anim === 'fall';
-
-    const runFreq = inAir ? 2.2 : 5.2 + spd * 0.35;
-    runPhaseRef.current += dt * runFreq;
+    const inAir = anim !== 'run';
+    const isSliding = sliding?.current ?? false;
+    const isDashing = dash?.current ?? false;
+    const turn = lateralTilt?.current ?? 0;
+    runPhaseRef.current += dt * (isDashing ? 12 : inAir ? 5 : 7 + spd * 1.9);
     const phase = runPhaseRef.current;
-
-    const lx = lateralTilt?.current ?? 0;
-    const ptr = (histPtrRef.current + 1) % HIST_SIZE;
-    histPtrRef.current = ptr;
-
-    const bobAmp = inAir ? 0.015 : 0.055;
-    const headBob = Math.sin(phase * 1.15) * bobAmp;
-    xHistRef.current[ptr] = lx;
-    yHistRef.current[ptr] = headBob;
+    const headBob = Math.sin(phase * 1.1) * (isSliding ? 0.009 : inAir ? 0.012 : 0.032);
+    const pitch = isSliding ? 0.09 : anim === 'jump' ? -0.24 : anim === 'fall' ? 0.22 : -0.06;
+    const flash = isDashing ? 1 : 0;
+    bodyMat.emissiveIntensity = damp(bodyMat.emissiveIntensity, 0.31 + 0.68 * flash, 16, dt);
+    tailMat.emissiveIntensity = damp(tailMat.emissiveIntensity, 0.17 + 0.78 * flash, 16, dt);
 
     if (headRef.current) {
       headRef.current.position.y = headBob;
-      const pitch =
-        anim === 'jump' ? -0.18 : anim === 'fall' ? 0.12 : Math.sin(phase * 0.9) * 0.06;
-      headRef.current.rotation.x = THREE.MathUtils.lerp(
-        headRef.current.rotation.x,
-        pitch,
-        1 - Math.exp(-10 * dt)
-      );
-      headRef.current.rotation.z = Math.sin(phase * 0.85) * 0.07;
+      headRef.current.rotation.x = damp(headRef.current.rotation.x, pitch, 10, dt);
+      headRef.current.rotation.y = damp(headRef.current.rotation.y, -turn * 0.28, 12, dt);
+      headRef.current.rotation.z = Math.sin(phase * 0.75) * 0.038;
     }
 
     if (bodyRef.current) {
       const squeeze = landSquash?.current ?? 0;
-      let targetScaleY = 1.0;
-      let targetScaleXZ = 1.0;
+      const targetY = runnerScaleY(anim, isSliding, isDashing, squeeze);
+      const targetWidth = Math.min(1.18, 1 / Math.sqrt(targetY));
+      const rate = isSliding ? 44 : squeeze > 0 ? 29 : 13;
+      const pose = bodyRef.current;
+      pose.scale.set(
+        damp(pose.scale.x, targetWidth, rate, dt),
+        damp(pose.scale.y, targetY, rate, dt),
+        damp(pose.scale.z, isDashing ? 1.22 : isSliding ? 1.18 : targetWidth, rate, dt)
+      );
+      pose.rotation.z = damp(pose.rotation.z, -turn * (inAir ? 0.29 : 0.21), 12, dt);
+      // Keep the lowest point of the actual scaled head just above the road
+      // through crouches, banks and landing recovery.
+      const sin = Math.sin(pose.rotation.z);
+      const cos = Math.cos(pose.rotation.z);
+      const radiusY = HEAD_RADIUS * HEAD_OUTLINE_SCALE * Math.hypot(pose.scale.x * sin, pose.scale.y * cos);
+      pose.position.y = radiusY - headBob * pose.scale.y * cos + 0.026;
+    }
 
-      if (anim === 'jump') {
-        targetScaleY = 1.38;
-        targetScaleXZ = 0.72;
-      } else if (anim === 'fall') {
-        targetScaleY = 0.88;
-        targetScaleXZ = 1.12;
-      } else if (anim === 'land' && squeeze > 0) {
-        targetScaleY = 1.0 - squeeze * 0.48;
-        targetScaleXZ = 1.0 + squeeze * 0.55;
-      } else {
-        const stride = Math.sin(phase * 2) * 0.04;
-        targetScaleY = 1.0 + stride;
-        targetScaleXZ = 1.0 - stride * 0.6;
+    const face = faceRef.current;
+    if (face) {
+      // Gameplay travels down -Z while the chase camera is behind at +Z.
+      // Use the animated model's local space so banks and jump pitch cannot
+      // reveal eyes around the silhouette from a rear-facing camera.
+      camera.getWorldPosition(cameraInFace.current);
+      face.visible = face.worldToLocal(cameraInFace.current).z > HEAD_RADIUS;
+      if (face.visible) {
+        const blinkClock = (timeRef.current + 0.63) % 3.9;
+        const blink = 1 - 0.84 * Math.max(0, 1 - Math.abs(blinkClock - 3.72) / 0.095);
+        if (leftEye.current) leftEye.current.scale.y = blink;
+        if (rightEye.current) rightEye.current.scale.y = blink;
       }
+    }
 
-      const lerpF = anim === 'land' ? 0.32 : anim === 'jump' ? 0.2 : 0.14;
-      bodyRef.current.scale.y += (targetScaleY - bodyRef.current.scale.y) * lerpF;
-      bodyRef.current.scale.x += (targetScaleXZ - bodyRef.current.scale.x) * lerpF;
-      bodyRef.current.scale.z += (targetScaleXZ - bodyRef.current.scale.z) * lerpF;
-
-      const tilt = lx * 0.16;
-      bodyRef.current.rotation.z = THREE.MathUtils.lerp(
-        bodyRef.current.rotation.z,
-        -tilt,
-        1 - Math.exp(-12 * dt)
+    const style = styleRef.current;
+    style.amplitude = damp(style.amplitude, isDashing ? 0.20 : isSliding ? 0.13 : inAir ? 0.27 : 0.38, 12, dt);
+    style.drag = damp(style.drag, turn, 8, dt);
+    style.length = damp(style.length, TAIL_LENGTH * (isDashing ? 1.18 : isSliding ? 0.93 : 1), 10, dt);
+    style.lift = damp(style.lift, isSliding ? -0.14 : anim === 'jump' ? -0.22 : anim === 'fall' ? 0.24 : 0.035, 10, dt);
+    // Anchor the first ring under the animated head after its banks and squash.
+    const pose = bodyRef.current;
+    tailRoot.set(0, headBob - 0.32, 0.40);
+    if (pose) {
+      pose.updateMatrix();
+      tailRoot.applyMatrix4(pose.matrix);
+    }
+    const positions = tailGeo.getAttribute('position');
+    const normals = tailGeo.getAttribute('normal');
+    for (let i = 0; i < TAIL_RINGS; i++) {
+      const t = i / (TAIL_RINGS - 1);
+      const wave = phase - t * 6.8;
+      const drop = Math.sin(Math.PI * Math.min(1, t * 2.3) / 2) * (isSliding ? .075 : .29);
+      tailCenters[i]!.set(
+        tailRoot.x + ((.36 + Math.sin(wave) * style.amplitude) - style.drag * .60) * t + .32 * Math.sin(Math.PI * t),
+        Math.max(.07, tailRoot.y - drop + (Math.cos(wave) * (isSliding ? .035 : .105) + style.lift) * t),
+        tailRoot.z + style.length * 1.16 * t,
       );
     }
-
-    if (tailGroupRef.current) {
-      let prevX = 0;
-      let prevY = 0;
-      let prevZ = 0;
-
-      const waveAmp = (inAir ? 0.12 : 0.22) * (0.7 + spd * 0.15);
-      const waveFreq = 3.8 + spd * 0.25;
-
-      for (let i = 0; i < TAIL_COUNT; i++) {
-        const seg = tailSegRefs.current[i];
-        if (!seg) continue;
-
-        const t = i / (TAIL_COUNT - 1);
-        const delay = (i + 1) * 4;
-        const histI = ((ptr - delay) % HIST_SIZE + HIST_SIZE) % HIST_SIZE;
-        const sampledLX = xHistRef.current[histI] ?? 0;
-        const sampledBob = yHistRef.current[histI] ?? 0;
-
-        const lagX = (sampledLX - lx) * (1.1 + t * 0.6);
-        const wave =
-          Math.sin(phase * waveFreq - i * 0.55) * waveAmp * (0.35 + t * 0.9);
-        const verticalWave =
-          Math.cos(phase * (waveFreq * 0.7) - i * 0.4) * waveAmp * 0.35 * (0.4 + t);
-
-        const segZ = 0.32 + i * SEG_SPACING;
-        const segX = lagX + wave;
-        const segY = sampledBob * (1 - t * 0.35) + verticalWave;
-
-        seg.position.set(segX, segY, segZ);
-
-        if (i === 0) {
-          const dx = segX;
-          const dy = segY - (headRef.current?.position.y ?? 0);
-          const dz = segZ;
-          seg.rotation.z = Math.atan2(dx, dz) * 0.7;
-          seg.rotation.x = Math.atan2(dy, dz) * 0.7 + Math.PI / 2;
-        } else {
-          const dx = segX - prevX;
-          const dy = segY - prevY;
-          const dz = segZ - prevZ;
-          seg.rotation.z = Math.atan2(dx, dz) * 0.85;
-          seg.rotation.x = Math.atan2(dy, dz) * 0.85 + Math.PI / 2;
-        }
-
-        prevX = segX;
-        prevY = segY;
-        prevZ = segZ;
+    const { tangent, across, up } = tailFrame;
+    for (let i = 0; i < TAIL_RINGS; i++) {
+      const center = tailCenters[i]!;
+      tangent.subVectors(tailCenters[Math.min(TAIL_RINGS - 1, i + 1)]!, tailCenters[Math.max(0, i - 1)]!).normalize();
+      across.set(tangent.z, 0, -tangent.x).normalize();
+      up.crossVectors(tangent, across);
+      const radius = 0.139 * (1 - i / (TAIL_RINGS - 1)) ** 1.40 + 0.010;
+      for (let j = 0; j < TAIL_SIDES; j++) {
+        const u = RING_COS[j]! * radius;
+        const v = RING_SIN[j]! * radius;
+        const nx = RING_COS[j]!;
+        const ny = RING_SIN[j]!;
+        normals.setXYZ(i * TAIL_SIDES + j, across.x * nx + up.x * ny,
+          across.y * nx + up.y * ny, across.z * nx + up.z * ny);
+        positions.setXYZ(i * TAIL_SIDES + j, center.x + across.x * u + up.x * v,
+          center.y + across.y * u + up.y * v, center.z + across.z * u + up.z * v);
       }
     }
+    positions.needsUpdate = true;
+    normals.needsUpdate = true;
   });
 
   return (
     <group ref={groupRef} scale={scale * 0.82} frustumCulled={false} renderOrder={10}>
-      <mesh geometry={outerGlowGeo} material={outerGlowMat} position={[0, 0.1, 0]} renderOrder={0} frustumCulled={false} />
-      <mesh geometry={innerGlowGeo} material={innerGlowMat} position={[0, 0.1, 0]} renderOrder={0} frustumCulled={false} />
 
-      <group ref={bodyRef} position={[0, 0, 0]}>
-        <mesh ref={headRef} geometry={headGeo} material={bodyMat} position={[0, 0.1, -0.05]} renderOrder={11} frustumCulled={false}>
-          <mesh geometry={headOutlineGeo} material={outlineMat} scale={[1.08, 1.08, 1.08]} frustumCulled={false} />
-          <mesh geometry={nucleusGeo} material={nucleusMat} position={[0, 0.04, 0]} frustumCulled={false} />
-
-          <group position={[-0.19, 0.14, 0.38]}>
-            <mesh geometry={eyeGeo} material={eyeWhiteMat} frustumCulled={false}>
-              <mesh geometry={pupilGeo} material={eyeBlackMat} position={[0.01, -0.01, 0.04]} frustumCulled={false} />
-              <mesh geometry={hlGeo} material={eyeHlMat} position={[-0.02, 0.03, 0.07]} frustumCulled={false} />
-            </mesh>
+      <group ref={bodyRef} position={[0, HEAD_RADIUS * HEAD_OUTLINE_SCALE + 0.026, 0]}>
+        <mesh ref={headRef} name="RunnerHead" geometry={headGeo} material={bodyMat} position={[0, 0, -0.015]} renderOrder={11} frustumCulled={false}>
+          <InkOutline name="RunnerHeadInk" pixels={2.9} />
+          {/* Rounded rear markings read from the chase camera without exposing eyes. */}
+          <group name="RunnerRearMarkings">
+            <mesh geometry={stripeGeo} material={shineMat} position={[-.16, .20, .584]}
+                rotation={[-.31, -.30, -.37]} scale={[.079, .133, .061]} />
           </group>
 
-          <group position={[0.2, 0.15, 0.4]}>
-            <mesh geometry={eyeGeo} material={eyeWhiteMat} frustumCulled={false}>
-              <mesh geometry={pupilGeo} material={eyeBlackMat} position={[0.01, -0.015, 0.06]} frustumCulled={false} />
-              <mesh geometry={hlGeo} material={eyeHlMat} position={[-0.025, 0.035, 0.08]} frustumCulled={false} />
-            </mesh>
+          <group name="RunnerFaceForward" ref={faceRef} rotation={[0, Math.PI, 0]} visible={false}>
+            <group ref={leftEye} position={[-0.213, 0.18, 0.492]}>
+              <mesh geometry={eyeGeo} material={eyeWhiteMat} frustumCulled={false}>
+                <mesh geometry={pupilGeo} material={eyeBlackMat} position={[0.014, -0.014, 0.1]} frustumCulled={false} />
+                <mesh geometry={hlGeo} material={eyeHlMat} position={[-0.008, 0.008, 0.148]} frustumCulled={false} />
+              </mesh>
+            </group>
+
+            <group ref={rightEye} position={[0.213, 0.18, 0.492]}>
+              <mesh geometry={eyeGeo} material={eyeWhiteMat} frustumCulled={false}>
+                <mesh geometry={pupilGeo} material={eyeBlackMat} position={[-0.014, -0.014, 0.1]} frustumCulled={false} />
+                <mesh geometry={hlGeo} material={eyeHlMat} position={[-0.034, 0.008, 0.148]} frustumCulled={false} />
+              </mesh>
+            </group>
+            <mesh geometry={smileGeo} material={eyeBlackMat} position={[0, 0.055, 0.56]} rotation={[0, 0, Math.PI * 1.14]} />
           </group>
         </mesh>
-      </group>
-
-      <group ref={tailGroupRef} position={[0, 0, 0]} renderOrder={12}>
-        {Array.from({ length: TAIL_COUNT }, (_, i) => (
-          <mesh
-            key={i}
-            ref={(el) => {
-              tailSegRefs.current[i] = el;
-            }}
-            geometry={tailGeos[i]}
-            material={tailMat}
-            frustumCulled={false}
-          >
-            <mesh geometry={tailGeos[i]} material={outlineMat} scale={[1.15, 1.15, 1.15]} frustumCulled={false} />
-          </mesh>
-        ))}
+        <mesh name="RunnerTail" geometry={tailGeo} material={tailMat} frustumCulled={false}>
+          <InkOutline name="RunnerTailInk" pixels={1.55} />
+        </mesh>
       </group>
     </group>
   );

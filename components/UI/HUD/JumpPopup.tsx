@@ -24,10 +24,10 @@ export const JumpPopup: React.FC = () => {
     return (
         <>
             <div className="absolute left-[15%] top-[40%] pointer-events-none z-[75] animate-fly-fast font-bangers text-6xl text-comic-yellow text-stroke-thick drop-shadow-md">
-                JUMP!
+                СТРИБОК!
             </div>
             <div className="absolute right-[15%] top-[40%] pointer-events-none z-[75] animate-fly-fast font-bangers text-6xl text-comic-yellow text-stroke-thick drop-shadow-md">
-                JUMP!
+                СТРИБОК!
             </div>
         </>
     );

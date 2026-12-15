@@ -1,10 +1,8 @@
-/**
- * Onomatopoeia Tags for Comic Vibes
- */
+/** Ukrainian sound effects for the comic overlays. */
 export const OnomatopoeiaTags = {
-    FAIL: ['OUCH!', 'WHAM!', 'BONK!', 'OOPS!', 'CRASH!'],
-    VICTORY: ['YEAH!', 'NICE!', 'GOTCHA!', 'SWEET!', 'RAD!'],
-    START: ['GO!', 'RUSH!', 'SPEED!', 'ZOOM!', 'FAST!'],
-    PERFECT: ['PERFECT!', 'FLAWLESS!', 'WOW!', 'AMAZING!'],
-    COMBO: ['POW!', 'BAM!', 'KAPOW!', 'BOOM!', 'SMASH!'],
+    FAIL: ['ОЙ!', 'ГЕП!', 'БАЦ!', 'ХРУСЬ!'],
+    VICTORY: ['Є!', 'ВДАЛОСЯ!', 'КЛАС!', 'ОГО!'],
+    START: ['РУШ!', 'ГАЙДА!', 'ШВИДШЕ!'],
+    PERFECT: ['ВЧАСНО!', 'ІДЕАЛЬНО!', 'ОГО!'],
+    COMBO: ['БАЦ!', 'ГЕП!', 'ОЦЕ ТАК!'],
 };

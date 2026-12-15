@@ -37,10 +37,21 @@ test('running across the finish triggers and persists victory', async ({ page })
   test.skip(!process.env.CI && !process.env.E2E_USE_DIST, 'Requires production QA build.');
   await openRunner(page, '/?qaGoal=12');
   await startRun(page);
+  await expect(page.getByTestId('finish-cinematic')).toBeVisible({ timeout: 60000 });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('toloverunner_v2') ?? '{}').stats?.wins)).toBe(1);
   await expect(page.getByTestId('victory-screen')).toBeVisible({ timeout: 60000 });
+  const finishMarks = await page.evaluate(() => performance.getEntriesByType('mark').map(mark => mark.name)
+    .filter(name => ['tolove:finish-scene-start', 'tolove:egg-entry', 'tolove:finish-scene-end'].includes(name)));
+  expect(finishMarks).toEqual(['tolove:finish-scene-start', 'tolove:egg-entry', 'tolove:finish-scene-end']);
+  const tape = page.getByTestId('finish-strip').locator('.strip-finish-tape').first();
+  await expect(tape).toHaveCSS('animation-name', 'strip-tape-left');
   const result = await state(page);
   expect(result.status).toBe('VICTORY');
   expect(result.distance).toBeGreaterThanOrEqual(12);
   expect(result.lives).toBeGreaterThan(0);
+  await expect(page.getByTestId('distance-record')).toHaveText(/Новий рекорд · 12 м/);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByTestId('menu-distance-record')).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('toloverunner_v2') ?? '{}').stats?.bestRunDistance)).toBe(12);
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}').stats?.wins ?? 0, 'toloverunner_v2')).toBe(1);
 });

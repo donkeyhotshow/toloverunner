@@ -5,14 +5,22 @@
  * Procedural - PATTERN BASED SYSTEM (Gold Master)
  * Uses predefined patterns for better gameplay flow.
  */
+import { RUNNER_HAZARDS } from '../../core/physics/runnerHazards';
 import { BiomeType } from '../../types';
-import { LANE_WIDTH, BIOME_CONFIG } from '../../constants';
+import { LANE_WIDTH } from '../../constants';
 import { PATTERNS, PatternDef, PatternDifficulty, TYPE_MAP_KEYS, POWERUP_POOL, ROAD_CHUNKS } from './PatternDefinitions';
 import { CurveHelper } from '../../core/utils/CurveHelper';
 
-import { entersSafeLane } from './SafeCourse';
+import { COIN_MIN_SPACING, coinTrailLane, entersSafeLane } from './SafeCourse';
+import { INTRO_END } from './IntroCourse';
 
-const HAZARDS = new Set(['OBSTACLE', 'JUMP_BAR', 'OBSTACLE_JUMP', 'OBSTACLE_SLIDE', 'OBSTACLE_DODGE']);
+const LATER_MICROBES = ['OBSTACLE_JUMP', 'BACTERIA_HAPPY', 'OBSTACLE_SLIDE', 'OBSTACLE_DODGE'] as const;
+const PROFILE = {
+    OBSTACLE_JUMP: RUNNER_HAZARDS.jump,
+    OBSTACLE_SLIDE: RUNNER_HAZARDS.slide,
+    OBSTACLE_DODGE: RUNNER_HAZARDS.dodge,
+    BACTERIA_HAPPY: RUNNER_HAZARDS.weak,
+} as const;
 
 class SimpleRNG {
     private seed: number;
@@ -45,7 +53,6 @@ export class ProceduralSystem {
     private callback: ((data: Float32Array) => void) | null = null;
 
     // Track distance to adjust difficulty
-    private totalGeneratedDistance = 0;
 
     constructor(seed: string) {
         this.generator = new SimpleRNG(seed);
@@ -55,7 +62,6 @@ export class ProceduralSystem {
     init(seed: string) {
         this.generator = new SimpleRNG(seed);
         this.routeOffset = Math.floor(this.generator.random() * 4);
-        this.totalGeneratedDistance = 0;
     }
 
     setCallback(cb: ((data: Float32Array) => void) | null) {
@@ -77,26 +83,24 @@ export class ProceduralSystem {
          let medBase = 1.0 - easyBase - hardBase;
          if (medBase < 0) medBase = 0;
 
-         // Add wave oscillation based on distance for periodic intensity changes
-         const waveLength = 500; // distance for a full wave cycle
-         const waveAmplitude = 0.15; // 15% oscillation magnitude
-         const wave = waveAmplitude * Math.sin((2 * Math.PI * dist) / waveLength);
-         // Apply wave to each base probability, ensuring they stay positive
-         let easy = easyBase * (1 + wave);
-         let med = medBase * (1 + wave);
-         let hard = hardBase * (1 + wave);
-         // Clamp to small positive minimum to avoid negative
-         const min = 0.001;
-         if (easy < min) easy = min;
-         if (med < min) med = min;
-         if (hard < min) hard = min;
+         // Alternate intense and recovery stretches. A common multiplier
+         // would vanish during normalization and have no effect.
+         const wave = Math.sin((2 * Math.PI * dist) / 540) * 0.22 * ease;
+         const easy = Math.max(0.001, easyBase + wave);
+         const med = Math.max(0.001, medBase - wave * 0.25);
+         const hard = Math.max(0.001, hardBase - wave * 0.75);
 
          const sum = easy + med + hard;
          return { easy: easy / sum, med: med / sum, hard: hard / sum };
      }
 
-    private selectPattern(_laneCount: number): PatternDef {
-        const probs = this.getDifficultyProbabilities(this.totalGeneratedDistance);
+    /** Mirroring keeps the authored lesson visible without blocking the reserved lane. */
+    introLessonLane(distance: number, preferred: number, width = 1.55, laneLimit = 1): number {
+        return entersSafeLane(preferred, width, distance, laneLimit, this.routeOffset) ? -preferred : preferred;
+    }
+
+    private selectPattern(distance: number): PatternDef {
+        const probs = this.getDifficultyProbabilities(distance);
         const r = this.generator.random();
 
         let targetDifficulty = PatternDifficulty.EASY;
@@ -105,7 +109,7 @@ export class ProceduralSystem {
         else targetDifficulty = PatternDifficulty.HARD;
 
         // Filter patterns by difficulty
-        const available = PATTERNS.filter(p => p.difficulty === targetDifficulty);
+        const available = PATTERNS.filter(p => p.difficulty === targetDifficulty && p.id !== 'proto_run_intro');
 
         // Fallback if no patterns for diff (shouldn't happen)
         if (available.length === 0) {
@@ -122,8 +126,8 @@ export class ProceduralSystem {
     }
 
     /** Выбор целого куска дороги (как в Subway Surfers) — один сегмент целиком */
-    private selectRoadChunk(): PatternDef | null {
-        const probs = this.getDifficultyProbabilities(this.totalGeneratedDistance);
+    private selectRoadChunk(distance: number): PatternDef | null {
+        const probs = this.getDifficultyProbabilities(distance);
         const r = this.generator.random();
 
         let targetDifficulty = PatternDifficulty.EASY;
@@ -165,7 +169,9 @@ export class ProceduralSystem {
         // Current generation pointer within this batch (integer steps for stability)
         const laneLimit = Math.max(0, Math.floor((laneCount - 1) / 2));
         let currentZ = Math.round(startZ / 2) * 2; // snap to 2-unit grid for stability
+        const batchStartZ = currentZ;
         const targetZ = currentZ - BATCH_LENGTH;
+        const coinPositions: number[] = [];
 
         // Keep adding patterns until we cover the batch length
         // Prefer whole road chunks for clearer prototype flow
@@ -173,7 +179,9 @@ export class ProceduralSystem {
 
         while (currentZ > targetZ) {
             const useChunk = this.generator.random() < USE_CHUNK_PROB && ROAD_CHUNKS.length > 0;
-            const pattern = useChunk ? this.selectRoadChunk() : this.selectPattern(laneCount);
+            const distance = Math.max(0, -currentZ);
+            const isIntro = distance < INTRO_END;
+            const pattern = isIntro ? PATTERNS[0] : useChunk ? this.selectRoadChunk(distance) : this.selectPattern(distance);
 
             if (!pattern || pattern.items.length === 0) {
                 const fillerType = TYPE_MAP_KEYS.GENE;
@@ -185,32 +193,45 @@ export class ProceduralSystem {
             }
 
             pattern.items.forEach(item => {
-                const typeId = TYPE_MAP_KEYS[item.type] || 0;
-                // Drop former outer-lane entries rather than piling them on the inner lanes.
+                // Authored legacy rows use generic obstacle IDs. Resolve them
+                // before clearance/placement; never swap art and rules after generation.
                 if (Math.abs(item.lane) > laneLimit) return;
-                const lane = item.lane;
-                
-                const z = currentZ - item.zOffset;
-                if (z <= targetZ || (HAZARDS.has(item.type) &&
-                    (-z < 24 || entersSafeLane(lane, item.width ?? 1, -z, laneLimit, this.routeOffset)))) return;
-                
-                const curve = CurveHelper.getCurveAt(z);
-                const x = curve.x + lane * LANE_WIDTH;
-                const baseY = item.yOffset ?? (typeId === TYPE_MAP_KEYS.OBSTACLE ? 0.7 : 0.5);
-                const y = curve.y + baseY;
-                
-                const height = item.height ?? 1;
-                const width = item.width ?? 1;
-
-                let color = item.color;
-
-                if (typeId === TYPE_MAP_KEYS.OBSTACLE && !color) {
-                    const cfg = BIOME_CONFIG[_biome];
-                    const cRoll = this.generator.random();
-                    color = cRoll < 0.5 ? cfg.glowColor : (cRoll < 0.85 ? cfg.wallColor : cfg.accentColor);
+                let lane = item.lane;
+                const z = (isIntro ? 0 : currentZ) - item.zOffset;
+                if (z <= targetZ || z > batchStartZ) return;
+                let type = item.type;
+                if (type === 'OBSTACLE') {
+                    const varied = Math.imul(Math.floor(-z) + 5 * lane, 0x9e3779b1) >>> 0;
+                    type = LATER_MICROBES[(varied >>> 29) % LATER_MICROBES.length] ?? 'OBSTACLE_JUMP';
+                } else if (type === 'JUMP_BAR') {
+                    type = 'OBSTACLE_JUMP';
+                }
+                const typeId = TYPE_MAP_KEYS[type];
+                const hazard = PROFILE[type as keyof typeof PROFILE];
+                const width = hazard?.width ?? item.width ?? 1;
+                if (hazard) {
+                    if (-z < 24) return;
+                    if (isIntro) lane = this.introLessonLane(-z, lane, width, laneLimit);
+                    if (entersSafeLane(lane, width, -z, laneLimit, this.routeOffset)) return;
+                }
+                if (type === 'COIN') {
+                    // Leave half a spacing at batch seams so two independent chunks cannot stack rings.
+                    if (z > batchStartZ - COIN_MIN_SPACING * .5 || z < targetZ + COIN_MIN_SPACING * .5) return;
+                    if (coinPositions.some(other => Math.abs(other - z) < COIN_MIN_SPACING)) return;
+                    const trail = isIntro && -z < 24 ? 0 : coinTrailLane(-z, laneLimit, this.routeOffset);
+                    if (trail === undefined) return;
+                    lane = trail;
+                    coinPositions.push(z);
                 }
 
-                if (item.type === 'COIN' && this.generator.random() < 0.02) {
+                const curve = CurveHelper.getCurveAt(z);
+                const x = curve.x + lane * LANE_WIDTH;
+                const baseY = hazard ? 0 : type === 'COIN' ? 0.46 : item.yOffset ?? 0.5;
+                const y = curve.y + baseY;
+                const height = hazard?.height ?? item.height ?? 1;
+                const color = item.color;
+
+                if (!isIntro && item.type === 'COIN' && this.generator.random() < 0.02) {
                     const pRoll = this.generator.random();
                     let cumulative = 0;
                     for (const p of POWERUP_POOL) {
@@ -226,14 +247,12 @@ export class ProceduralSystem {
                 pushObj(typeId, x, y, z, color, height, width);
             });
 
-            currentZ -= pattern.length;
-            const varyDist = useChunk ? 0 : (this.generator.random() * 5); 
+            currentZ = isIntro ? Math.max(targetZ, -INTRO_END) : currentZ - pattern.length;
+            const varyDist = useChunk || isIntro ? 0 : (this.generator.random() * 5);
             currentZ -= varyDist;
             
             currentZ = Math.floor(currentZ);
         }
-
-        this.totalGeneratedDistance += BATCH_LENGTH;
 
         const finalBuffer = buffer.slice(0, offset);
         if (this.callback) {

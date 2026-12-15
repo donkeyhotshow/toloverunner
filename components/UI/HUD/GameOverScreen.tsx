@@ -1,3 +1,4 @@
+import { BestDistance } from './BestDistance';
 import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { RotateCcw, Home } from 'lucide-react';
@@ -85,7 +86,7 @@ export const GameOverScreen: React.FC = () => {
                     </h1>
                     
                     {/* Subtitle */}
-                    <p className="text-center font-black text-xs uppercase tracking-[0.3em] text-black/40 mb-6">Спробуй покращити результат</p>
+                    <p className="text-center font-black text-xs uppercase tracking-[0.3em] text-black/40 mb-6">Не той поворот. Буває навіть у клітин.</p>
 
                     {isNewBestScore && (
                         <motion.div
@@ -123,7 +124,7 @@ export const GameOverScreen: React.FC = () => {
                             <div className="absolute inset-0 bg-halftone opacity-10" />
                             <div className="relative z-10">
                                 <div className="text-[10px] font-black uppercase mb-1 tracking-tighter opacity-70">ДИСТАНЦІЯ</div>
-                                <div className="font-bangers text-3xl leading-none">{Math.floor(Number(distance))}m</div>
+                                <div className="font-bangers text-3xl leading-none">{Math.floor(Number(distance))} м</div>
                             </div>
                         </motion.div>
                         <motion.div 
@@ -153,9 +154,11 @@ export const GameOverScreen: React.FC = () => {
                     </div>
 
                     {/* Buttons */}
+                    <BestDistance />
                     <div className="space-y-4">
                         {gems > 0 && (
                             <ComicButton
+                                data-testid="revive-button"
                                 onClick={() => revive()}
                                 variant="gold"
                                 size="lg"

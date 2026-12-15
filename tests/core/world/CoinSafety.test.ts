@@ -1,0 +1,30 @@
+import { expect, it } from 'vitest';
+import { BiomeType } from '../../../types';
+import { ProceduralSystem } from '../../../components/System/Procedural';
+import { COIN_HAZARD_BUFFER, COIN_MIN_SPACING } from '../../../components/System/SafeCourse';
+import { TYPE_MAP_KEYS } from '../../../components/System/PatternDefinitions';
+
+it('never puts a collectible ring beside either edge of a danger, even across chunk seams', () => {
+  for (const seed of ['north', 'tide', 'purple', 'ribs', 'reed']) {
+    const p = new ProceduralSystem(seed);
+    const hazards: Array<{ z: number, x: number }> = [];
+    const coins: Array<{ z: number, x: number, y: number }> = [];
+    p.setCallback(data => {
+      for (let i = 0; i < data.length; i += 7) {
+        const z = -(data[i + 3] ?? 0);
+        const x = data[i + 1] ?? 0;
+        if (data[i] === TYPE_MAP_KEYS.COIN) coins.push({ z, x, y: data[i + 2] ?? 0 });
+        if ((data[i] ?? -1) >= 8 && (data[i] ?? -1) <= 11) hazards.push({ z, x });
+      }
+    });
+    for (let at = 0; at < 3200; at += 160) p.requestChunk(-at, 8, 3, BiomeType.FALLOPIAN_TUBE);
+    expect(coins.length).toBeGreaterThan(45);
+    coins.sort((a,b) => a.z - b.z).forEach((coin, i) => {
+      expect(coin.y).toBeCloseTo(.46);
+      if (i > 0) expect(coin.z - (coins[i - 1]?.z ?? 0)).toBeGreaterThanOrEqual(COIN_MIN_SPACING - .001);
+      for (const obstacle of hazards) {
+        expect(coin.x === obstacle.x && Math.abs(coin.z - obstacle.z) <= COIN_HAZARD_BUFFER).toBe(false);
+      }
+    });
+  }
+});

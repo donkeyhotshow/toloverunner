@@ -8,7 +8,8 @@
 import React, { useRef, useMemo, useEffect } from 'react';
 import { Object3D, MeshToonMaterial } from 'three';
 import { InstancedMesh } from 'three';
-import { Outlines } from '../System/OutlinesShim';
+import { createGenePickup } from './genePickup';
+import { InkOutline } from './InkOutline';
 import { GameObject, ObjectType } from '../../types';
 import { SAFETY_CONFIG } from '../../constants';
 import { getGeometryPool } from '../../infrastructure/rendering/GeometryPool';
@@ -32,7 +33,6 @@ export const InstancedLevelObjects: React.FC<{
 
     const MAX_COUNT = SAFETY_CONFIG.MAX_OBJECTS;
     const pm = getPerformanceManager();
-    const showOutlines = pm.getCurrentQuality() >= QualityLevel.MEDIUM;
 
     // Smart culling: use frustum culling for performance
     // Only disable for very high quality mode where we want everything visible
@@ -43,7 +43,7 @@ export const InstancedLevelObjects: React.FC<{
 
     // GEOMETRIES
     const coinGeo = useMemo(() => getGeometryPool().getTorusGeometry(0.5, 0.15, 12, 16), []);
-    const geneGeo = useMemo(() => getGeometryPool().getOctahedronGeometry(0.6, 0), []);
+    const geneGeo = useMemo(() => createGenePickup(), []);
     const shieldGeo = useMemo(() => getGeometryPool().getSphereGeometry(0.7, 12, 12), []);
     const boostGeo = useMemo(() => getGeometryPool().getCylinderGeometry(0, 0.5, 1.2, 8, 1), []);
     const magnetGeo = useMemo(() => getGeometryPool().getTorusGeometry(0.5, 0.2, 8, 24), []);
@@ -72,8 +72,7 @@ export const InstancedLevelObjects: React.FC<{
         const mat = new MeshToonMaterial({
             color: '#1E90FF', // DodgerBlue
             emissive: '#00008B',
-            transparent: true,
-            opacity: 0.6
+            emissiveIntensity: 0.24
         });
         applyWorldBending(mat);
         return mat;
@@ -99,7 +98,8 @@ export const InstancedLevelObjects: React.FC<{
 
     useEffect(() => {
         return () => {
-            [coinGeo, geneGeo, shieldGeo, boostGeo, magnetGeo].forEach(g => getGeometryPool().release(g));
+            [coinGeo, shieldGeo, boostGeo, magnetGeo].forEach(g => getGeometryPool().release(g));
+            geneGeo.dispose();
             [coinMat, geneMat, shieldMat, boostMat, magnetMat].forEach(m => safeDispose(m));
         };
     }, [coinGeo, geneGeo, shieldGeo, boostGeo, magnetGeo, coinMat, geneMat, shieldMat, boostMat, magnetMat]);
@@ -115,14 +115,14 @@ export const InstancedLevelObjects: React.FC<{
             // PERF: Dynamic culling based on quality settings
             const quality = pm.getCurrentQuality();
             let cullBehind = 50;
-            let cullAhead = -600;
+            let cullAhead = -118;
             
             if (quality === QualityLevel.LOW) {
                 cullBehind = 30;
-                cullAhead = -300;
+                cullAhead = -118;
             } else if (quality === QualityLevel.MEDIUM) {
                 cullBehind = 40;
-                cullAhead = -500;
+                cullAhead = -118;
             }
             
             const CULL_BEHIND = cullBehind;
@@ -141,19 +141,30 @@ export const InstancedLevelObjects: React.FC<{
 
                 const curve = CurveHelper.getCurveAt(worldZ);
 
-                _dummy.position.set(curve.x + obj.position[0], obj.position[1] + 0.8, worldZ);
-                const pulse = 1.0 + Math.sin(time * 6 + i) * 0.12;
+                _dummy.position.set(curve.x + obj.position[0], obj.position[1] + (obj.type === ObjectType.COIN ? .16 : .43), worldZ);
+                const remaining = obj.collecting ?? 0;
+                const collectScale = remaining > 0 ? Math.min(1, (remaining / 0.35) ** 3) : 1;
+                if (remaining > 0) {
+                    _dummy.position.y += (1 - remaining / 0.35) * 0.75;
+                }
+                const pulse = (1.0 + Math.sin(time * 6 + i) * 0.12) * collectScale;
                 _dummy.scale.setScalar(pulse);
                 _dummy.rotation.set(0, time * 4 + i + curve.rotY, 0);
 
                 if (obj.type === ObjectType.COIN) {
                     if (coinCount >= MAX_COUNT / 2) continue;
-                    _dummy.scale.setScalar(0.9 * pulse);
+                    // Keep the ring readable up close without masking enemy silhouettes in depth.
+                    _dummy.rotation.y = time * 1.45 + obj.position[2] * .075;
+                    _dummy.rotation.z = .08;
+                    _dummy.position.y += Math.sin(time * 3.1 + obj.position[2] * .24) * .072;
+                    const coinSize = Math.max(.49, .64 - Math.max(0, -worldZ - 22) * .0024);
+                    _dummy.scale.setScalar(coinSize * pulse);
                     _dummy.updateMatrix();
                     coinMeshRef.current?.setMatrixAt(coinCount++, _dummy.matrix);
                 } else if (obj.type === ObjectType.GENE || obj.type === ObjectType.DNA_HELIX) {
                     if (geneCount >= MAX_COUNT / 4) continue;
-                    _dummy.rotation.x = time * 2;
+                    _dummy.rotation.x = .11;
+                    _dummy.rotation.y = time * 2.2 + i;
                     _dummy.updateMatrix();
                     geneMeshRef.current?.setMatrixAt(geneCount++, _dummy.matrix);
                 } else if (obj.type === ObjectType.SHIELD) {
@@ -164,7 +175,7 @@ export const InstancedLevelObjects: React.FC<{
                 } else if (obj.type === ObjectType.SPEED_BOOST) {
                     if (boostCount >= MAX_COUNT / 8) continue;
                     _dummy.rotation.x = Math.PI / 2;
-                    _dummy.scale.set(0.8, 2.0, 0.8);
+                    _dummy.scale.set(0.8 * collectScale, 2.0 * collectScale, 0.8 * collectScale);
                     _dummy.updateMatrix();
                     boostMeshRef.current?.setMatrixAt(boostCount++, _dummy.matrix);
                 } else if (obj.type === ObjectType.MAGNET) {
@@ -189,25 +200,25 @@ export const InstancedLevelObjects: React.FC<{
 
         registerGameLoopCallback('renderUpdate', callback);
         return () => unregisterGameLoopCallback('renderUpdate', callback);
-    }, [pickupsRef, totalDistanceRef, MAX_COUNT, showOutlines, _dummy]);
+    }, [pickupsRef, totalDistanceRef, MAX_COUNT, _dummy]);
 
     return (
         <group>
             {/* Pickups */}
             <instancedMesh ref={coinMeshRef} args={[coinGeo, coinMat, MAX_COUNT / 2]} frustumCulled={false} renderOrder={8}>
-                {showOutlines && <Outlines thickness={0.05} color="#000000" />}
+                <InkOutline name="CoinInk" pixels={1.8} />
             </instancedMesh>
             <instancedMesh ref={geneMeshRef} args={[geneGeo, geneMat, MAX_COUNT / 4]} frustumCulled={false} renderOrder={8}>
-                {showOutlines && <Outlines thickness={0.05} color="#000000" />}
+                <InkOutline name="GeneInk" pixels={1.8} />
             </instancedMesh>
             <instancedMesh ref={shieldMeshRef} args={[shieldGeo, shieldMat, MAX_COUNT / 8]} frustumCulled={false} renderOrder={8}>
-                {showOutlines && <Outlines thickness={0.05} color="#000000" />}
+                <InkOutline name="ShieldInk" pixels={1.8} />
             </instancedMesh>
             <instancedMesh ref={boostMeshRef} args={[boostGeo, boostMat, MAX_COUNT / 8]} frustumCulled={false} renderOrder={8}>
-                {showOutlines && <Outlines thickness={0.05} color="#000000" />}
+                <InkOutline name="BoostInk" pixels={1.8} />
             </instancedMesh>
             <instancedMesh ref={magnetMeshRef} args={[magnetGeo, magnetMat, MAX_COUNT / 8]} frustumCulled={false} renderOrder={8}>
-                {showOutlines && <Outlines thickness={0.05} color="#000000" />}
+                <InkOutline name="MagnetInk" pixels={1.8} />
             </instancedMesh>
         </group>
     );

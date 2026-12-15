@@ -14,8 +14,6 @@ import { ComicLeftPanel } from './ComicHUD/ComicLeftPanel';
 import { ComicRightPanel } from './ComicHUD/ComicRightPanel';
 
 import { PerfectTimingIndicator } from './HUD/PerfectTimingIndicator';
-import { JumpPopup } from './HUD/JumpPopup';
-import { MobileControls } from './HUD/MobileControls';
 import { CountdownScreen } from './CountdownScreen';
 import { PauseScreen } from './HUD/PauseScreen';
 import { GameOverScreen } from './HUD/GameOverScreen';
@@ -23,8 +21,8 @@ import { VictoryScreen } from './HUD/VictoryScreen';
 import { ShopScreen } from './HUD/ShopScreen';
 import { MainMenuScreen } from './HUD/MainMenuScreen';
 import { GrazeFeedback } from './GrazeFeedback';
-import { ComboDisplay } from './HUD/ComboDisplay';
-import { TutorialHint } from './HUD/TutorialHint';
+import { ComicMoments } from './ComicHUD/ComicMoments';
+import './ComicHUD/comic-strip.css';
 
 const ScreenTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <div className="w-full h-full flex items-center justify-center pointer-events-auto animate-fade-in">
@@ -37,6 +35,10 @@ export const HUD: React.FC = React.memo(() => {
     const zenMode = useStore(s => s.zenMode);
     const showPopups = useStore(s => s.showPopups);
     const isGameActive = useIsGameActive();
+    const skipFinish = () => {
+        const game = useStore.getState();
+        if (game.status === GameStatus.FINISHING) game.setStatus(GameStatus.VICTORY);
+    };
     const startGameplay = useStore(s => s.startGameplay);
 
     return (
@@ -54,22 +56,23 @@ export const HUD: React.FC = React.memo(() => {
                 data-active={isGameActive ? 'true' : 'false'}
             >
                 <ComicTopBar />
-                <ComicLeftPanel />
                 <ComicRightPanel />
+                <ComicMoments />
 
                 {showPopups && (
                     <>
                         <PerfectTimingIndicator />
-                        <JumpPopup />
                         <GrazeFeedback />
-                        <ComboDisplay />
                     </>
                 )}
 
-                <TutorialHint />
-
-                {status === GameStatus.PLAYING && <MobileControls />}
             </div>
+
+            {status === GameStatus.PLAYING && (
+                <div className="absolute inset-0 pointer-events-none" style={{ zIndex: UI_LAYERS.HUD }}>
+                    <ComicLeftPanel />
+                </div>
+            )}
 
             <div
                 className="absolute inset-0"
@@ -94,6 +97,13 @@ export const HUD: React.FC = React.memo(() => {
                     <ScreenTransition>
                         <GameOverScreen />
                     </ScreenTransition>
+                )}
+
+                {status === GameStatus.FINISHING && (
+                    <div className="finish-caption" data-testid="finish-cinematic">
+                        <strong>ФІНІШ!</strong>
+                        <button type="button" className="strip-paper" onClick={skipFinish}>До результату</button>
+                    </div>
                 )}
 
                 {status === GameStatus.VICTORY && (

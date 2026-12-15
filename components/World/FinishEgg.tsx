@@ -1,121 +1,84 @@
 /**
- * FinishEgg - Визуальная цель на горизонте
+ * @license SPDX-License-Identifier: Apache-2.0
  */
-import React, { useRef, useMemo } from 'react';
-import { Mesh, Group, MeshToonMaterial, MeshBasicMaterial, BackSide } from 'three';
-import { applyWorldBending } from './WorldBendingShader';
+import { useRef, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { getGeometryPool } from '../../infrastructure/rendering/GeometryPool';
-import { Outlines } from '../System/OutlinesShim';
-import { getPerformanceManager, QualityLevel } from '../../infrastructure/performance/PerformanceManager';
+import { Vector2, type Group } from 'three';
+import { WIN_DISTANCE } from '../../constants';
+import { GameStatus } from '../../types';
+import { useStore } from '../../store';
+import { InkOutline } from './InkOutline';
+import { distantEggZ, eggApproach, EGG_HEIGHT, EGG_HORIZON_SCALE } from './organicCourse';
+import { EGG_MOUTH_Y, EGG_MOUTH_Z } from './finishChoreography';
 
-// Update Props to receive distance
-interface FinishEggProps {
-    totalDistanceRef?: React.MutableRefObject<number>;
-    winDistance?: number;
-}
+const profile = [
+    [0, -3.05], [1.02, -2.88], [1.9, -2.45], [2.52, -1.8], [2.78, -0.94],
+    [2.76, -0.16], [2.54, 0.70], [2.14, 1.50], [1.64, 2.24], [1.09, 2.82],
+    [0.55, 3.15], [0, 3.26],
+].map(([r, y]) => new Vector2(r, y));
+const SPECKLES = [
+    [-1.62, -1.44, 1.13, .10], [-2.0, -1.03, 1.03, .08], [-1.87, -.76, 1.11, .09],
+    [1.82, -1.51, 1.07, .12], [2.14, -1.09, 1.0, .075], [1.69, -2.0, .90, .085],
+] as const;
 
-export const FinishEgg: React.FC<FinishEggProps> = ({ totalDistanceRef, winDistance = 3000 }) => {
-    const meshRef = useRef<Mesh>(null);
-    const glowRef = useRef<Mesh>(null);
-    const groupRef = useRef<Group>(null);
-    const pm = getPerformanceManager();
-    const showOutlines = typeof Outlines !== 'undefined' && pm.getCurrentQuality() >= QualityLevel.MEDIUM;
-
-    // Геометрия яйцеклетки (Сфера)
-    const eggGeo = useMemo(() => getGeometryPool().getSphereGeometry(15, 32, 32), []);
-
-    // Материал: Золотистое сияние - Fixed colors
-    const eggMat = useMemo(() => {
-        const mat = new MeshToonMaterial({
-            color: '#FFD700', // Gold
-            emissive: '#FFA500', // Orange glow
-            emissiveIntensity: 0.8,
-        });
-        applyWorldBending(mat);
-        return mat;
-    }, []);
-
-    // Свечение вокруг
-    const glowGeo = useMemo(() => getGeometryPool().getSphereGeometry(18, 16, 16), []);
-    const glowMat = useMemo(() => {
-        const mat = new MeshBasicMaterial({
-            color: '#FFFFE0', // Light Yellow
-            transparent: true,
-            opacity: 0.6,
-            side: BackSide,
-        });
-        applyWorldBending(mat);
-        return mat;
-    }, []);
-
-    // Анимация пульсации и позиционирования
-    useFrame(({ clock }) => {
-        const t = clock.getElapsedTime();
-
-        // 1. Position Logic
-        if (groupRef.current) {
-            // Default to far away if no ref provided (preview mode)
-            const currentDist = totalDistanceRef ? totalDistanceRef.current : 0;
-            const remainingDist = winDistance - currentDist;
-
-            // Position: Starts at -WinDistance, moves closer to 0 as we run.
-            // Wait, standard runner logic: Objects move +Z. Player is at 0.
-            // If the finish line is at "3000m", and we ran "0m", it is at Z = -3000.
-            // If we ran "2900m", it is at Z = -100.
-            // So Z = -(WinDistance - TotalDistance)
-
-            let targetZ = -(remainingDist);
-
-            // Safety clamp: Don't let it pass behind too much?
-            // Actually, if we win, we might pass it.
-            groupRef.current.position.z = targetZ;
-            groupRef.current.position.y = 10; // Levitate
-
-            // Keep the goal visible from the start as a distant, unreachable
-            // landmark. This gives the runner a clear direction and destination.
-            groupRef.current.visible = true
-        }
-
-        if (meshRef.current) {
-            const scale = 1 + Math.sin(t * 1.5) * 0.05;
-            meshRef.current.scale.setScalar(scale);
-
-            // Вращение
-            meshRef.current.rotation.y = t * 0.2;
-            meshRef.current.rotation.z = Math.sin(t * 0.5) * 0.1;
-        }
-        if (glowRef.current) {
-            const scale = 1 + Math.sin(t * 2.0) * 0.1;
-            glowRef.current.scale.setScalar(scale);
-        }
+export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<number> }) {
+    const group = useRef<Group>(null);
+    const t = useRef(0);
+    useFrame((_, dt) => {
+        const landmark = group.current;
+        const { status } = useStore.getState();
+        if (!landmark || status === GameStatus.FINISHING || status === GameStatus.VICTORY) return;
+        if (status === GameStatus.PLAYING) t.current += Math.min(dt, 0.05);
+        const progress = eggApproach(distanceRef.current, WIN_DISTANCE);
+        landmark.visible = progress > 0;
+        landmark.position.z = distantEggZ(distanceRef.current, WIN_DISTANCE);
+        landmark.position.y = EGG_HEIGHT + Math.sin(t.current * 1.45) * 0.21;
+        landmark.scale.setScalar(EGG_HORIZON_SCALE * (.55 + .45 * Math.min(1, progress * 3)) + Math.sin(t.current * 2.1) * .016);
     });
 
     return (
-        <group ref={groupRef} position={[0, 10, -3000]}>
-            <mesh ref={meshRef} geometry={eggGeo} material={eggMat}>
-                {showOutlines ? <Outlines thickness={2} color="#000000" /> : null}
-                {/* Лицо яйцеклетки */}
-                <mesh position={[0, 2, 13]} rotation={[0, 0, 0]}>
-                    <sphereGeometry args={[3, 16, 16]} />
-                    <meshBasicMaterial color="black" />
-                </mesh>
-                <mesh position={[-5, 2, 12]} rotation={[0, 0, -0.2]}>
-                    <sphereGeometry args={[3, 16, 16]} />
-                    <meshBasicMaterial color="black" />
-                </mesh>
-                <mesh position={[5, 2, 12]} rotation={[0, 0, 0.2]}>
-                    <sphereGeometry args={[3, 16, 16]} />
-                    <meshBasicMaterial color="black" />
-                </mesh>
-                <mesh position={[0, -4, 12]} rotation={[0.5, 0, 0]}>
-                    <torusGeometry args={[4, 1.2, 8, 20, 3.14]} />
-                    <meshBasicMaterial color="black" />
-                </mesh>
+        <group name="DistantEggLandmark" ref={group} position={[0, EGG_HEIGHT, distantEggZ(0)]} scale={EGG_HORIZON_SCALE} visible={false}>
+            <mesh scale={[1, 1, 0.55]} name="LandmarkEggBody">
+                <latheGeometry args={[profile, 40]} />
+                <meshBasicMaterial color="#ffcf87" toneMapped={false} fog={false} />
+                <InkOutline pixels={2.8} name="EggBodyInk" />
             </mesh>
-            <mesh ref={glowRef} geometry={glowGeo} material={glowMat} />
+            <mesh position={[-1.15, 1.45, 0.98]} rotation={[0.06, -0.34, -0.43]} scale={[0.23, 0.77, 0.12]}>
+                <sphereGeometry args={[1, 12, 8]} />
+                <meshBasicMaterial color="#fff3c8" toneMapped={false} fog={false} />
+            </mesh>
+            {SPECKLES.map(([x, y, z, r]) => (
+                <mesh key={x} position={[x, y, z]}>
+                    <sphereGeometry args={[r, 7, 5]} /><meshBasicMaterial color="#b76b4f" toneMapped={false} fog={false} />
+                </mesh>
+            ))}
+            {[-1, 1].map(side => (
+                <group key={side} position={[side * 0.78, side === -1 ? .55 : .76, 1.37]} rotation-z={side * .13}>
+                    <mesh scale={[side === -1 ? 0.57 : 0.47, side === -1 ? 0.65 : 0.53, 0.20]}>
+                        <sphereGeometry args={[1, 15, 10]} />
+                        <meshBasicMaterial color="#fff9e9" toneMapped={false} fog={false} />
+                        <InkOutline pixels={2.1} name={`EggEyeInk${side}`} />
+                    </mesh>
+                    <mesh position={[side === -1 ? .17 : -.21, side === -1 ? -.21 : .13, .187]} scale={[.16, .19, .07]}>
+                        <sphereGeometry args={[1, 10, 7]} /><meshBasicMaterial color="#30182c" toneMapped={false} fog={false} />
+                    </mesh>
+                    <mesh position={[side * .025, .77, .035]} rotation-z={side * .21} scale={[.28, .075, .062]}>
+                        <sphereGeometry args={[1, 10, 7]} /><meshBasicMaterial color="#6d3532" toneMapped={false} fog={false} />
+                    </mesh>
+                </group>
+            ))}
+            <group name="EggMouth" position={[0, EGG_MOUTH_Y, EGG_MOUTH_Z]}>
+                <mesh scale={[.80, .61, .12]}>
+                    <sphereGeometry args={[1, 20, 12]} /><meshBasicMaterial color="#30162a" toneMapped={false} fog={false} />
+                </mesh>
+                <mesh position={[.12, -.26, .104]} scale={[.39, .20, .036]}>
+                    <sphereGeometry args={[1, 13, 8]} /><meshBasicMaterial color="#ec796c" toneMapped={false} fog={false} />
+                </mesh>
+                <mesh position={[-.29, .37, .102]} rotation-z={-.23}>
+                    <boxGeometry args={[.25, .25, .052]} /><meshBasicMaterial color="#fff6d9" toneMapped={false} fog={false} />
+                </mesh>
+            </group>
         </group>
     );
-};
-
+}
 export default FinishEgg;

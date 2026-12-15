@@ -38,7 +38,7 @@ export const createGameplaySlice: StateCreator<GameState, [], [], GameplaySlice>
     const speedActions = createSpeedActions(set, get, registerGameplayTimeout);
     const comboActions = createComboActions(set, get);
     const powerupActions = createPowerupActions(set, get);
-    const damageActions = createDamageActions(set, get, registerGameplayTimeout);
+    const damageActions = createDamageActions(set, get);
 
     return {
         // ── Initial State ──────────────────────────────────────────────────────────

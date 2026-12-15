@@ -1,0 +1,106 @@
+import { devices, expect, test } from '@playwright/test';
+import type { Camera, InstancedMesh, Mesh, Scene, ShaderMaterial } from 'three';
+import { openRunner, startRun, state } from './support';
+import { setupTouches } from './swipes';
+
+test.use({ ...devices['iPhone 13'], defaultBrowserType: 'chromium', video: 'off', deviceScaleFactor: 1 });
+
+test('chase camera stays behind the forward-facing runner through lane changes, jumps and slides', async ({ page, context }) => {
+  const renderErrors: string[] = [];
+  page.on('pageerror', error => renderErrors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error' && /WebGLProgram|shader error/i.test(message.text())) renderErrors.push(message.text());
+  });
+  await openRunner(page);
+  await startRun(page);
+  await expect.poll(async () => (await state(page)).distance).toBeGreaterThan(0);
+
+  const organicScene = () => page.evaluate(() => {
+    const { __TOLOVERUNNER_SCENE__: scene, __TOLOVERUNNER_CAMERA__: camera } = window as Window & {
+      __TOLOVERUNNER_SCENE__?: Scene;
+      __TOLOVERUNNER_CAMERA__?: Camera;
+    };
+    const egg = scene?.getObjectByName('DistantEggLandmark');
+    if (!scene || !camera || !egg) return null;
+    const projection = egg.getWorldPosition(egg.position.clone()).project(camera);
+    return {
+      eggZ: egg.position.z,
+      visible: egg.visible && Math.abs(projection.x) < 1 && Math.abs(projection.y) < 1 && projection.z < 1,
+      virusCounts: ['jump', 'slide', 'dodge', 'weak'].map(kind => (scene.getObjectByName(`ComicVirus-${kind}`) as InstancedMesh | undefined)?.count ?? 0),
+      cueCounts: ['jump', 'slide', 'dodge', 'weak'].map(kind => (scene.getObjectByName(`VirusRoadCue-${kind}`) as InstancedMesh | undefined)?.count ?? 0),
+      texture: Boolean((scene.getObjectByName('RunnerTissueTunnel') as Mesh<never, ShaderMaterial> | undefined)?.material?.fragmentShader.includes('stipple')),
+    };
+  });
+  await expect.poll(async () => (await organicScene())?.virusCounts[0]).toBeGreaterThan(0);
+  const opening = (await organicScene())!;
+  expect(opening.visible).toBe(false);
+  expect(opening.cueCounts).toEqual(opening.virusCounts);
+  expect(opening.texture).toBe(true);
+  expect(opening.eggZ).toBeLessThan(-80);
+
+  const model = () => page.evaluate(() => {
+    const debug = window as Window & {
+      __TOLOVERUNNER_SCENE__?: Scene;
+      __TOLOVERUNNER_CAMERA__?: Camera;
+    };
+    const scene = debug.__TOLOVERUNNER_SCENE__;
+    const camera = debug.__TOLOVERUNNER_CAMERA__;
+    const road = scene?.getObjectByName('RunnerRoad') as Mesh<never, ShaderMaterial> | undefined;
+    const head = scene?.getObjectByName('RunnerHead');
+    const shade = scene?.getObjectByName('RunnerContactShadow');
+    const face = scene?.getObjectByName('RunnerFaceForward');
+    const tail = scene?.getObjectByName('RunnerTail');
+    if (!road || !head || !shade || !face || !tail || !camera) return null;
+    const tailVertices = (tail as Mesh).geometry.getAttribute('position');
+    const rearSpan = tailVertices.getZ(tailVertices.count - 1) - tailVertices.getZ(0);
+    const forward = face.localToWorld(face.position.clone().set(0, 0, 1));
+    const origin = face.getWorldPosition(face.position.clone());
+    const faceToCamera = camera.getWorldPosition(camera.position.clone()).sub(origin);
+    forward.sub(origin).normalize();
+    return {
+      roadY: road.position.y,
+      pitch: road.rotation.x,
+      textureDistance: Number(road.material.uniforms.uOffset?.value),
+      headInk: Boolean(scene?.getObjectByName('RunnerHeadInk')),
+      tailInk: Boolean(scene?.getObjectByName('RunnerTailInk')),
+      rearSpan,
+      rearMarkings: Boolean(scene?.getObjectByName('RunnerRearMarkings')),
+      coinInk: (scene?.getObjectByName('CoinInk') as InstancedMesh | undefined)?.count ?? 0,
+      leftWall: scene?.getObjectByName('RunnerWallLeft')?.position.x ?? 0,
+      rightWall: scene?.getObjectByName('RunnerWallRight')?.position.x ?? 0,
+      squash: head.parent?.scale.y ?? 0,
+      height: head.getWorldPosition(head.position.clone()).y,
+      shadow: shade.getWorldPosition(shade.position.clone()).y,
+      facePointsForward: forward.z < -0.80,
+      cameraBehindFace: forward.dot(faceToCamera) < 0,
+      faceVisible: face.visible,
+    };
+  });
+  const standing = await model();
+  expect(standing).not.toBeNull();
+  expect(standing!.roadY).toBeLessThan(0);
+  expect(standing!.pitch).toBeCloseTo(-Math.PI / 2);
+  expect(standing!.textureDistance).toBeGreaterThan(0);
+  expect(standing!.leftWall).toBeLessThan(-2);
+  expect(standing!.rightWall).toBeGreaterThan(2);
+  expect(standing).toMatchObject({ headInk: true, tailInk: true, rearMarkings: true });
+  expect(standing!.rearSpan).toBeGreaterThan(1);
+  await expect.poll(async () => (await model())?.coinInk).toBeGreaterThan(0);
+  expect(standing).toMatchObject({ facePointsForward: true, cameraBehindFace: true, faceVisible: false });
+
+  const t = await setupTouches(page, context);
+  await t.swipe(129, 400, 238, 400);
+  await expect.poll(async () => (await state(page)).lane).toBe(1);
+  expect(await model()).toMatchObject({ facePointsForward: true, cameraBehindFace: true, faceVisible: false });
+
+  await t.swipe(194, 443, 194, 330);
+  await expect.poll(async () => (await model())?.height, { intervals: [25, 35, 60] }).toBeGreaterThan(.65);
+  expect((await model())!.shadow).toBeCloseTo(standing!.shadow, 2);
+  expect(await model()).toMatchObject({ facePointsForward: true, cameraBehindFace: true, faceVisible: false });
+  await expect.poll(async () => (await state(page)).height).toBeLessThan(.01);
+  await t.swipe(194, 330, 194, 439);
+  await expect.poll(async () => (await model())?.squash, { intervals: [25, 35, 50] }).toBeLessThan(.81);
+  expect(await model()).toMatchObject({ facePointsForward: true, cameraBehindFace: true, faceVisible: false });
+  expect((await organicScene())!.eggZ).toBeLessThan(-80);
+  expect(renderErrors).toEqual([]);
+});

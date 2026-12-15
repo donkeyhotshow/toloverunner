@@ -3,7 +3,7 @@ import { entersSafeLane, safeLanes } from '../../../components/System/SafeCourse
 import { ProceduralSystem } from '../../../components/System/Procedural';
 import { BiomeType } from '../../../types';
 
-const HAZARD_TYPES = new Set([0, 3, 8, 9, 10]);
+const HAZARD_TYPES = new Set([0, 3, 8, 9, 10, 11]);
 
 describe('single-player course', () => {
     test('each sector transition leaves both adjacent safe lanes clear', () => {
@@ -34,6 +34,7 @@ describe('single-player course', () => {
                     expect(z).toBeGreaterThanOrEqual(start);
                     expect(z).toBeLessThan(start + 160);
                     if (!HAZARD_TYPES.has(segment[i]!)) continue;
+                    expect([8, 9, 10, 11]).toContain(segment[i]);
                     hazards++;
                     expect(z).toBeGreaterThanOrEqual(24);
                     route = route.filter(offset => !entersSafeLane(segment[i + 1]! / 2, segment[i + 6]!, z, 1, offset));

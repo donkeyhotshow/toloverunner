@@ -53,6 +53,7 @@ const CameraController: React.FC = () => {
   const impactLag = useRef(0);
   const playerPosRef = useRef(new Vector3());
   const currentPos = useRef(new Vector3());
+  const cameraInitialized = useRef(false);
   const targetPos = useRef(new Vector3());
   const shakeDirection = useRef(new Vector3());
   const lookAtTarget = useRef(new Vector3());
@@ -73,6 +74,9 @@ const CameraController: React.FC = () => {
   };
 
   useEffect(() => {
+    const unsubShake = eventBus.on('system:screen-shake', ({ intensity, duration }) => {
+      useCameraShake.getState().shake(intensity, duration);
+    });
     const unsubHit = eventBus.on('player:hit', () => {
       useCameraShake.getState().shake(0.22, 0.18);
       impactLag.current = 1.0;
@@ -104,6 +108,7 @@ const CameraController: React.FC = () => {
 
     return () => {
       unsubHit();
+      unsubShake();
       unsubCollect();
       unsubGraze();
       unsubFear();
@@ -123,8 +128,7 @@ const CameraController: React.FC = () => {
         status === GameStatus.COUNTDOWN ||
         status === GameStatus.PLAYING ||
         status === GameStatus.PAUSED ||
-        status === GameStatus.GAME_OVER ||
-        status === GameStatus.VICTORY;
+        status === GameStatus.GAME_OVER;
 
       if (!isIngameState) return;
       if (status === GameStatus.PAUSED) return;
@@ -184,7 +188,13 @@ const CameraController: React.FC = () => {
 
       calculateCameraPosition(playerPos, targetDistance, targetHeightOffset);
 
-      dampVec3(currentPos.current, targetPos.current, 25.0, delta);
+      // Start in the chase position, not inside the character at the origin.
+      if (!cameraInitialized.current) {
+        currentPos.current.copy(targetPos.current);
+        cameraInitialized.current = true;
+      } else {
+        dampVec3(currentPos.current, targetPos.current, 25.0, delta);
+      }
 
       const shakeMag = useCameraShake.getState().update(delta);
       if (shakeMag > 0) {

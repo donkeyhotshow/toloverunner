@@ -1,69 +1,111 @@
 /**
  * @license SPDX-License-Identifier: Apache-2.0
  *
- * PlayerController - Pure renderer for the player character.
- * Reads position from store every frame via useStore.getState() to avoid
- * stale closure bugs. Input handling is owned by EnhancedControls (App.tsx).
- *
- * VISUAL ↔ PHYSICS ALIGNMENT (v2.5):
- *   physics.groundY = 0, so physics.position.y = 0 when grounded.
- *   We read the interpolated physics Y directly and apply a model-only
- *   MODEL_Y_OFFSET inside the group so the visual character sits correctly
- *   on the ground without adding offsets to the position logic.
+ * PlayerController follows the interpolated physics position. The model
+ * handles its own pose and floor clearance without changing collision state.
  */
 
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import * as THREE from 'three';
 import { ToonSperm } from './ToonSperm';
 import { useStore } from '../../store';
+import { GameStatus } from '../../types';
 import { getPhysicsStabilizer } from '../../core/physics/PhysicsStabilizer';
 import { damp } from '../../utils/damp';
+import { getRunnerPhase, shadowOpacity, type RunnerPhase } from './runnerPose';
+import { eventBus } from '../../utils/eventBus';
+import { comicRunnerPose, type ComicBeat } from './comicRunnerPose';
+import { ROAD_SURFACE_Y } from '../World/trackLayout';
 
 interface PlayerControllerProps {
   visible?: boolean;
   speed?: number;
 }
 
-const MODEL_Y_OFFSET = 0.44;
-const BOB_AMPLITUDE = 0.035;
-const BOB_SPEED = 2.4;
+const SHADOW_SHADER = {
+  vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `varying vec2 vUv; uniform float uOpacity; void main() {
+    float alpha = 1.0 - smoothstep(0.13, 0.49, length(vUv - 0.5));
+    gl_FragColor = vec4(0.021, 0.009, 0.024, alpha * uOpacity);
+  }`,
+};
 
 /** Animation state derived from physics velocity + grounded flag. */
-export type AnimState = 'run' | 'jump' | 'fall' | 'land';
+export type AnimState = RunnerPhase;
 
 export const PlayerController: React.FC<PlayerControllerProps> = ({
   visible = true,
   speed = 1.0,
 }) => {
+  const reduceMotion = useReducedMotion();
+  const costumeRef = useRef<THREE.Group>(null);
+  const beat = useRef<{ kind: ComicBeat, t: number } | null>(null);
   const groupRef = useRef<THREE.Group>(null);
   const animStateRef = useRef<AnimState>('run');
   const landSquashRef = useRef(0);
   const lateralTiltRef = useRef(0);
-  const isJumping = useStore(s => s.localPlayerState.isJumping);
+  const slidingRef = useRef(false);
+  const dashRef = useRef(false);
+  const shadowRef = useRef<THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>>(null);
+  const shadowUniforms = useRef({ uOpacity: { value: 0.81 } });
+  const lastX = useRef<number | null>(null);
+  const lastGrounded = useRef(true);
+  const frozen = useStore(s => s.status !== GameStatus.PLAYING && s.status !== GameStatus.COUNTDOWN);
+  const cinematic = useStore(s => s.status === GameStatus.FINISHING);
 
-  useFrame(({ clock }, delta) => {
+  useEffect(() => {
+    if (reduceMotion) return;
+    const offHit = eventBus.on('player:hit', ({ lives }) => {
+      beat.current = { kind: lives === 0 ? 'wipeout' : 'hit', t: 0 };
+    });
+    const offStatus = useStore.subscribe((state, previous) => {
+      if (state.status === GameStatus.FINISHING || (previous.status === GameStatus.GAME_OVER && state.status === GameStatus.PLAYING)) {
+        beat.current = null;
+      }
+    });
+    return () => { offHit(); offStatus(); beat.current = null; };
+  }, [reduceMotion]);
+
+  useFrame((_, rawDelta) => {
+    const status = useStore.getState().status;
+    if (status === GameStatus.FINISHING || status === GameStatus.VICTORY) return;
+    if (status !== GameStatus.PAUSED && costumeRef.current) {
+      const current = beat.current;
+      const model = costumeRef.current;
+      if (current && !reduceMotion) {
+        current.t = Math.min(0.75, current.t + Math.min(rawDelta, 0.08));
+        const pose = comicRunnerPose(current.kind, current.t);
+        model.position.set(0, pose.lift, pose.z);
+        model.rotation.set(pose.pitch, 0, pose.roll);
+        model.scale.set(pose.xScale, pose.yScale, 1);
+        if (current.kind === 'hit' && current.t >= 0.5) beat.current = null;
+      } else if (model.position.y !== 0 || model.position.z !== 0 || model.scale.x !== 1 || model.rotation.z !== 0) {
+        model.position.set(0, 0, 0);
+        model.rotation.set(0, 0, 0);
+        model.scale.set(1, 1, 1);
+      }
+    }
+    if (frozen || !groupRef.current) return;
+    const delta = Math.min(rawDelta, 1 / 20);
     const interpolated = getPhysicsStabilizer().getInterpolatedState();
-    const storeState = useStore.getState().localPlayerState;
+    const state = useStore.getState();
+    const storeState = state.localPlayerState;
+    dashRef.current = state.isDashing;
 
     const physX = interpolated ? interpolated.position.x : storeState.position[0];
     const physY = interpolated ? interpolated.position.y : storeState.position[1];
     const velY  = interpolated ? interpolated.velocity.y  : 0;
-    const velX  = interpolated ? interpolated.velocity.x  : 0;
+    const velX = lastX.current !== null && delta > 0 ? (physX - lastX.current) / delta : 0;
+    lastX.current = physX;
+    slidingRef.current = storeState.isSliding;
     const onGround = interpolated ? interpolated.isGrounded : !storeState.isJumping;
 
-    const prev = animStateRef.current;
-    let next: AnimState;
-    if (!onGround && velY > 0.5)       next = 'jump';
-    else if (!onGround && velY < -0.5) next = 'fall';
-    else                               next = 'run';
-
-    if (prev === 'fall' && onGround) {
-      next = 'land';
-      landSquashRef.current = 1.0;
-    }
-    animStateRef.current = next;
+    if (onGround && !lastGrounded.current) landSquashRef.current = 1;
+    lastGrounded.current = onGround;
+    animStateRef.current = getRunnerPhase(onGround, velY);
 
     if (landSquashRef.current > 0) {
       landSquashRef.current = Math.max(0, landSquashRef.current - delta * 6.5);
@@ -72,33 +114,37 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
     const targetTilt = THREE.MathUtils.clamp(velX / 12.0, -1, 1);
     lateralTiltRef.current = damp(lateralTiltRef.current, targetTilt, 10, delta);
 
-    if (!groupRef.current) return;
-    const visualAlpha = 1 - Math.exp(-16 * Math.min(delta, 1 / 20));
-    groupRef.current.position.x = THREE.MathUtils.lerp(groupRef.current.position.x, physX, visualAlpha);
+    groupRef.current.position.set(physX, physY, 0);
+    const shadow = shadowRef.current;
+    if (shadow) {
+      shadow.position.y = ROAD_SURFACE_Y + 0.009 - physY;
+      shadowUniforms.current.uOpacity.value = shadowOpacity(physY);
+      const size = 1 + Math.min(0.40, physY * 0.08);
+      shadow.scale.set(size, size, 1);
+    }
 
-    const bob = onGround
-      ? Math.sin(clock.elapsedTime * BOB_SPEED) * BOB_AMPLITUDE
-      : 0;
-
-    groupRef.current.position.y = THREE.MathUtils.lerp(
-      groupRef.current.position.y,
-      physY + MODEL_Y_OFFSET + bob,
-      visualAlpha
-    );
   });
 
   if (!visible) return null;
 
   return (
     <group ref={groupRef} name="PlayerController" frustumCulled={false}>
+      <mesh name="RunnerContactShadow" ref={shadowRef} position={[0, ROAD_SURFACE_Y + 0.009, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={4}>
+        <planeGeometry args={[1.52, 1.9]} />
+        <shaderMaterial {...SHADOW_SHADER} uniforms={shadowUniforms.current} transparent depthWrite={false} />
+      </mesh>
+      <group ref={costumeRef} name="RunnerComicPose">
       <ToonSperm
         speed={speed}
         scale={1}
-        isJumping={isJumping}
+        sliding={slidingRef}
+        dash={dashRef}
+        frozen={frozen && !cinematic}
         animState={animStateRef}
         landSquash={landSquashRef}
         lateralTilt={lateralTiltRef}
       />
+      </group>
     </group>
   );
 };

@@ -1,9 +1,11 @@
 import React, { useMemo, useEffect, useRef } from 'react';
 import { Vector3 } from 'three';
 import PhysicsEngine from '../../../core/physics/PhysicsEngine';
+import { activeHitProtection } from '../../../core/physics/runnerProtection';
+import { canKnockOutWithSlide } from '../../../core/physics/slideKnockout';
 import { getPhysicsStabilizer } from '../../../core/physics/PhysicsStabilizer';
 import { useStore } from '../../../store';
-import { LANE_WIDTH, SAFETY_CONFIG, PLAYER_PHYSICS, SHOP_BALANCE } from '../../../constants';
+import { SAFETY_CONFIG, PLAYER_PHYSICS, SHOP_BALANCE } from '../../../constants';
 import { safeDeltaTime } from '../../../utils/safeMath';
 import { validateLane } from '../../../utils/laneUtils';
 import { GameObject, ObjectType, VirusTypes, WormTypes, BacteriumTypes, ImmuneTypes, MembraneTypes } from '../../../types';
@@ -26,12 +28,13 @@ export const useGamePhysics = () => {
     const combat = useCombatSystem(); // ⚔️ Combat System v2.4.0
     /** Tracks whether a dangerous enemy was already close last frame (prevents spamming player:fear). */
     const fearWasCloseRef = useRef(false);
+    const checkedDistance = useRef(0);
 
     useEffect(() => {
         // Listen for jump input via eventBus (single event system — no window events)
         getPhysicsStabilizer().resetAccumulator();
-        const handleJumpInput = () => {
-            physicsEngine.jump();
+        const handleJumpInput = (input: { fromSwipe: boolean } | void) => {
+            physicsEngine.getPlayerPhysics().requestJump(input?.fromSwipe === true);
         };
 
         const handleStopJump = () => {
@@ -40,11 +43,19 @@ export const useGamePhysics = () => {
 
         const unsubJump = eventBus.on('player:jump_input', handleJumpInput);
         const unsubStop = eventBus.on('player:stop_jump', handleStopJump);
+        const unsubSlide = eventBus.on('player:slide_input', ({ pulse }) => physicsEngine.getPlayerPhysics().requestSlide(pulse));
+        const unsubRelease = eventBus.on('player:stop_slide', () => physicsEngine.getPlayerPhysics().releaseSlide());
+        const unsubClear = eventBus.on('player:clear_input', () => physicsEngine.getPlayerPhysics().clearInput());
+        const unsubOrigin = eventBus.on('world:origin-reset', ({ offset }) => { checkedDistance.current -= offset; });
 
         return () => {
             physicsEngine.dispose();
             unsubJump();
             unsubStop();
+            unsubSlide();
+            unsubRelease();
+            unsubClear();
+            unsubOrigin();
         };
     }, [physicsEngine]);
 
@@ -54,7 +65,6 @@ export const useGamePhysics = () => {
         totalDistanceRef: React.MutableRefObject<number>,
         _accumulatedScoreDistance: React.MutableRefObject<number>,
         lastLoggedDistanceRef: React.MutableRefObject<number>,
-        effectiveSpeed: number,
         isDashing: boolean
     ) => {
         // ... (existing collecting timers logic)
@@ -79,32 +89,22 @@ export const useGamePhysics = () => {
         const playerPhysics = physicsEngine.getPlayerPhysics();
         playerPhysics.targetLane = validateLane(pState.lane || 0);
 
-        // B-02: Jump is exclusively handled via eventBus ('player:jump_input' → physicsEngine.jump()).
-        // Polling pState.isJumping here would cause a second requestJump() on the next tick,
-        // silently consuming jumpsRemaining and breaking the first-jump→double-jump sequence.
-
-        // Handle slide start - only request new slide if not already sliding
-        if (pState.isSliding && !playerPhysics.isSliding) {
-            playerPhysics.requestSlide();
-        }
-
-        // Handle slide stop - if store says not sliding but physics still sliding, stop it
-        // This ensures responsive slide ending when key is released
-        if (!pState.isSliding && playerPhysics.isSliding) {
-            playerPhysics.stopSlide();
-        }
-
         const stabilizer = getPhysicsStabilizer();
         const touchedPickups = new Set<GameObject>();
         const touchedObstacles = new Set<GameObject>();
+        let fatalWalls: Set<GameObject> | undefined;
+        let slideKnockouts: Set<GameObject> | undefined;
 
         const safeDelta = safeDeltaTime(delta, SAFETY_CONFIG.MAX_DELTA_TIME, 0.001);
         if (safeDelta > 0.001) {
-            let currentPhysicsDist = totalDistanceRef.current - (safeDelta * effectiveSpeed);
-
-            stabilizer.update(safeDelta, (dt: number) => {
-                const stepMoveDist = effectiveSpeed * dt;
-                currentPhysicsDist += stepMoveDist;
+            const endDistance = totalDistanceRef.current;
+            const startDistance = checkedDistance.current;
+            stabilizer.update(safeDelta, (dt, index, count) => {
+                // Include distance accumulated on 120 Hz render frames without a physics tick.
+                const currentPhysicsDist = index + 1 === count ? endDistance
+                    : startDistance + (endDistance - startDistance) * (index + 1) / count;
+                const stepMoveDist = currentPhysicsDist - checkedDistance.current;
+                checkedDistance.current = currentPhysicsDist;
 
                 const p = physicsEngine.getPlayerPhysics();
                 const playerPos: [number, number, number] = [p.position.x, p.position.y, 0]; // Player relative Z is 0
@@ -147,12 +147,6 @@ export const useGamePhysics = () => {
                     isDashing
                 );
 
-                // ... (rest of the stabilizer logic: haptic, magnet, etc.)
-                if (isDashing) {
-                    p.currentLanePos = p.targetLane * LANE_WIDTH;
-                    if (p.isGrounded) p.velocity.y = 5;
-                }
-
                 stabilizer.setCurrentState({
                     position: { x: p.position.x, y: p.position.y, z: p.position.z },
                     velocity: { x: p.velocity.x, y: p.velocity.y, z: p.velocity.z },
@@ -166,7 +160,14 @@ export const useGamePhysics = () => {
                 }
 
                 collision?.pickupObjects?.forEach(obj => touchedPickups.add(obj));
-                if (collision?.obstacleObject) touchedObstacles.add(collision.obstacleObject);
+                const obstacle = collision?.obstacleObject;
+                if (obstacle && !touchedObstacles.has(obstacle)) {
+                    touchedObstacles.add(obstacle);
+                    if (collision.wallContact === 'front') (fatalWalls ??= new Set()).add(obstacle);
+                    if (canKnockOutWithSlide(obstacle.type, p.isSliding, p.isGrounded)) {
+                        (slideKnockouts ??= new Set()).add(obstacle);
+                    }
+                }
                 if (collision?.graze && !collision.obstacleObject) store.graze();
 
                 // Trampoline and jump-over results come with hit=false, so handle them here,
@@ -284,11 +285,11 @@ export const useGamePhysics = () => {
                 // Actually obj.position[2] is distance from spawn, totalDistanceRef.current is how far map moved.
                 const realObjZ = obj.position[2] + totalDistanceRef.current;
 
-                if (realObjZ > 0 && realObjZ < 15) {
+                if (realObjZ < 0 && realObjZ > -15) {
                     const ox = obj.position[0];
                     const dx = Math.abs(px - ox);
                     if (dx < 1.5) {
-                        if (realObjZ < nearestDist) nearestDist = realObjZ;
+                        if (-realObjZ < nearestDist) nearestDist = -realObjZ;
                     }
                 }
             }
@@ -304,22 +305,31 @@ export const useGamePhysics = () => {
 
         // Handle Collisions
         for (const obj of [...touchedPickups, ...touchedObstacles]) {
+            if (useStore.getState().lives <= 0) break;
             if (!obj.active || obj.collecting) continue;
             const isObstacleType = touchedObstacles.has(obj);
 
             if (isObstacleType) {
-                const {
-                    shieldActive,
-                    isImmortalityActive,
-                    isInvincible,
-                    lives
-                } = useStore.getState();
-
-                // GDD: VirusTypes bypass shield → always deal fatal damage.
-                // Even if shieldActive, viruses still kill → visual feedback must still play.
+                if (slideKnockouts?.has(obj)) {
+                    const [x, y, z] = obj.position;
+                    const points = 50;
+                    store.incrementCombo();
+                    store.addScore(points);
+                    const direction = x === 0 ? (pos.x <= 0 ? 1 : -1) : Math.sign(x);
+                    eventBus.emit('player:slide-knockout', { position: [x, y, z + totalDistanceRef.current], direction, points });
+                    if (!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+                        eventBus.emit('system:screen-shake', { intensity: .16, duration: .067 });
+                        eventBus.emit('system:hit-stop', { duration: .052, scale: .16 });
+                    }
+                    eventBus.emit('particle:burst', { position: [x, y, z + totalDistanceRef.current], color: '#ffce75', type: 'combat-kill', count: 15 });
+                    gameObjectPool.release(obj);
+                    continue;
+                }
+                const protection = useStore.getState();
+                const fatalWall = fatalWalls?.has(obj) === true;
                 const isVirusHit = VIRUS_TYPE_SET.has(obj.type);
-                const willTakeDamage = isVirusHit ||
-                    (!isImmortalityActive && !isInvincible && lives > 0 && !shieldActive);
+                const willTakeDamage = fatalWall || isVirusHit ||
+                    (!activeHitProtection(obj.type, protection) && protection.lives > 0 && !protection.shieldActive);
 
                 // Всегда убираем препятствие при столкновении
                 obj.active = false;
@@ -330,7 +340,7 @@ export const useGamePhysics = () => {
                 }
 
                 // Логика урона и статов остаётся в store
-                store.takeDamage(obj);
+                store.takeDamage(fatalWall ? { type: obj.type, fatal: true } : obj);
 
                 if (willTakeDamage) {
                     // Тяжёлый удар: отбрасывание, тряска, красные частицы и звук врага
@@ -383,7 +393,6 @@ export const useGamePhysics = () => {
                     eventBus.emit('ui:hud-pulse', { element: 'score', intensity: 1.3 });
                 } else if (obj.type === ObjectType.COIN) {
                     store.collectCoin(5); // GDD v2.2.0: 5 points per coin
-                    eventBus.emit('system:play-sound', { sound: 'coin-collect', volume: 0.6 });
                     eventBus.emit('ui:hud-pulse', { element: 'score', intensity: 1.2 });
                     // ✨ Visual Feedback: Turquoise Burst for Rings
                     eventBus.emit('particle:burst', {

@@ -23,8 +23,8 @@ export class PhysicsEngine {
     }
 
     update(dt: number, gameObjects: GameObject[], currentDistance: number, moveDist: number, _incremental: boolean = false, isDashing: boolean = false) {
-        const prevX = this.playerPhysics.previousPosition.x;
-        const prevY = this.playerPhysics.previousPosition.y;
+        const prevX = this.playerPhysics.position.x;
+        const prevY = this.playerPhysics.position.y;
 
         this.playerPhysics.update(dt);
 
@@ -56,6 +56,7 @@ export class PhysicsEngine {
     jump(): boolean {
         const isDouble = !this.playerPhysics.isGrounded && this.playerPhysics.jumpsRemaining === 1;
         const ok = this.playerPhysics.jump(isDouble);
+        if (!ok) this.playerPhysics.requestJump();
         if (ok) {
             eventBus.emit('player:jump', undefined);
             if (isDouble || this.playerPhysics.isDoubleJumping) {

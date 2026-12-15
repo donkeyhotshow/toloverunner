@@ -30,6 +30,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
         laneCount: STARTING_LANES,
 
         sessionStartTime: 0,
+        previousBestRunDistance: 0,
         runGenes: 0,
         timePlayed: 0,
         gameClock: 0,
@@ -79,6 +80,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                 slowEffects: [],              // clear all slow effects
                 distance: 0,
                 sessionStartTime: Date.now(),
+                previousBestRunDistance: s.stats.bestRunDistance,
                 timePlayed: 0,
                 gameClock: 0,
                 seed: newSeed,
@@ -160,6 +162,8 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                     deathTimer: 0,
                 };
             });
+            // Persist the spend before the player can reload or close the tab.
+            if (revived) get().saveData(true);
             return revived;
         },
 

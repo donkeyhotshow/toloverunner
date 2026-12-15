@@ -90,7 +90,7 @@ export const GameLoopRunner: React.FC = () => {
 
         markFrameFlush();
         flushUpdates();
-    });
+    }, -1); // Physics state is ready before character and other visual frame callbacks.
 
     return null;
 };

@@ -15,9 +15,10 @@ import WorldLevelManager from './WorldLevelManager';
 import { Environment } from './Environment';
 import { PlayerController } from '../player/PlayerController';
 import CameraController from './CameraController';
+import { FinishDirector } from './FinishDirector';
+import { SlideKnockoutEffect } from './SlideKnockoutEffect';
 import { GameLoopRunner } from '../System/GameLoopRunner';
 import { RemotePlayer } from './RemotePlayer';
-import { ParallaxTunnel } from './ParallaxTunnel';
 
 export const SceneController: React.FC = () => {
   const status = useStore(s => s.status);
@@ -33,11 +34,12 @@ export const SceneController: React.FC = () => {
     <>
       {/* The menu has no simulation callbacks to run. */}
       {showWorld && <GameLoopRunner />}
-      {showWorld && <ParallaxTunnel key={`tunnel-${runKey}`} />}
       {showWorld && <Environment />}
-      {showWorld && <PlayerController visible={true} speed={speed} />}
-      {showWorld && <CameraController />}
+      {showWorld && <PlayerController key={runKey} visible={true} speed={speed} />}
+      {showWorld && <CameraController key={`camera-${runKey}`} />}
+      {showWorld && <FinishDirector key={`finish-${runKey}`} />}
       {showWorld && <WorldLevelManager key={`world-${runKey}`} />}
+      {showWorld && <SlideKnockoutEffect key={`knockouts-${runKey}`} />}
       <RemotePlayer />
     </>
   );

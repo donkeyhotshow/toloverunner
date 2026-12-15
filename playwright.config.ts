@@ -25,8 +25,8 @@ export default defineConfig({
       args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', ...(browserPath ? ['--no-zygote', '--in-process-gpu', '--use-gl=angle', '--ignore-gpu-blocklist'] : [])],
     },
     trace: 'on-first-retry',
-    video: 'retain-on-failure',
-    screenshot: 'on',
+    video: browserPath ? 'off' : 'retain-on-failure',
+    screenshot: 'only-on-failure',
   },
   webServer: {
     command: process.env.E2E_USE_DIST || process.env.CI ? `npx vite preview --host 127.0.0.1 --strictPort --port ${port}${targetDist ? ` --outDir ${JSON.stringify(targetDist)}` : ''}` : `npx vite --host 127.0.0.1 --strictPort --port ${port}`,

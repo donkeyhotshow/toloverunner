@@ -64,76 +64,19 @@ describe('PhysicsStabilizer', () => {
         });
     });
 
-    // -----------------------------------------------------------------------
-    // B-05: 0-substep frame freeze
-    // -----------------------------------------------------------------------
-
-    describe('B-05 — 0-substep frame must not produce stale interpolated position', () => {
-        it('returns currentState position when no substep executes (high-FPS frame)', () => {
-            // Seed a currentState at Y=5
-            stabilizer.setCurrentState(makeState(5, 2));
-
-            // Manually set a matching previousState by running one full substep first
-            stabilizer.update(FIXED_STEP, (_dt) => {
-                stabilizer.setCurrentState(makeState(5, 2));
-            });
-
-            // Now deliver a frame so small that accumulator never reaches fixedTimeStep
-            // (e.g. 240 FPS → dt ≈ 0.004 s, well below 1/60 ≈ 0.0167 s)
-            const tinyDt = 0.004; // 250 FPS frame
-            let substepFired = false;
-            stabilizer.update(tinyDt, (_dt) => {
-                substepFired = true;
-                stabilizer.setCurrentState(makeState(999, 0)); // Should NOT run
-            });
-
-            expect(substepFired).toBe(false); // confirm 0 substeps
-
-            const interp = stabilizer.getInterpolatedState();
-            expect(interp).not.toBeNull();
-            // B-05 fix: previousState was advanced to currentState, so interpolated Y == currentState Y
-            // (not a stale value from 2+ frames ago).
-            expect(interp!.position.y).toBeCloseTo(5, 2);
-        });
-
-        it('interpolated Y does not regress to a stale value after several 0-substep frames', () => {
-            // Establish a known stable physics position: seed currentState directly at Y=7,
-            // then run one full substep so previousState is also seeded and accumulator drains.
-            stabilizer.setCurrentState(makeState(7, 0));
-            stabilizer.update(FIXED_STEP, (_dt) => {
-                stabilizer.setCurrentState(makeState(7, 0)); // physics is at rest at Y=7
-            });
-
-            // Confirm the stabilizer is settled: interpolated Y must already equal 7.
-            const snapshot = stabilizer.getInterpolatedState()!.position.y;
-            expect(snapshot).toBeCloseTo(7, 2);
-
-            // Deliver 10 consecutive 0-substep frames (very high FPS burst, dt << fixedStep).
-            // The empty callback must never be called (asserted below), so currentState stays at Y=7.
-            // B-05 fix: previousState is advanced to currentState each 0-substep frame,
-            // so lerp(prev=7, curr=7, alpha) = 7 regardless of alpha.
-            const tinyDt = 0.003; // 333 FPS frame — well below 1/60 ≈ 0.0167 s
-            let substepFiredDuringBurst = false;
-            for (let i = 0; i < 10; i++) {
-                stabilizer.update(tinyDt, () => {
-                    substepFiredDuringBurst = true;
-                    // If this fires, it means accumulator crossed fixedStep during the burst;
-                    // that would be fine but we set a large enough fixedStep that 10×0.003=0.03 s
-                    // stays below it after the drain. Flag it so the outer assertion can adapt.
-                });
-            }
-
-            const afterBurst = stabilizer.getInterpolatedState()!.position.y;
-
-            if (!substepFiredDuringBurst) {
-                // Pure 0-substep burst: B-05 guarantee — no drift from the settled position.
-                expect(Math.abs(afterBurst - 7)).toBeLessThanOrEqual(0.01);
-            } else {
-                // A substep fired: the empty callback kept currentState at Y=7, so
-                // the interpolated result is still Y=7. Same invariant.
-                expect(Math.abs(afterBurst - 7)).toBeLessThanOrEqual(0.01);
-            }
-        });
+    it('interpolates continuously between physics updates on a high-refresh display', () => {
+        stabilizer.setCurrentState(makeState(1, 5));
+        stabilizer.update(FIXED_STEP, () => stabilizer.setCurrentState(makeState(2, 5)));
+        expect(stabilizer.getInterpolatedState()!.position.y).toBeCloseTo(1);
+        const quarterStep = () => {
+            throw new Error('Unexpected simulation tick');
+        };
+        stabilizer.update(FIXED_STEP / 4, quarterStep);
+        expect(stabilizer.getInterpolatedState()!.position.y).toBeCloseTo(1.25);
+        stabilizer.update(FIXED_STEP / 4, quarterStep);
+        expect(stabilizer.getInterpolatedState()!.position.y).toBeCloseTo(1.5);
+        stabilizer.update(FIXED_STEP / 2, () => stabilizer.setCurrentState(makeState(3, 5)));
+        expect(stabilizer.getInterpolatedState()!.position.y).toBeCloseTo(2);
     });
 
     // -----------------------------------------------------------------------

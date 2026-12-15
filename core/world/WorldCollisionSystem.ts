@@ -80,7 +80,7 @@ export class WorldCollisionSystem implements IWorldCollisionSystem {
             deltaTime,
             objects,
             currentDistance,
-            previousDistance,
+            currentDistance - previousDistance,
             true // incremental spatial hash
         );
 

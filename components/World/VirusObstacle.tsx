@@ -17,6 +17,7 @@ import { useRefSafety } from '../../utils/refSafetyHelper';
 
 import { CurveHelper } from '../../core/utils/CurveHelper';
 import { applyWorldBending } from './WorldBendingShader';
+import { InkOutline } from './InkOutline';
 import { getDynamicCullingManager } from '../../infrastructure/rendering/DynamicCullingManager';
 import { getPerformanceManager } from '../../infrastructure/performance/PerformanceManager';
 import { useStore } from '../../store';
@@ -364,6 +365,7 @@ export const VirusObstacles: React.FC<VirusObstaclesProps> = React.memo(({ objec
                 receiveShadow
                 renderOrder={5}
             >
+                <InkOutline name="VirusBodyInk" pixels={1.85} />
             </instancedMesh>
 
 

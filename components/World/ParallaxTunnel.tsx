@@ -1,8 +1,8 @@
-import React, { useMemo, useRef, useEffect } from 'react';
+import React, { useMemo, useRef, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useStore } from '../../store';
-import { eventBus } from '../../utils/eventBus';
+import { GameStatus } from '../../types';
 
 /**
  * ParallaxTunnel — Cartoon intestine tunnel with UV-scroll (no mesh movement)
@@ -10,14 +10,15 @@ import { eventBus } from '../../utils/eventBus';
 
 const PATTERN_LENGTH = 200.0;
 
-export const ParallaxTunnel: React.FC = () => {
+export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }> = ({ distanceRef }) => {
   const tunnelRef = useRef<THREE.Mesh>(null);
-  const scrollAccumRef = useRef(0);
+  const visualTimeRef = useRef(0);
 
   const tunnelGeometry = useMemo(() => {
-    // 20 radial segments = smooth round intestine tube
-    const geo = new THREE.CylinderGeometry(22, 22, 4000, 24, 400, true);
+    // The tunnel wraps the track without encroaching on the lane geometry.
+    const geo = new THREE.CylinderGeometry(13, 13, 1500, 24, 1, true);
     geo.rotateX(Math.PI / 2);
+    geo.translate(0, 5, -520);
     return geo;
   }, []);
 
@@ -30,11 +31,11 @@ export const ParallaxTunnel: React.FC = () => {
         uTime: { value: 0 },
         uDistance: { value: 0 },
         uPulse: { value: 0 },
-        // Intestine flesh colors
-        uColorFlesh:  { value: new THREE.Color('#E8906A') }, // warm flesh pink
-        uColorDeep:   { value: new THREE.Color('#B54050') }, // deep dark pink/maroon
-        uColorHighlight: { value: new THREE.Color('#F5C4A8') }, // light highlight
-        uColorGroove: { value: new THREE.Color('#7A1A2A') }, // dark groove between folds
+        // Inked terracotta folds and lilac shadows: a stylized living wall.
+        uColorFlesh:  { value: new THREE.Color('#573049') },
+        uColorDeep:   { value: new THREE.Color('#351B35') },
+        uColorHighlight: { value: new THREE.Color('#8D526A') },
+        uColorGroove: { value: new THREE.Color('#29152B') },
         uPatternLength: { value: PATTERN_LENGTH },
       },
       vertexShader: `
@@ -46,12 +47,18 @@ export const ParallaxTunnel: React.FC = () => {
 
         varying vec2 vUv;
         varying float vAngle;
+        varying vec3 vWorldPos;
+        varying float vViewDepth;
 
         void main() {
           vUv = uv;
           // Angular position around the tube (for cross-section shading)
           vAngle = uv.x * 6.28318;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          vec4 world = modelMatrix * vec4(position, 1.0);
+          vec4 view = viewMatrix * world;
+          vWorldPos = world.xyz;
+          vViewDepth = -view.z;
+          gl_Position = projectionMatrix * view;
         }
       `,
       fragmentShader: `
@@ -68,6 +75,8 @@ export const ParallaxTunnel: React.FC = () => {
 
         varying vec2 vUv;
         varying float vAngle;
+        varying vec3 vWorldPos;
+        varying float vViewDepth;
 
         float hash(vec2 p) {
           return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -75,81 +84,55 @@ export const ParallaxTunnel: React.FC = () => {
 
         void main() {
           // UV scroll — tunnel moves toward viewer
-          float scrollV = mod(uDistance, uPatternLength) / uPatternLength;
-          vec2 uv = vec2(vUv.x, vUv.y + scrollV);
+          vec2 uv = vec2(vUv.x, (uDistance - vWorldPos.z) / uPatternLength);
 
-          // ── INTESTINAL SEGMENTS ──
-          // Strong horizontal ring folds — the hallmark of intestines
-          float foldFreq = 12.0; // number of folds visible along the tube
-          float fv = mod(uv.y * foldFreq, 1.0);
-
-          // Each fold: smooth bulge (peak = 1 in center, 0 at groove edges)
-          float foldBulge = sin(fv * 3.14159); // 0→1→0 per fold
-          float foldBulge2 = pow(foldBulge, 1.5); // sharpen peaks
-          float groove = 1.0 - smoothstep(0.0, 0.12, fv) * smoothstep(1.0, 0.88, fv); // dark edges
-
-          // ── CROSS-SECTION SHADING (rounded tube feel) ──
-          // Top of tube is lighter (ceiling lit), bottom darker (floor shadow)
-          // vAngle goes 0→2π around the tube
-          // uv.x = 0..1 corresponds to angle 0..2π
-          float cosA = cos(vAngle);
-          float topLight = cosA * 0.5 + 0.5; // 1 at top, 0 at bottom
-
-          // ── COLOR MIXING ──
-          // Groove between folds = very dark maroon
-          // Peak of fold = bright flesh with highlight
-          vec3 baseColor = mix(uColorGroove, uColorFlesh, foldBulge2);
-
-          // Add highlight on the topmost part of each fold peak
-          float highlight = foldBulge2 * topLight;
-          baseColor = mix(baseColor, uColorHighlight, highlight * 0.45);
-
-          // Darker at the bottom
-          baseColor = mix(baseColor, uColorDeep * 0.6, (1.0 - topLight) * 0.5);
-
-          // ── ORGANIC MICRO VARIATION ──
-          // Subtle noise to break up uniformity (cartoon style: keep it small)
-          float n = hash(uv * vec2(8.0, 30.0) + uTime * 0.05) * 0.06;
-          baseColor += n * uColorHighlight * 0.3;
-
-          // ── DEPTH FADE ──
-          // Darker toward the far end to suggest depth
-          float depthFade = 1.0 - smoothstep(0.3, 1.0, uv.y) * 0.5;
-          baseColor *= depthFade;
-
-          // ── PERISTALSIS PULSE ──
-          // Very subtle pulsing, like intestinal motion
-          float pulse = sin(uTime * 1.5 - uv.y * 20.0) * 0.03 + 0.97;
-          baseColor *= pulse;
-
-          // ── VITALITY PULSE (from game state) ──
-          baseColor += uColorHighlight * uPulse * 0.08;
-
+          // Curved ribs and dim veins read as depth instead of flashing bands.
+          float foldPhase = uv.y * 14.0 + 0.25 * sin(vAngle * 2.0 + uv.y * 2.1) + 0.10 * sin(vAngle * 5.0 - uv.y * 3.0);
+          float ribSignal = 0.5 + 0.5 * cos(foldPhase * 6.28318);
+          float rib = smoothstep(0.87, 0.97, ribSignal);
+          float ribInk = smoothstep(0.76, 0.85, ribSignal) * (1.0 - rib);
+          float tissue = 0.5 + 0.5 * cos(vAngle * 3.0 - uv.y * 7.5 + sin(uv.y * 4.0));
+          float wallLight = 0.5 + 0.5 * sin(vAngle + 0.45);
+          vec3 baseColor = mix(uColorGroove, uColorFlesh, tissue * 0.48 + wallLight * 0.24);
+          baseColor = mix(baseColor, uColorDeep, (1.0 - wallLight) * 0.24);
+          float seam = pow(0.5 + 0.5 * cos(vAngle * 2.0 - 0.32), 7.0);
+          float n = hash(floor(uv * vec2(88.0, 130.0)));
+          float glints = step(0.993, n) * seam * 0.05;
+          float pulse = 0.92 + 0.08 * sin(uTime * 1.2 - uv.y * 12.0);
+          baseColor = mix(baseColor, vec3(0.008, 0.005, 0.014), ribInk * 0.42);
+          baseColor += uColorHighlight * (rib * (0.058 + wallLight * 0.12) * pulse + glints + uPulse * 0.08);
+          // Warm lobes, split inked vessels and printed grain. The art is tied
+          // to world distance, so it goes by at the same rate as obstacles.
+          float closeDetail = 1.0 - smoothstep(18.0, 60.0, vViewDepth);
+          float lobe = sin(vAngle * 9.0 + sin(uv.y * 12.0) * 0.62) * cos(uv.y * 36.0 + cos(vAngle * 4.0));
+          baseColor = mix(baseColor, uColorFlesh * 1.14, smoothstep(0.36, 0.82, lobe) * closeDetail * 0.26);
+          float vein = abs(sin(vAngle * 3.0 + uv.y * 7.0 + sin(uv.y * 14.0) * 0.56));
+          float branch = abs(vein - 0.39 * max(0.0, sin(uv.y * 26.0 + vAngle * 3.0)));
+          float veinLine = max(1.0 - smoothstep(0.018, 0.055, vein), (1.0 - smoothstep(0.005, 0.024, branch)) * 0.52);
+          baseColor = mix(baseColor, uColorDeep * 0.48, veinLine * closeDetail * 0.32);
+          vec2 printGrid = vec2(vUv.x * 236.0, uv.y * 150.0);
+          printGrid.x += mod(floor(printGrid.y), 2.0) * 0.5;
+          float stipple = 1.0 - smoothstep(0.11, 0.29, length(fract(printGrid) - 0.5));
+          float stableInk = (1.0 - smoothstep(0.17, 0.57, length(fwidth(printGrid)))) * closeDetail;
+          baseColor = mix(baseColor, uColorGroove * 0.64, stipple * stableInk * (0.10 + 0.28 * ribInk));
+          baseColor += uColorHighlight * (1.0 - smoothstep(0.023, 0.05, abs(vein - 0.11))) * closeDetail * rib * 0.027;
+          baseColor += uColorHighlight * pow(smoothstep(0.82, 1.0, ribSignal), 3.0) * 0.042;
+          float haze = smoothstep(24.0, 109.0, vViewDepth);
+          baseColor = mix(baseColor, uColorGroove, haze * 0.72);
           gl_FragColor = vec4(baseColor, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
         }
       `,
     });
   }, []);
 
-  useEffect(() => {
-    const handler = (data: { offset: number }) => {
-      scrollAccumRef.current += data.offset;
-    };
-    return eventBus.on('world:origin-reset', handler);
-  }, []);
-
-  useFrame(({ clock }) => {
+  useFrame((_, delta) => {
     const material = tunnelRef.current?.material as THREE.ShaderMaterial;
     if (!material?.uniforms) return;
-
-    if (material.uniforms.uTime) {
-      material.uniforms.uTime.value = clock.elapsedTime;
-    }
-
-    const storeDist = useStore.getState().distance || 0;
-    if (material.uniforms.uDistance) {
-      material.uniforms.uDistance.value = storeDist + scrollAccumRef.current;
-    }
+    if (useStore.getState().status === GameStatus.PLAYING) visualTimeRef.current += Math.min(delta, 0.05);
+    if (material.uniforms.uTime) material.uniforms.uTime.value = visualTimeRef.current;
+    if (material.uniforms.uDistance) material.uniforms.uDistance.value = distanceRef.current;
 
     if (material.uniforms.uPulse) {
       material.uniforms.uPulse.value = useStore.getState().vitalityPulse || 0;
@@ -158,6 +141,7 @@ export const ParallaxTunnel: React.FC = () => {
 
   return (
     <mesh
+      name="RunnerTissueTunnel"
       ref={tunnelRef}
       geometry={tunnelGeometry}
       material={tunnelMaterial}

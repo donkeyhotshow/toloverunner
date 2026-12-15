@@ -1,3 +1,4 @@
+import { INTRO_END, INTRO_LESSONS } from './IntroCourse';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -42,7 +43,8 @@ export const TYPE_MAP_KEYS = {
     MAGNET: 7,
     OBSTACLE_JUMP: 8,
     OBSTACLE_SLIDE: 9,
-    OBSTACLE_DODGE: 10
+    OBSTACLE_DODGE: 10,
+    BACTERIA_HAPPY: 11
 } as const;
 
 const COLORS = {
@@ -58,14 +60,11 @@ export const PATTERNS: PatternDef[] = [
     {
         id: 'proto_run_intro',
         difficulty: PatternDifficulty.EASY,
-        length: 45,
+        length: INTRO_END,
         items: [
-            { type: 'COIN', lane: 0, zOffset: 8 },
-            { type: 'COIN', lane: 0, zOffset: 14 },
-            { type: 'COIN', lane: 0, zOffset: 20 },
-            { type: 'COIN', lane: -1, zOffset: 28 },
-            { type: 'COIN', lane: 1, zOffset: 28 },
-            { type: 'GENE', lane: 0, zOffset: 36 },
+            ...Array.from({ length: 39 }, (_, i) => 8 + i * 8).map((at) => ({ type: 'COIN' as const, lane: 0, zOffset: at })),
+            { type: 'GENE', lane: 0, zOffset: 19 },
+            ...INTRO_LESSONS.map(({ type, lane, at }) => ({ type, lane, zOffset: at })),
         ]
     },
     {

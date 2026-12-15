@@ -28,6 +28,7 @@ const MEMB_TYPE_SET_WLM   = new Set<string>(MembraneTypes);
 
 import { InstancedLevelObjects } from './InstancedLevelObjects';
 import { BioInfiniteTrack } from './BioInfiniteTrack';
+import { ParallaxTunnel } from './ParallaxTunnel';
 import { WarningIndicator } from './WarningIndicator';
 
 
@@ -45,13 +46,14 @@ import { getDynamicCullingManager } from '../../infrastructure/rendering/Dynamic
 
 export const WorldLevelManager: React.FC = React.memo(() => {
     const isPlaying = useIsPlaying();
-    const speed = useStore(state => state.speed * (state.isDashing ? DASH_DISTANCE_FACTOR : 1));
+    const clearFinishView = useStore(s => s.status === GameStatus.FINISHING || s.status === GameStatus.VICTORY);
     const laneCount = useStore(state => state.laneCount);
     const hasStarted = useStore(state => state.sessionStartTime !== 0);
     const biome = useStore(state => state.biome);
 
     // Core Refs
     const totalDistanceRef = useRef(0);
+    const visualDistanceRef = useRef(0);
     const objectsRef = useRef<GameObject[]>([]);
     const obstaclesRef = useRef<GameObject[]>([]);
     const specialObstaclesRef = useRef<GameObject[]>([]); // For Jump/Slide/Dodge
@@ -61,7 +63,6 @@ export const WorldLevelManager: React.FC = React.memo(() => {
     // State & Distance Tracking
     const accumulatedScoreDistance = useRef(0);
     const accumulatedScoreDt = useRef(0); // accumulated time for increaseDistance sync
-    const lastStoreUpdate = useRef(0);
     const lastLoggedDistanceRef = useRef(0);
     // Fixed-timestep game loop (replaces manual timerAccumulator + while-loop)
     const gameLoopRef = useRef(new GameLoop());
@@ -82,6 +83,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
             performance.mark('tolove:world-loop-ready');
             trackSystem.reset();
             totalDistanceRef.current = 0;
+            visualDistanceRef.current = 0;
             accumulatedScoreDistance.current = 0;
             accumulatedScoreDt.current = 0;
             gameLoopRef.current.reset();
@@ -103,17 +105,25 @@ export const WorldLevelManager: React.FC = React.memo(() => {
     useEffect(() => {
         if (!isPlaying) return;
 
-        const callback = (delta: number, time: number) => {
+        const callback = (delta: number) => {
             try {
                 const safeDelta = safeDeltaTime(delta, SAFETY_CONFIG.MAX_DELTA_TIME, 0.001);
                 // `speed` from the store already includes SPEED_BOOST_FACTOR via
                 // computeEffectiveSpeed — do NOT multiply by boost again here.
                 const state = useStore.getState();
+                if (state.status !== GameStatus.PLAYING) return;
+                if (state.lives <= 0) {
+                    // Keep the impact effects visible, but do not move, earn points or
+                    // collect items during the one-second transition to the result.
+                    gameLoopRef.current.tick(safeDelta, state.updateDeathTimer);
+                    return;
+                }
                 const currentSpeed = (state.speed || 30) * (state.isDashing ? DASH_DISTANCE_FACTOR : 1);
                 const moveDist = currentSpeed * safeDelta;
 
                 if (isValidNumber(moveDist) && moveDist > 0) {
                     totalDistanceRef.current += moveDist;
+                    visualDistanceRef.current += moveDist;
                     accumulatedScoreDistance.current += moveDist;
                     accumulatedScoreDt.current += safeDelta;
                 }
@@ -140,15 +150,15 @@ export const WorldLevelManager: React.FC = React.memo(() => {
                     eventBus.emit('world:origin-reset', { offset });
                 }
 
-                // Sync Store (Throttled 0.2s for smoother speed/score updates)
-                if (time - lastStoreUpdate.current > 0.2) {
+                // Use simulation time: R3F resets its render clock when switching
+                // the frame loop between active rendering and pause.
+                if (accumulatedScoreDt.current >= 0.2) {
                     useStore.getState().increaseDistance(
                         accumulatedScoreDistance.current,
                         accumulatedScoreDt.current
                     );
                     accumulatedScoreDistance.current = 0;
                     accumulatedScoreDt.current = 0;
-                    lastStoreUpdate.current = time;
 
                     eventBus.emit('world:speed-changed', { speed: currentSpeed });
                 }
@@ -204,7 +214,8 @@ export const WorldLevelManager: React.FC = React.memo(() => {
                     } else if (
                         obj.type === ObjectType.OBSTACLE_JUMP ||
                         obj.type === ObjectType.OBSTACLE_SLIDE ||
-                        obj.type === ObjectType.OBSTACLE_DODGE
+                        obj.type === ObjectType.OBSTACLE_DODGE ||
+                        obj.type === ObjectType.BACTERIA_HAPPY
                     ) {
                         specialObstaclesRef.current[specialWriteIndex++] = obj;
                     } else if (
@@ -231,14 +242,21 @@ export const WorldLevelManager: React.FC = React.memo(() => {
                 checkChunkGeneration(totalDistanceRef.current);
 
                 // 5. Physics & Collision
-                updatePhysics(safeDelta, objects, totalDistanceRef, accumulatedScoreDistance, lastLoggedDistanceRef, currentSpeed, state.isDashing);
+                updatePhysics(safeDelta, objects, totalDistanceRef, accumulatedScoreDistance, lastLoggedDistanceRef, state.isDashing);
 
                 // 6. Win Condition
-                if (totalDistanceRef.current >= WIN_DISTANCE && useStore.getState().lives > 0) {
+                const alive = useStore.getState().lives > 0;
+                if (!alive || totalDistanceRef.current >= WIN_DISTANCE) {
+                    // The result includes the last partial scoring interval.
                     store.increaseDistance(accumulatedScoreDistance.current, accumulatedScoreDt.current);
                     accumulatedScoreDistance.current = 0;
                     accumulatedScoreDt.current = 0;
-                    store.setStatus(GameStatus.VICTORY);
+                    if (alive) {
+                        store.setStatus(GameStatus.FINISHING);
+                        // Save the finish even if the player closes the page during the shot.
+                        const finished = useStore.getState();
+                        finished.endGameSession(finished.score, Math.round(finished.timePlayed * 1000));
+                    }
                 }
             } catch (e) {
                 debugError('WorldUpdate Error:', e);
@@ -247,44 +265,25 @@ export const WorldLevelManager: React.FC = React.memo(() => {
 
         registerGameLoopCallback('worldUpdate', callback);
         return () => unregisterGameLoopCallback('worldUpdate', callback);
-    }, [isPlaying, speed, trackSystem, updatePhysics, checkChunkGeneration]);
+    }, [isPlaying, trackSystem, updatePhysics, checkChunkGeneration]);
 
     return (
         <group name="WorldLevel">
-            {/* 3. Infinite Track System — pass live speed so UV scroll matches physics */}
-            <BioInfiniteTrack playerZ={0} speed={speed} width={laneCount * LANE_WIDTH} laneCount={laneCount} />
+            <ParallaxTunnel distanceRef={visualDistanceRef} />
+            <BioInfiniteTrack distanceRef={visualDistanceRef} width={laneCount * LANE_WIDTH} laneCount={laneCount} />
 
             {/* 🛡️ DECORATION (New Biome Decor) */}
             <BiomeDecorRenderer biome={biome} totalDistanceRef={totalDistanceRef} />
 
-            {/* 4. Instanced Objects (Coins, Genes) */}
-            {/* LaneMarkers removed in favor of texture-based markings for better performance/bending */}
-            {/* <LaneMarkers totalDistanceRef={totalDistanceRef} /> */}
+            <group name="InteractiveTrackObjects" visible={!clearFinishView}>
+                <InstancedLevelObjects pickupsRef={pickupsRef} totalDistanceRef={totalDistanceRef} />
+                <VirusObstacles objectsRef={obstaclesRef} totalDistanceRef={totalDistanceRef} />
+                <NewObstaclesRenderer objectsRef={specialObstaclesRef} totalDistanceRef={totalDistanceRef} />
+                <BiologicEnemiesRenderer objectsRef={biologicEnemiesRef} totalDistanceRef={totalDistanceRef} />
+                <WarningIndicator objectsRef={obstaclesRef} totalDistanceRef={totalDistanceRef} />
+            </group>
 
-            {/* 🛑 OBSTACLES & PICKUPS RESTORED (Stabilized) */}
-            <InstancedLevelObjects
-                pickupsRef={pickupsRef}
-                totalDistanceRef={totalDistanceRef}
-            />
-            <VirusObstacles
-                objectsRef={obstaclesRef}
-                totalDistanceRef={totalDistanceRef}
-            />
-            {/* 🛑 SPECIALIZED OBSTACLES (Jump/Slide/Dodge) */}
-            <NewObstaclesRenderer
-                objectsRef={specialObstaclesRef}
-                totalDistanceRef={totalDistanceRef}
-            />
-            {/* 🦠 BIOLOGIC ENEMIES (Globus, Virus, Bacteria) */}
-            <BiologicEnemiesRenderer
-                objectsRef={biologicEnemiesRef}
-                totalDistanceRef={totalDistanceRef}
-            />
-            <WarningIndicator objectsRef={obstaclesRef} totalDistanceRef={totalDistanceRef} />
-
-
-            {/* 🏁 🎨 VQC: Гигантское яйцо на финише */}
-            <FinishEgg totalDistanceRef={totalDistanceRef} winDistance={WIN_DISTANCE} />
+            <FinishEgg distanceRef={visualDistanceRef} />
         </group>
     );
 });
