@@ -19,16 +19,16 @@ export const BioInfiniteTrack: React.FC<BioInfiniteTrackProps> = React.memo(
     const uniforms = useMemo(() => ({
       uOffset: { value: 0 },
       uLanes: { value: laneCount },
-      uColor1: { value: new Color('#23233F') },
-      uColor2: { value: new Color('#46436C') },
-      uAccent: { value: new Color('#79D5EA') },
-      uBioCyan: { value: new Color('#D078AA') },
-      uFogColor: { value: new Color('#25152A') },
+      uColor1: { value: new Color('#151B31') },
+      uColor2: { value: new Color('#2D4268') },
+      uAccent: { value: new Color('#6EE1DD') },
+      uBioCyan: { value: new Color('#BF7CDB') },
+      uFogColor: { value: new Color('#191B33') },
     }), [laneCount]);
 
     useFrame(({ scene }) => {
       uniforms.uOffset.value = distanceRef.current;
-      if (scene.fog) uniforms.uFogColor.value.copy(scene.fog.color);
+      if (scene.fog) uniforms.uFogColor.value.copy(scene.fog.color).multiplyScalar(0.65);
     });
 
     return (

@@ -1,10 +1,10 @@
 import { devices, expect, test } from '@playwright/test';
-import type { Mesh, Scene, ShaderMaterial } from 'three';
+import type { Camera, Mesh, Scene, ShaderMaterial } from 'three';
 import { openRunner, startRun, state } from './support';
 
 test.use({ ...devices['iPhone 13'], defaultBrowserType: 'chromium', video: 'off' });
 
-test('the road is horizontal and the player has separate jump and slide poses', async ({ page, context }) => {
+test('chase camera stays behind the forward-facing runner through lane changes, jumps and slides', async ({ page, context }) => {
   const renderErrors: string[] = [];
   page.on('pageerror', error => renderErrors.push(error.message));
   page.on('console', message => {
@@ -15,11 +15,22 @@ test('the road is horizontal and the player has separate jump and slide poses', 
   await expect.poll(async () => (await state(page)).distance).toBeGreaterThan(0);
 
   const model = () => page.evaluate(() => {
-    const scene = (window as Window & { __TOLOVERUNNER_SCENE__?: Scene }).__TOLOVERUNNER_SCENE__;
+    const debug = window as Window & {
+      __TOLOVERUNNER_SCENE__?: Scene;
+      __TOLOVERUNNER_CAMERA__?: Camera;
+    };
+    const scene = debug.__TOLOVERUNNER_SCENE__;
+    const camera = debug.__TOLOVERUNNER_CAMERA__;
     const road = scene?.getObjectByName('RunnerRoad') as Mesh<never, ShaderMaterial> | undefined;
     const head = scene?.getObjectByName('RunnerHead');
     const shade = scene?.getObjectByName('RunnerContactShadow');
-    if (!road || !head || !shade) return null;
+    const face = scene?.getObjectByName('RunnerFaceForward');
+    const tail = scene?.getObjectByName('RunnerTail');
+    if (!road || !head || !shade || !face || !tail || !camera) return null;
+    const forward = face.localToWorld(face.position.clone().set(0, 0, 1));
+    const origin = face.getWorldPosition(face.position.clone());
+    const faceToCamera = camera.getWorldPosition(camera.position.clone()).sub(origin);
+    forward.sub(origin).normalize();
     return {
       roadY: road.position.y,
       pitch: road.rotation.x,
@@ -29,6 +40,9 @@ test('the road is horizontal and the player has separate jump and slide poses', 
       squash: head.parent?.scale.y ?? 0,
       height: head.getWorldPosition(head.position.clone()).y,
       shadow: shade.getWorldPosition(shade.position.clone()).y,
+      facePointsForward: forward.z < -0.80,
+      cameraBehindFace: forward.dot(faceToCamera) < 0,
+      faceVisible: face.visible,
     };
   });
   const standing = await model();
@@ -38,6 +52,11 @@ test('the road is horizontal and the player has separate jump and slide poses', 
   expect(standing!.textureDistance).toBeGreaterThan(0);
   expect(standing!.leftWall).toBeLessThan(-2);
   expect(standing!.rightWall).toBeGreaterThan(2);
+  expect(standing).toMatchObject({ facePointsForward: true, cameraBehindFace: true, faceVisible: false });
+
+  await page.getByTestId('touch-right').tap();
+  await expect.poll(async () => (await state(page)).lane).toBe(1);
+  expect(await model()).toMatchObject({ facePointsForward: true, cameraBehindFace: true, faceVisible: false });
 
   const cdp = await context.newCDPSession(page);
   const hold = async (button: string) => {
@@ -50,11 +69,13 @@ test('the road is horizontal and the player has separate jump and slide poses', 
   await hold('touch-jump');
   await expect.poll(async () => (await model())?.height, { intervals: [25, 35, 60] }).toBeGreaterThan(1.02);
   expect((await model())!.shadow).toBeCloseTo(standing!.shadow, 2);
+  expect(await model()).toMatchObject({ facePointsForward: true, cameraBehindFace: true, faceVisible: false });
   await release();
   await expect.poll(async () => (await state(page)).height).toBeLessThan(0.01);
 
   await hold('touch-slide');
   await expect.poll(async () => (await model())?.squash, { intervals: [25, 35, 50] }).toBeLessThan(0.81);
+  expect(await model()).toMatchObject({ facePointsForward: true, cameraBehindFace: true, faceVisible: false });
   await release();
   expect(renderErrors).toEqual([]);
 });

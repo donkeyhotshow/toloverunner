@@ -58,6 +58,8 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
   const groupRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);
   const headRef = useRef<THREE.Mesh>(null);
+  const faceRef = useRef<THREE.Group>(null);
+  const cameraInFace = useRef(new THREE.Vector3());
   const leftEye = useRef<THREE.Group>(null);
   const rightEye = useRef<THREE.Group>(null);
   const runPhaseRef = useRef(0);
@@ -72,17 +74,27 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
   const outerGlowGeo = useMemo(() => new THREE.SphereGeometry(0.62, 24, 24), []);
   const tailGeo = useMemo(() => createTailGeometry(), []);
 
-  const bodyMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: '#F7FBFF',
-        roughness: 0.34,
-        metalness: 0,
-        emissive: '#8AA7C8',
-        emissiveIntensity: 0.22,
-      }),
-    []
-  );
+  const bodyMat = useMemo(() => {
+    const material = new THREE.MeshStandardMaterial({
+      color: '#CFE5F0',
+      roughness: 0.31,
+      metalness: 0,
+      emissive: '#729DC3',
+      emissiveIntensity: 0.22,
+    });
+    // Soft teal edge light reads the silhouette even with the face turned away.
+    // This stays in the head pass and adds no extra mesh or transparency sorting.
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        float pearlRim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.6);
+        float pearlSplit = smoothstep(-0.65, 0.65, normal.x);
+        totalEmissiveRadiance += mix(vec3(0.17, 0.34, 0.60), vec3(0.17, 0.76, 0.84), pearlSplit) * pearlRim * 0.38;`
+      );
+    };
+    return material;
+  }, []);
 
   const outlineMat = useMemo(
     () =>
@@ -112,16 +124,16 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
   const tailMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: '#D8F1FF',
+        color: '#BCECF5',
         roughness: 0.28,
         metalness: 0,
-        emissive: '#5274A8',
+        emissive: '#497DA5',
         emissiveIntensity: 0.16,
       }),
     []
   );
 
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     if (frozen) return;
     const dt = Math.min(delta, 1 / 20);
     timeRef.current += dt;
@@ -146,11 +158,6 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
       headRef.current.rotation.z = Math.sin(phase * 0.75) * 0.038;
     }
 
-    const blinkClock = (timeRef.current + 0.63) % 3.9;
-    const blink = 1 - 0.84 * Math.max(0, 1 - Math.abs(blinkClock - 3.72) / 0.095);
-    if (leftEye.current) leftEye.current.scale.y = blink;
-    if (rightEye.current) rightEye.current.scale.y = blink;
-
     if (bodyRef.current) {
       const squeeze = landSquash?.current ?? 0;
       const targetY = runnerScaleY(anim, isSliding, isDashing, squeeze);
@@ -169,6 +176,21 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
       const cos = Math.cos(pose.rotation.z);
       const radiusY = HEAD_RADIUS * HEAD_OUTLINE_SCALE * Math.hypot(pose.scale.x * sin, pose.scale.y * cos);
       pose.position.y = radiusY - headBob * pose.scale.y * cos + 0.026;
+    }
+
+    const face = faceRef.current;
+    if (face) {
+      // Gameplay travels down -Z while the chase camera is behind at +Z.
+      // Use the animated model's local space so banks and jump pitch cannot
+      // reveal eyes around the silhouette from a rear-facing camera.
+      camera.getWorldPosition(cameraInFace.current);
+      face.visible = face.worldToLocal(cameraInFace.current).z > HEAD_RADIUS;
+      if (face.visible) {
+        const blinkClock = (timeRef.current + 0.63) % 3.9;
+        const blink = 1 - 0.84 * Math.max(0, 1 - Math.abs(blinkClock - 3.72) / 0.095);
+        if (leftEye.current) leftEye.current.scale.y = blink;
+        if (rightEye.current) rightEye.current.scale.y = blink;
+      }
     }
 
     const style = styleRef.current;
@@ -200,20 +222,22 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
         <mesh ref={headRef} name="RunnerHead" geometry={headGeo} material={bodyMat} position={[0, 0, -0.015]} renderOrder={11} frustumCulled={false}>
           <mesh geometry={headOutlineGeo} material={outlineMat} scale={HEAD_OUTLINE_SCALE} frustumCulled={false} />
 
-          <group ref={leftEye} position={[-0.213, 0.18, 0.492]}>
-            <mesh geometry={eyeGeo} material={eyeWhiteMat} frustumCulled={false}>
-              <mesh geometry={pupilGeo} material={eyeBlackMat} position={[0.014, -0.014, 0.1]} frustumCulled={false} />
-              <mesh geometry={hlGeo} material={eyeHlMat} position={[-0.008, 0.008, 0.148]} frustumCulled={false} />
-            </mesh>
-          </group>
+          <group name="RunnerFaceForward" ref={faceRef} rotation={[0, Math.PI, 0]} visible={false}>
+            <group ref={leftEye} position={[-0.213, 0.18, 0.492]}>
+              <mesh geometry={eyeGeo} material={eyeWhiteMat} frustumCulled={false}>
+                <mesh geometry={pupilGeo} material={eyeBlackMat} position={[0.014, -0.014, 0.1]} frustumCulled={false} />
+                <mesh geometry={hlGeo} material={eyeHlMat} position={[-0.008, 0.008, 0.148]} frustumCulled={false} />
+              </mesh>
+            </group>
 
-          <group ref={rightEye} position={[0.213, 0.18, 0.492]}>
-            <mesh geometry={eyeGeo} material={eyeWhiteMat} frustumCulled={false}>
-              <mesh geometry={pupilGeo} material={eyeBlackMat} position={[-0.014, -0.014, 0.1]} frustumCulled={false} />
-              <mesh geometry={hlGeo} material={eyeHlMat} position={[-0.034, 0.008, 0.148]} frustumCulled={false} />
-            </mesh>
+            <group ref={rightEye} position={[0.213, 0.18, 0.492]}>
+              <mesh geometry={eyeGeo} material={eyeWhiteMat} frustumCulled={false}>
+                <mesh geometry={pupilGeo} material={eyeBlackMat} position={[-0.014, -0.014, 0.1]} frustumCulled={false} />
+                <mesh geometry={hlGeo} material={eyeHlMat} position={[-0.034, 0.008, 0.148]} frustumCulled={false} />
+              </mesh>
+            </group>
+            <mesh geometry={smileGeo} material={eyeBlackMat} position={[0, 0.055, 0.56]} rotation={[0, 0, Math.PI * 1.14]} />
           </group>
-          <mesh geometry={smileGeo} material={eyeBlackMat} position={[0, 0.055, 0.56]} rotation={[0, 0, Math.PI * 1.14]} />
         </mesh>
         <mesh name="RunnerTail" geometry={tailGeo} material={tailMat} frustumCulled={false} />
       </group>
