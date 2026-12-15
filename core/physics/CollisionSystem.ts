@@ -8,6 +8,7 @@
 
 import { GameObject, ObjectType, WormTypes, BacteriumTypes, VirusTypes, ImmuneTypes, MembraneTypes } from '../../types';
 
+import { RUNNER_HAZARDS, SLIDING_RUNNER_HEIGHT } from './runnerHazards';
 import { COLLISION_CONFIG } from '../../constants/physicsConfig';
 
 /** Module-level Sets for O(1) type lookups in hot collision path (GDD alignment) */
@@ -132,7 +133,7 @@ export class CollisionSystem {
         const playerRadius = isDashing ? CollisionSystem.PLAYER_RADIUS * 0.5 : CollisionSystem.PLAYER_RADIUS;
 
         const steps = Math.min(
-            Math.max(2, Math.ceil(travelXY / (playerRadius * 0.5))),
+            Math.max(2, Math.ceil(Math.max(travelXY, Math.abs(dz)) / (playerRadius * 0.85))),
             CollisionSystem.MAX_RAY_STEPS
         );
 
@@ -140,10 +141,11 @@ export class CollisionSystem {
         const combined: CollisionResult = { hit: false, graze: false, object: null };
         const pickups = new Set<GameObject>();
         for (let i = 1; i <= steps; i++) {
-            const t = i / steps;
+            // Sample XY at the middle of the same interval swept on Z, not its end.
+            const t = (i - 0.5) / steps;
             const hit = system.checkSimple(
                 prevPlayerX + dx * t, prevPlayerY + dy * t, objects,
-                previousDistance + dz * t, previousDistance + dz * (i - 1) / steps,
+                previousDistance + dz * i / steps, previousDistance + dz * (i - 1) / steps,
                 isDashing, isSliding, playerVelocityY
             );
             combined.graze ||= hit.graze;
@@ -215,10 +217,14 @@ export class CollisionSystem {
                 BACTERIUM_TYPE_SET.has(obj.type) ||
                 MEMBRANE_TYPE_SET.has(obj.type);
 
+            const comic = obj.type === ObjectType.OBSTACLE_JUMP ? RUNNER_HAZARDS.jump
+                : obj.type === ObjectType.OBSTACLE_SLIDE ? RUNNER_HAZARDS.slide
+                : obj.type === ObjectType.OBSTACLE_DODGE ? RUNNER_HAZARDS.dodge : undefined;
+
             // Глубина по Z в зависимости от типа (для стабильного CCD)
             let objDepth = CollisionSystem.OBSTACLE_DEPTH_Z;
             if (isSpecialObstacle) {
-                objDepth = CollisionSystem.OBSTACLE_SPECIAL_DEPTH_Z;
+                objDepth = comic?.halfDepth ?? CollisionSystem.OBSTACLE_SPECIAL_DEPTH_Z;
             }
 
             // 1. Z-AXIS SWEEP (CCD)
@@ -262,11 +268,9 @@ export class CollisionSystem {
 
             // 🛑 OBSTACLE_SLIDE / HIGH: Must slide under (Player Height Check)
             if (obj.type === ObjectType.OBSTACLE_SLIDE || obj.type === ObjectType.HIGH) {
-                if (isDashing) {
-                    continue; // Dash passes under
-                }
-                if (isSliding) {
-                    continue; // Pass safely under
+                const clearance = objY + RUNNER_HAZARDS.slide.clearance;
+                if ((isDashing || isSliding) && playerY + SLIDING_RUNNER_HEIGHT < clearance) {
+                    continue; // The low pose clears the visible gap, not just the flag.
                 }
                 // Else: HIT (Head bangs on it) — визуально барьер висит высоко
             }
@@ -307,6 +311,9 @@ export class CollisionSystem {
 
             // 3. X-AXIS (LANE) CHECK — для DODGE можно чуть расширить ширину столкновения
             const isPickup = !isObstacle && !isSpecialObstacle;
+            // A hovering coin is a reward for the route that actually reaches it.
+            const collectHeight = playerY + (isSliding ? 0.23 : 0.38);
+            if (isPickup && Math.abs(collectHeight - objY) > 0.92) continue;
 
             // Keep collision width aligned with the rendered obstacle scale.
             // The renderer uses width as a full visual width, so collision uses
@@ -316,7 +323,7 @@ export class CollisionSystem {
                 : CollisionSystem.PICKUP_RADIUS + playerRadius;
             const renderedHalfWidth = obj.width != null && obj.width > 0
                 ? obj.width * 0.5
-                : 0;
+                : (comic?.width ?? 0) * 0.5;
             const usesExplicitWidth = obj.type === ObjectType.OBSTACLE_JUMP ||
                 obj.type === ObjectType.OBSTACLE_SLIDE ||
                 obj.type === ObjectType.OBSTACLE_DODGE ||

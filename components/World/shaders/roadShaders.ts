@@ -43,6 +43,10 @@ export const roadFragmentShader = /* glsl */ `
     vec3 col = mix(uColor2, uColor1, 0.42 + panelShade * 0.23 + shoulder * 0.16);
     float membrane = 0.5 + 0.5 * cos(track * 1.45 + sin(vWorldPos.x * 2.7) * 1.1);
     col = mix(col, uColor2, membrane * 0.10);
+    // Fine fibers only beside the lanes; no false warnings or noisy center.
+    float fiberWave = abs(sin(vWorldPos.x * 21.0 + sin(track * 0.7) * 2.5));
+    float fibers = (1.0 - smoothstep(0.07, 0.23, fiberWave)) * (1.0 - smoothstep(10.0, 27.0, vViewDepth));
+    col = mix(col, uColor2 * 1.25, fibers * shoulder * 0.20);
     // Halftone in the gutters only; keep the middle of the track visually quiet.
     vec2 grid = vec2(vWorldPos.x, track) * vec2(12.0, 9.0);
     float dotEdge = length(fract(grid) - 0.5);

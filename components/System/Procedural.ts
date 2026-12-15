@@ -5,6 +5,7 @@
  * Procedural - PATTERN BASED SYSTEM (Gold Master)
  * Uses predefined patterns for better gameplay flow.
  */
+import { RUNNER_HAZARDS } from '../../core/physics/runnerHazards';
 import { BiomeType } from '../../types';
 import { LANE_WIDTH, BIOME_CONFIG } from '../../constants';
 import { PATTERNS, PatternDef, PatternDifficulty, TYPE_MAP_KEYS, POWERUP_POOL, ROAD_CHUNKS } from './PatternDefinitions';
@@ -77,26 +78,19 @@ export class ProceduralSystem {
          let medBase = 1.0 - easyBase - hardBase;
          if (medBase < 0) medBase = 0;
 
-         // Add wave oscillation based on distance for periodic intensity changes
-         const waveLength = 500; // distance for a full wave cycle
-         const waveAmplitude = 0.15; // 15% oscillation magnitude
-         const wave = waveAmplitude * Math.sin((2 * Math.PI * dist) / waveLength);
-         // Apply wave to each base probability, ensuring they stay positive
-         let easy = easyBase * (1 + wave);
-         let med = medBase * (1 + wave);
-         let hard = hardBase * (1 + wave);
-         // Clamp to small positive minimum to avoid negative
-         const min = 0.001;
-         if (easy < min) easy = min;
-         if (med < min) med = min;
-         if (hard < min) hard = min;
+         // Alternate intense and recovery stretches. A common multiplier
+         // would vanish during normalization and have no effect.
+         const wave = Math.sin((2 * Math.PI * dist) / 540) * 0.22 * ease;
+         const easy = Math.max(0.001, easyBase + wave);
+         const med = Math.max(0.001, medBase - wave * 0.25);
+         const hard = Math.max(0.001, hardBase - wave * 0.75);
 
          const sum = easy + med + hard;
          return { easy: easy / sum, med: med / sum, hard: hard / sum };
      }
 
-    private selectPattern(_laneCount: number): PatternDef {
-        const probs = this.getDifficultyProbabilities(this.totalGeneratedDistance);
+    private selectPattern(distance: number): PatternDef {
+        const probs = this.getDifficultyProbabilities(distance);
         const r = this.generator.random();
 
         let targetDifficulty = PatternDifficulty.EASY;
@@ -122,8 +116,8 @@ export class ProceduralSystem {
     }
 
     /** Выбор целого куска дороги (как в Subway Surfers) — один сегмент целиком */
-    private selectRoadChunk(): PatternDef | null {
-        const probs = this.getDifficultyProbabilities(this.totalGeneratedDistance);
+    private selectRoadChunk(distance: number): PatternDef | null {
+        const probs = this.getDifficultyProbabilities(distance);
         const r = this.generator.random();
 
         let targetDifficulty = PatternDifficulty.EASY;
@@ -174,7 +168,8 @@ export class ProceduralSystem {
         while (currentZ > targetZ) {
             const useChunk = this.generator.random() < USE_CHUNK_PROB && ROAD_CHUNKS.length > 0;
             const firstPattern = this.totalGeneratedDistance === 0 && currentZ === 0;
-            const pattern = firstPattern ? PATTERNS[0] : useChunk ? this.selectRoadChunk() : this.selectPattern(laneCount);
+            const distance = this.totalGeneratedDistance + Math.max(0, Math.round(startZ / 2) * 2 - currentZ);
+            const pattern = firstPattern ? PATTERNS[0] : useChunk ? this.selectRoadChunk(distance) : this.selectPattern(distance);
             const isIntro = firstPattern && pattern?.id === 'proto_run_intro';
 
             if (!pattern || pattern.items.length === 0) {
@@ -192,7 +187,10 @@ export class ProceduralSystem {
                 if (Math.abs(item.lane) > laneLimit) return;
                 let lane = item.lane;
                 const z = currentZ - item.zOffset;
-                const width = item.width ?? 1;
+                const hazard = item.type === 'OBSTACLE_JUMP' ? RUNNER_HAZARDS.jump
+                    : item.type === 'OBSTACLE_SLIDE' ? RUNNER_HAZARDS.slide
+                    : item.type === 'OBSTACLE_DODGE' ? RUNNER_HAZARDS.dodge : undefined;
+                const width = item.width ?? hazard?.width ?? 1;
                 if (z <= targetZ) return;
                 if (HAZARDS.has(item.type)) {
                     if (-z < 24) return;
@@ -206,7 +204,7 @@ export class ProceduralSystem {
                 const baseY = item.yOffset ?? (isSpecial ? 0 : typeId === TYPE_MAP_KEYS.OBSTACLE ? 0.7 : 0.5);
                 const y = curve.y + baseY;
                 
-                const height = item.height ?? 1;
+                const height = item.height ?? hazard?.height ?? 1;
                 let color = item.color;
 
                 if (typeId === TYPE_MAP_KEYS.OBSTACLE && !color) {

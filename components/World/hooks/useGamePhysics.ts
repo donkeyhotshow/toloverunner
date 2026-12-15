@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import PhysicsEngine from '../../../core/physics/PhysicsEngine';
 import { getPhysicsStabilizer } from '../../../core/physics/PhysicsStabilizer';
 import { useStore } from '../../../store';
-import { LANE_WIDTH, SAFETY_CONFIG, PLAYER_PHYSICS, SHOP_BALANCE } from '../../../constants';
+import { SAFETY_CONFIG, PLAYER_PHYSICS, SHOP_BALANCE } from '../../../constants';
 import { safeDeltaTime } from '../../../utils/safeMath';
 import { validateLane } from '../../../utils/laneUtils';
 import { GameObject, ObjectType, VirusTypes, WormTypes, BacteriumTypes, ImmuneTypes, MembraneTypes } from '../../../types';
@@ -26,6 +26,7 @@ export const useGamePhysics = () => {
     const combat = useCombatSystem(); // ⚔️ Combat System v2.4.0
     /** Tracks whether a dangerous enemy was already close last frame (prevents spamming player:fear). */
     const fearWasCloseRef = useRef(false);
+    const checkedDistance = useRef(0);
 
     useEffect(() => {
         // Listen for jump input via eventBus (single event system — no window events)
@@ -40,11 +41,19 @@ export const useGamePhysics = () => {
 
         const unsubJump = eventBus.on('player:jump_input', handleJumpInput);
         const unsubStop = eventBus.on('player:stop_jump', handleStopJump);
+        const unsubSlide = eventBus.on('player:slide_input', ({ pulse }) => physicsEngine.getPlayerPhysics().requestSlide(pulse));
+        const unsubRelease = eventBus.on('player:stop_slide', () => physicsEngine.getPlayerPhysics().releaseSlide());
+        const unsubClear = eventBus.on('player:clear_input', () => physicsEngine.getPlayerPhysics().clearInput());
+        const unsubOrigin = eventBus.on('world:origin-reset', ({ offset }) => { checkedDistance.current -= offset; });
 
         return () => {
             physicsEngine.dispose();
             unsubJump();
             unsubStop();
+            unsubSlide();
+            unsubRelease();
+            unsubClear();
+            unsubOrigin();
         };
     }, [physicsEngine]);
 
@@ -54,7 +63,6 @@ export const useGamePhysics = () => {
         totalDistanceRef: React.MutableRefObject<number>,
         _accumulatedScoreDistance: React.MutableRefObject<number>,
         lastLoggedDistanceRef: React.MutableRefObject<number>,
-        effectiveSpeed: number,
         isDashing: boolean
     ) => {
         // ... (existing collecting timers logic)
@@ -79,32 +87,20 @@ export const useGamePhysics = () => {
         const playerPhysics = physicsEngine.getPlayerPhysics();
         playerPhysics.targetLane = validateLane(pState.lane || 0);
 
-        // B-02: Jump is exclusively handled via eventBus ('player:jump_input' → physicsEngine.jump()).
-        // Polling pState.isJumping here would cause a second requestJump() on the next tick,
-        // silently consuming jumpsRemaining and breaking the first-jump→double-jump sequence.
-
-        // Handle slide start - only request new slide if not already sliding
-        if (pState.isSliding && !playerPhysics.isSliding) {
-            playerPhysics.requestSlide();
-        }
-
-        // Handle slide stop - if store says not sliding but physics still sliding, stop it
-        // This ensures responsive slide ending when key is released
-        if (!pState.isSliding && playerPhysics.isSliding) {
-            playerPhysics.stopSlide();
-        }
-
         const stabilizer = getPhysicsStabilizer();
         const touchedPickups = new Set<GameObject>();
         const touchedObstacles = new Set<GameObject>();
 
         const safeDelta = safeDeltaTime(delta, SAFETY_CONFIG.MAX_DELTA_TIME, 0.001);
         if (safeDelta > 0.001) {
-            let currentPhysicsDist = totalDistanceRef.current - (safeDelta * effectiveSpeed);
-
-            stabilizer.update(safeDelta, (dt: number) => {
-                const stepMoveDist = effectiveSpeed * dt;
-                currentPhysicsDist += stepMoveDist;
+            const endDistance = totalDistanceRef.current;
+            const startDistance = checkedDistance.current;
+            stabilizer.update(safeDelta, (dt, index, count) => {
+                // Include distance accumulated on 120 Hz render frames without a physics tick.
+                const currentPhysicsDist = index + 1 === count ? endDistance
+                    : startDistance + (endDistance - startDistance) * (index + 1) / count;
+                const stepMoveDist = currentPhysicsDist - checkedDistance.current;
+                checkedDistance.current = currentPhysicsDist;
 
                 const p = physicsEngine.getPlayerPhysics();
                 const playerPos: [number, number, number] = [p.position.x, p.position.y, 0]; // Player relative Z is 0
@@ -146,12 +142,6 @@ export const useGamePhysics = () => {
                     true,
                     isDashing
                 );
-
-                // ... (rest of the stabilizer logic: haptic, magnet, etc.)
-                if (isDashing) {
-                    p.currentLanePos = p.targetLane * LANE_WIDTH;
-                    if (p.isGrounded) p.velocity.y = 5;
-                }
 
                 stabilizer.setCurrentState({
                     position: { x: p.position.x, y: p.position.y, z: p.position.z },
@@ -284,11 +274,11 @@ export const useGamePhysics = () => {
                 // Actually obj.position[2] is distance from spawn, totalDistanceRef.current is how far map moved.
                 const realObjZ = obj.position[2] + totalDistanceRef.current;
 
-                if (realObjZ > 0 && realObjZ < 15) {
+                if (realObjZ < 0 && realObjZ > -15) {
                     const ox = obj.position[0];
                     const dx = Math.abs(px - ox);
                     if (dx < 1.5) {
-                        if (realObjZ < nearestDist) nearestDist = realObjZ;
+                        if (-realObjZ < nearestDist) nearestDist = -realObjZ;
                     }
                 }
             }

@@ -36,7 +36,7 @@ describe('worm trampoline', () => {
         const distance = { current: 100 };
 
         for (let i = 0; i < 4; i++) {
-            result.current.updatePhysics(1 / 60, [obj], distance, { current: 0 }, { current: 0 }, 10, false);
+            result.current.updatePhysics(1 / 60, [obj], distance, { current: 0 }, { current: 0 }, false);
         }
 
         expect(obj.bounced).toBe(true);

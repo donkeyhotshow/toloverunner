@@ -1,3 +1,5 @@
+import { RUNNER_HAZARDS } from '../../core/physics/runnerHazards';
+
 /** Art scale only. The egg is not part of the collision system or win condition. */
 export const EGG_MIN_DISTANCE = 81;
 export const EGG_START_DISTANCE = 98;
@@ -9,9 +11,9 @@ export function distantEggZ(runDistance: number): number {
 }
 
 export const VIRUS_STYLES = {
-  jump: { color: '#FF7963', accent: '#FFC98D', width: 1.3, height: 1 },
-  slide: { color: '#56D4AD', accent: '#B1F5C7', width: 1.55, height: 0.62 },
-  dodge: { color: '#AD79E8', accent: '#E5ADF6', width: 1.4, height: 3.15 },
+  jump: { color: '#FF7963', accent: '#FFC98D', ...RUNNER_HAZARDS.jump },
+  slide: { color: '#56D4AD', accent: '#B1F5C7', ...RUNNER_HAZARDS.slide },
+  dodge: { color: '#AD79E8', accent: '#E5ADF6', ...RUNNER_HAZARDS.dodge },
 } as const;
 
 export type VirusStyle = keyof typeof VIRUS_STYLES;

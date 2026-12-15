@@ -101,9 +101,21 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
           float pulse = 0.92 + 0.08 * sin(uTime * 1.2 - uv.y * 12.0);
           baseColor = mix(baseColor, vec3(0.008, 0.005, 0.014), ribInk * 0.68);
           baseColor += uColorHighlight * (rib * (0.10 + wallLight * 0.25) * pulse + glints + uPulse * 0.08);
+          // Warm lobes, split inked vessels and printed grain. The art is tied
+          // to world distance, so it goes by at the same rate as obstacles.
+          float closeDetail = 1.0 - smoothstep(18.0, 60.0, vViewDepth);
+          float lobe = sin(vAngle * 9.0 + sin(uv.y * 12.0) * 0.62) * cos(uv.y * 36.0 + cos(vAngle * 4.0));
+          baseColor = mix(baseColor, uColorFlesh * 1.14, smoothstep(0.36, 0.82, lobe) * closeDetail * 0.26);
           float vein = abs(sin(vAngle * 3.0 + uv.y * 7.0 + sin(uv.y * 14.0) * 0.56));
-          float veinLine = (1.0 - smoothstep(0.019, 0.050, vein)) * (1.0 - smoothstep(24.0, 75.0, vViewDepth));
-          baseColor = mix(baseColor, uColorDeep * 0.62, veinLine * 0.43);
+          float branch = abs(vein - 0.39 * max(0.0, sin(uv.y * 26.0 + vAngle * 3.0)));
+          float veinLine = max(1.0 - smoothstep(0.018, 0.055, vein), (1.0 - smoothstep(0.005, 0.024, branch)) * 0.52);
+          baseColor = mix(baseColor, uColorDeep * 0.48, veinLine * closeDetail * 0.77);
+          vec2 printGrid = vec2(vUv.x * 236.0, uv.y * 150.0);
+          printGrid.x += mod(floor(printGrid.y), 2.0) * 0.5;
+          float stipple = 1.0 - smoothstep(0.11, 0.29, length(fract(printGrid) - 0.5));
+          float stableInk = (1.0 - smoothstep(0.17, 0.57, length(fwidth(printGrid)))) * closeDetail;
+          baseColor = mix(baseColor, uColorGroove * 0.64, stipple * stableInk * (0.16 + 0.52 * ribInk));
+          baseColor += uColorHighlight * (1.0 - smoothstep(0.023, 0.05, abs(vein - 0.11))) * closeDetail * rib * 0.060;
           baseColor += uColorHighlight * pow(smoothstep(0.82, 1.0, ribSignal), 3.0) * 0.095;
           float haze = smoothstep(18.0, 125.0, vViewDepth);
           baseColor = mix(baseColor, uColorGroove * 0.58, haze * 0.78);
@@ -129,6 +141,7 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
 
   return (
     <mesh
+      name="RunnerTissueTunnel"
       ref={tunnelRef}
       geometry={tunnelGeometry}
       material={tunnelMaterial}

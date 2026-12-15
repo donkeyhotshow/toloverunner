@@ -2,12 +2,15 @@
  * @license SPDX-License-Identifier: Apache-2.0
  */
 import React, { useEffect, useMemo, useRef } from 'react';
-import { InstancedMesh, MeshBasicMaterial, MeshToonMaterial, Object3D } from 'three';
+import { InstancedMesh, MeshBasicMaterial, MeshToonMaterial, Object3D, PlaneGeometry, ShaderMaterial, Color } from 'three';
 import { GameObject, ObjectType } from '../../types';
 import { scheduleMatrixUpdate } from '../System/InstanceUpdateScheduler';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
 import { InkOutline } from './InkOutline';
 import { createComicVirus } from './comicVirusGeometry';
+import { ROAD_SURFACE_Y } from './trackLayout';
+import { RUNNER_HAZARDS } from '../../core/physics/runnerHazards';
+import { applyCellInk } from './shaders/inkTexture';
 import { VIRUS_STYLES, type VirusStyle } from './organicCourse';
 
 interface Props {
@@ -31,14 +34,48 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
   const jump = useRef<InstancedMesh>(null);
   const slide = useRef<InstancedMesh>(null);
   const dodge = useRef<InstancedMesh>(null);
+  const footprints = useRef<Array<InstancedMesh | null>>([]);
   const dummy = useMemo(() => new Object3D(), []);
   const assets = useMemo(() => KINDS.map(kind => {
     const style = VIRUS_STYLES[kind];
     return {
       kind,
+      cueGeometry: new PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+      cueMaterial: new ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        uniforms: { uTint: { value: new Color(style.color) }, uKind: { value: KINDS.indexOf(kind) } },
+        vertexShader: `
+          varying vec2 vCoord;
+          varying float vDepth;
+          void main() {
+            vCoord = uv;
+            vec4 view = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+            vDepth = -view.z;
+            gl_Position = projectionMatrix * view;
+          }`,
+        fragmentShader: `
+          uniform vec3 uTint;
+          uniform float uKind;
+          varying vec2 vCoord;
+          varying float vDepth;
+          void main() {
+            vec2 p = abs(vCoord - 0.5);
+            float borderDist = max(p.x * 0.94, p.y);
+            float fade = 1.0 - smoothstep(18.0, 45.0, vDepth);
+            float border = smoothstep(0.43, 0.46, borderDist) * (1.0 - smoothstep(0.47, 0.5, borderDist));
+            float stripe = 1.0 - smoothstep(0.055, 0.095, abs(fract(vCoord.y * 3.0 - p.x * 1.15) - 0.5));
+            if (uKind > 0.5 && uKind < 1.5) stripe = 1.0 - smoothstep(0.055, 0.095, abs(fract(vCoord.y * 3.0 + p.x * 1.15) - 0.5));
+            if (uKind > 1.5) stripe = (1.0 - smoothstep(0.045, 0.087, abs(fract(vCoord.x * 4.0 + vCoord.y) - 0.5))) * 0.85;
+            float inside = 1.0 - smoothstep(0.41, 0.48, borderDist);
+            gl_FragColor = vec4(mix(uTint, vec3(0.02, 0.01, 0.03), border * 0.86), fade * (border * 0.61 + inside * (0.06 + stripe * 0.29)));
+            #include <colorspace_fragment>
+          }`,
+      }),
       geometry: createComicVirus(kind),
       materials: [
-        new MeshToonMaterial({ color: style.color, emissive: style.color, emissiveIntensity: 0.29 }),
+        applyCellInk(new MeshToonMaterial({ color: style.color, emissive: style.color, emissiveIntensity: 0.23 }),
+          kind === 'jump' ? 'spores' : kind === 'slide' ? 'ridges' : 'plates'),
         new MeshToonMaterial({ color: style.accent, emissive: style.accent, emissiveIntensity: 0.21 }),
         new MeshBasicMaterial({ color: '#FFF5DE', toneMapped: false }),
         new MeshBasicMaterial({ color: '#21142C', toneMapped: false }),
@@ -49,6 +86,8 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
   useEffect(() => () => {
     for (const model of assets) {
       model.geometry.dispose();
+      model.cueGeometry.dispose();
+      model.cueMaterial.dispose();
       model.materials.forEach(material => material.dispose());
     }
   }, [assets]);
@@ -72,19 +111,36 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         const height = kind === 'jump' ? (obj.height && obj.height > 0 ? obj.height : style.height) : style.height;
         const phase = time * 5 + obj.position[2] * 0.052;
         const squash = 1 + Math.sin(phase) * 0.06;
-        // A hanging virus leaves a gap for a slide; tall ones never cross lanes.
-        const centerY = kind === 'slide' ? 1.16 + Math.sin(phase) * 0.035 : 0.5 * height * squash;
+        // Pin each silhouette to its usable ground/ceiling edge: animation
+        // can breathe without shrinking the actual gap the player needs.
+        const centerY = kind === 'slide'
+          ? RUNNER_HAZARDS.slide.clearance + 0.5 * height * squash
+          : 0.5 * height * squash;
         dummy.position.set(obj.position[0], obj.position[1] + centerY, z);
-        dummy.scale.set(width, height * squash, kind === 'dodge' ? 0.72 : 0.90);
-        dummy.rotation.set(0, Math.sin(phase * 0.56) * 0.10, kind === 'slide' ? Math.sin(phase) * 0.06 : 0);
+        dummy.scale.set(width, height * squash, style.halfDepth * 2);
+        dummy.rotation.set(0, Math.sin(phase * 0.56) * 0.11, 0);
         dummy.updateMatrix();
-        mesh.setMatrixAt(counts[kind]++, dummy.matrix);
+        const index = counts[kind]++;
+        mesh.setMatrixAt(index, dummy.matrix);
+        const cue = footprints.current[KINDS.indexOf(kind)];
+        if (cue) {
+          dummy.position.set(obj.position[0], ROAD_SURFACE_Y + 0.011, z + 1.35);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(width * 0.92, 1, 2.55);
+          dummy.updateMatrix();
+          cue.setMatrixAt(index, dummy.matrix);
+        }
       }
       for (const kind of KINDS) {
         const mesh = refs[kind].current;
         if (!mesh) continue;
         mesh.count = counts[kind];
         if (mesh.count) scheduleMatrixUpdate(mesh);
+        const cue = footprints.current[KINDS.indexOf(kind)];
+        if (cue) {
+          cue.count = mesh.count;
+          if (cue.count) scheduleMatrixUpdate(cue);
+        }
       }
     };
 
@@ -94,10 +150,14 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
 
   const refs = { jump, slide, dodge };
   return <group name="ComicVirusHazards">
-    {assets.map(({ kind, geometry, materials }) => (
-      <instancedMesh key={kind} ref={refs[kind]} name={`ComicVirus-${kind}`} args={[geometry, materials, MAX_COUNT]} count={0} frustumCulled={false}>
-        <InkOutline name={`ComicVirusInk-${kind}`} pixels={2.25} />
-      </instancedMesh>
+    {assets.map(({ kind, geometry, materials, cueGeometry, cueMaterial }, i) => (
+      <React.Fragment key={kind}>
+        <instancedMesh ref={refs[kind]} name={`ComicVirus-${kind}`} args={[geometry, materials, MAX_COUNT]} count={0} frustumCulled={false}>
+          <InkOutline name={`ComicVirusInk-${kind}`} pixels={2.25} />
+        </instancedMesh>
+        <instancedMesh ref={mesh => { footprints.current[i] = mesh; }} name={`VirusRoadCue-${kind}`}
+          args={[cueGeometry, cueMaterial, MAX_COUNT]} count={0} frustumCulled={false} renderOrder={3} />
+      </React.Fragment>
     ))}
   </group>;
 });

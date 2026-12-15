@@ -17,3 +17,10 @@
 | Високий вірус із трьох сегментів | Фіолетовий | Змінити смугу |
 
 На початку ці силуети видно в бічних смугах, щоб навчитися їх впізнавати без обов'язкового зіткнення. Пізніше діють звичайні правила безпечного маршруту. Колір дублює форму, а не замінює її.
+
+## Playability polish
+- Ground slide: a tap lasts at least 280 ms, a downward swipe runs one 500 ms slide, and holding a button stays low for up to 700 ms. Down while airborne fast-falls and queues a slide on landing; it does not grant airborne clearance.
+- A tap hops over a low obstacle when timed correctly. Holding jump gives more height; a jump pressed shortly before landing can be buffered even after both jumps were used.
+- The 60 Hz contact sweep includes travel from render frames without physics ticks. Its range shares the actual virus dimensions and slide clearance; a dash no longer snaps the runner between lanes, and its cooldown and protection freeze on pause.
+- Printed wall stipple, layered lobes and split veins fade with distance to avoid flicker. Jump, slide and dodge cells use distinct object-space surface patterns and show corresponding ink marks on the road. The tail follows the animated body with a continuous tapered cross-section.
+- Elevated coins reward jumps instead of being collectible from the ground. Difficulty ramps between individual patterns and alternates between pressure and recovery without removing the clear lane.

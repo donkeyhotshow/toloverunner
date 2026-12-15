@@ -23,6 +23,8 @@ const TAIL_SIDES = 8;
 const TAIL_LENGTH = 2.55;
 const HEAD_RADIUS = 0.57;
 const HEAD_OUTLINE_SCALE = 1.04;
+const RING_COS = Array.from({ length: TAIL_SIDES }, (_, i) => Math.cos(i * Math.PI * 2 / TAIL_SIDES));
+const RING_SIN = Array.from({ length: TAIL_SIDES }, (_, i) => Math.sin(i * Math.PI * 2 / TAIL_SIDES));
 
 function createTailGeometry() {
   const geometry = new THREE.BufferGeometry();
@@ -65,7 +67,10 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
   const rightEye = useRef<THREE.Group>(null);
   const runPhaseRef = useRef(0);
   const timeRef = useRef(0);
-  const styleRef = useRef({ amplitude: 0.32, drag: 0, length: TAIL_LENGTH });
+  const styleRef = useRef({ amplitude: 0.32, drag: 0, length: TAIL_LENGTH, lift: 0 });
+  const tailCenters = useMemo(() => Array.from({ length: TAIL_RINGS }, () => new THREE.Vector3()), []);
+  const tailFrame = useMemo(() => ({ tangent: new THREE.Vector3(), across: new THREE.Vector3(), up: new THREE.Vector3() }), []);
+  const tailRoot = useMemo(() => new THREE.Vector3(), []);
 
   const headGeo = useMemo(() => new THREE.SphereGeometry(HEAD_RADIUS, 24, 20), []);
   const eyeGeo = useMemo(() => new THREE.SphereGeometry(0.116, 16, 12), []);
@@ -99,7 +104,11 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     emissive: '#497DA5',
     emissiveIntensity: 0.19,
   }), [toonGradient]);
-  React.useEffect(() => () => toonGradient.dispose(), [toonGradient]);
+  React.useEffect(() => () => {
+    for (const geo of [headGeo, eyeGeo, pupilGeo, hlGeo, tailGeo, smileGeo]) geo.dispose();
+    for (const mat of [bodyMat, tailMat, eyeWhiteMat, eyeBlackMat, eyeHlMat]) mat.dispose();
+    toonGradient.dispose();
+  }, [toonGradient, headGeo, eyeGeo, pupilGeo, hlGeo, tailGeo, smileGeo, bodyMat, tailMat, eyeWhiteMat, eyeBlackMat, eyeHlMat]);
 
   useFrame(({ camera }, delta) => {
     if (frozen) return;
@@ -130,14 +139,14 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
       const squeeze = landSquash?.current ?? 0;
       const targetY = runnerScaleY(anim, isSliding, isDashing, squeeze);
       const targetWidth = Math.min(1.18, 1 / Math.sqrt(targetY));
-      const rate = isSliding || squeeze > 0 ? 23 : 13;
+      const rate = isSliding ? 44 : squeeze > 0 ? 29 : 13;
       const pose = bodyRef.current;
       pose.scale.set(
         damp(pose.scale.x, targetWidth, rate, dt),
         damp(pose.scale.y, targetY, rate, dt),
         damp(pose.scale.z, isDashing ? 1.22 : isSliding ? 1.18 : targetWidth, rate, dt)
       );
-      pose.rotation.z = damp(pose.rotation.z, -turn * 0.24, 12, dt);
+      pose.rotation.z = damp(pose.rotation.z, -turn * (inAir ? 0.29 : 0.21), 12, dt);
       // Keep the lowest point of the actual scaled head just above the road
       // through crouches, banks and landing recovery.
       const sin = Math.sin(pose.rotation.z);
@@ -165,17 +174,36 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     style.amplitude = damp(style.amplitude, isDashing ? 0.20 : isSliding ? 0.13 : inAir ? 0.27 : 0.38, 12, dt);
     style.drag = damp(style.drag, turn, 8, dt);
     style.length = damp(style.length, TAIL_LENGTH * (isDashing ? 1.18 : isSliding ? 0.93 : 1), 10, dt);
+    style.lift = damp(style.lift, isSliding ? -0.14 : anim === 'jump' ? -0.22 : anim === 'fall' ? 0.24 : 0.035, 10, dt);
+    // Anchor the first ring under the animated head after its banks and squash.
+    const pose = bodyRef.current;
+    tailRoot.set(0, headBob - 0.21, 0.31);
+    if (pose) {
+      pose.updateMatrix();
+      tailRoot.applyMatrix4(pose.matrix);
+    }
     const positions = tailGeo.getAttribute('position');
     for (let i = 0; i < TAIL_RINGS; i++) {
       const t = i / (TAIL_RINGS - 1);
-      const x = (Math.sin(phase - t * 6.2) * style.amplitude - style.drag * 0.84) * t;
-      const y = headBob - 0.32 * (1 - t) + (Math.cos(phase - t * 6.2) * (isSliding ? 0.035 : 0.12) + (anim === 'jump' ? -0.07 : 0.04)) * t;
-      // The first ring is inside the head. Curvature and taper grow smoothly.
-      const z = 0.25 + style.length * t;
-      const radius = 0.122 * (1 - t) ** 1.4 + 0.011;
+      const wave = phase - t * 6.5;
+      tailCenters[i]!.set(
+        tailRoot.x + (Math.sin(wave) * style.amplitude - style.drag * 0.88) * t,
+        Math.max(0.12, tailRoot.y + (Math.cos(wave) * (isSliding ? 0.041 : 0.15) + style.lift) * t),
+        tailRoot.z + style.length * t,
+      );
+    }
+    const { tangent, across, up } = tailFrame;
+    for (let i = 0; i < TAIL_RINGS; i++) {
+      const center = tailCenters[i]!;
+      tangent.subVectors(tailCenters[Math.min(TAIL_RINGS - 1, i + 1)]!, tailCenters[Math.max(0, i - 1)]!).normalize();
+      across.set(tangent.z, 0, -tangent.x).normalize();
+      up.crossVectors(tangent, across);
+      const radius = 0.123 * (1 - i / (TAIL_RINGS - 1)) ** 1.40 + 0.010;
       for (let j = 0; j < TAIL_SIDES; j++) {
-        const theta = j * Math.PI * 2 / TAIL_SIDES;
-        positions.setXYZ(i * TAIL_SIDES + j, x + Math.cos(theta) * radius, y + Math.sin(theta) * radius, z);
+        const u = RING_COS[j]! * radius;
+        const v = RING_SIN[j]! * radius;
+        positions.setXYZ(i * TAIL_SIDES + j, center.x + across.x * u + up.x * v,
+          center.y + across.y * u + up.y * v, center.z + across.z * u + up.z * v);
       }
     }
     positions.needsUpdate = true;

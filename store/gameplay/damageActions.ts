@@ -8,6 +8,7 @@
 import { StateCreator } from 'zustand';
 import { GameState } from '../storeTypes';
 import { GameStatus, VirusTypes } from '../../types';
+import { PLAYER_PHYSICS } from '../../constants/physicsConfig';
 import { GAMEPLAY_CONFIG } from '../../constants';
 import { eventBus } from '../../utils/eventBus';
 import { safeClamp } from '../../utils/safeMath';
@@ -18,9 +19,14 @@ type Get = Parameters<StateCreator<GameState>>[1];
 /** GDD: all VirusTypes cause instant death and bypass MEMBRANE_SHIELD. */
 const VIRUS_TYPE_SET = new Set<string | number>(VirusTypes);
 
-type RegisterTimeout = (id: ReturnType<typeof setTimeout>) => void;
+const DASH_COOLDOWN = 2;
+const DASH_CHAIN_WINDOW = DASH_COOLDOWN + 1.5;
 
-export function createDamageActions(set: Set, get: Get, registerGameplayTimeout: RegisterTimeout) {
+function dashProtects(cooldown: number) {
+    return cooldown > DASH_COOLDOWN - PLAYER_PHYSICS.DASH_INVINCIBILITY;
+}
+
+export function createDamageActions(set: Set, get: Get) {
     return {
         takeDamage: (obj?: { type?: string | number }) => {
             const { isImmortalityActive, isInvincible, shieldActive } = get();
@@ -97,19 +103,19 @@ export function createDamageActions(set: Set, get: Get, registerGameplayTimeout:
 
         dash: () => {
             const state = get();
-            if (state.dashCooldown <= 0 && !state.isDashing) {
+            if (state.status === GameStatus.PLAYING && state.dashCooldown <= 0 && !state.isDashing) {
                 // Use gameClock (seconds) instead of performance.now() — deterministic
                 const gameClock = state.gameClock;
                 let newChain = 1;
-                // Dash chain window: 1.0 second
-                if (state.lastDashTime !== undefined && (gameClock - state.lastDashTime) < 1.0) {
+                // The combo window must outlast the cooldown, or it is impossible to chain.
+                if (state.lastDashTime !== undefined && gameClock - state.lastDashTime < DASH_CHAIN_WINDOW) {
                     newChain = (state.dashChainCount || 0) + 1;
                 }
 
                 set({
                     isDashing: true,
                     isInvincible: true,
-                    dashCooldown: 2.0,
+                    dashCooldown: DASH_COOLDOWN,
                     lastDashTime: gameClock,
                     dashChainCount: newChain
                 });
@@ -119,23 +125,18 @@ export function createDamageActions(set: Set, get: Get, registerGameplayTimeout:
                     eventBus.emit('player:dash-chain', undefined);
                 }
 
-                // t1 ends the dash state. t2 clears dash-based invincibility — but only if
-                // no hit-based invincibility frames are still running (invincibilityTimer > 0).
-                // Using state callbacks prevents these timeouts from overwriting concurrent
-                // state changes (e.g. a virus hit granting 2.5s of invincibility).
-                const t1 = setTimeout(() => set(() => ({ isDashing: false })), 400);
-                const t2 = setTimeout(() => set(s => ({
-                    isInvincible: s.invincibilityTimer > 0 || s.isDashing,
-                })), 600);
-                registerGameplayTimeout(t1);
-                registerGameplayTimeout(t2);
             }
         },
 
         updateDashCooldown: (delta: number) => {
-            set((state) => ({
-                dashCooldown: Math.max(0, state.dashCooldown - delta)
-            }));
+            if (get().dashCooldown <= 0) return;
+            set(state => {
+                const remaining = Math.max(0, state.dashCooldown - delta);
+                return {
+                    dashCooldown: remaining,
+                    isDashing: remaining > DASH_COOLDOWN - PLAYER_PHYSICS.DASH_DURATION,
+                };
+            });
         },
 
         updateInvincibilityTimer: (delta: number) => {
@@ -148,7 +149,7 @@ export function createDamageActions(set: Set, get: Get, registerGameplayTimeout:
                 const newTimer = Math.max(0, s.invincibilityTimer - delta);
                 return {
                     invincibilityTimer: newTimer,
-                    isInvincible: newTimer > 0 || s.isDashing,
+                    isInvincible: newTimer > 0 || dashProtects(s.dashCooldown),
                 };
             });
         },

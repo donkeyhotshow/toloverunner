@@ -63,7 +63,7 @@ export class PhysicsStabilizer {
      * @param updateCallback Функция обновления физики (вызывается с фиксированным dt)
      * @returns Количество выполненных физических шагов
      */
-    update(deltaTime: number, updateCallback: (dt: number) => void): number {
+    update(deltaTime: number, updateCallback: (dt: number, index: number, count: number) => void): number {
         // Защита от слишком большого deltaTime
         const clampedDelta = Math.min(deltaTime, this.config.fixedTimeStep * this.config.maxSubSteps);
 
@@ -71,8 +71,10 @@ export class PhysicsStabilizer {
         this.physicsUpdatesThisFrame = 0;
 
         // Выполняем фиксированные шаги физики
-        while (this.accumulator >= this.config.fixedTimeStep &&
-               this.physicsUpdatesThisFrame < this.config.maxSubSteps) {
+        const stepCount = Math.min(this.config.maxSubSteps,
+            Math.floor((this.accumulator + 1e-9) / this.config.fixedTimeStep));
+
+        while (this.physicsUpdatesThisFrame < stepCount) {
 
             // Сохраняем предыдущее состояние для интерполяции
             if (this.currentState) {
@@ -80,9 +82,9 @@ export class PhysicsStabilizer {
             }
 
             // Выполняем шаг физики
-            updateCallback(this.config.fixedTimeStep);
+            updateCallback(this.config.fixedTimeStep, this.physicsUpdatesThisFrame, stepCount);
 
-            this.accumulator -= this.config.fixedTimeStep;
+            this.accumulator = Math.max(0, this.accumulator - this.config.fixedTimeStep);
             this.physicsUpdatesThisFrame++;
             this.totalPhysicsUpdates++;
         }

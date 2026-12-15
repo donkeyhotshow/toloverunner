@@ -14,6 +14,9 @@ type GameEvents = {
     'player:jump': void;
     'player:jump_input': void;
     'player:stop_jump': void;
+    'player:slide_input': { pulse: boolean };
+    'player:stop_slide': void;
+    'player:clear_input': void;
     'player:dash': { chain: number };
     'player:dash-chain': void;
     'player:graze': { distance: number };

@@ -233,7 +233,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
                 checkChunkGeneration(totalDistanceRef.current);
 
                 // 5. Physics & Collision
-                updatePhysics(safeDelta, objects, totalDistanceRef, accumulatedScoreDistance, lastLoggedDistanceRef, currentSpeed, state.isDashing);
+                updatePhysics(safeDelta, objects, totalDistanceRef, accumulatedScoreDistance, lastLoggedDistanceRef, state.isDashing);
 
                 // 6. Win Condition
                 if (totalDistanceRef.current >= WIN_DISTANCE && useStore.getState().lives > 0) {

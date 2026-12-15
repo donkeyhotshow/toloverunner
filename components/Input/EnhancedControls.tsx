@@ -1,3 +1,4 @@
+import { eventBus } from '../../utils/eventBus';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -449,7 +450,7 @@ export const EnhancedControls: React.FC = () => {
 
         // Скольження + Атака DOWN
         if (data.code === 'ArrowDown' || data.code === 'KeyS') {
-            setLocalPlayerState({ isSliding: true });
+            eventBus.emit('player:slide_input', { pulse: false });
             triggerAttack('down'); // ⚔️ Trigger DOWN Attack
             inputManager.playHaptic({ duration: 50, strongMagnitude: 0.2, weakMagnitude: 0.1 });
         }
@@ -467,13 +468,12 @@ export const EnhancedControls: React.FC = () => {
             store.stopJump();
         }
         if (data.code === 'ArrowDown' || data.code === 'KeyS') {
-            store.setLocalPlayerState({ isSliding: false });
+            eventBus.emit('player:stop_slide', undefined);
         }
     }, []);
 
     // Обробники свайпів для мобільних пристроїв
     const handleSwipe = useCallback((data: { direction: string }) => {
-        const store = useStore.getState();
         switch (data.direction) {
             case 'left':
                 handleMovement({ code: 'ArrowLeft' });
@@ -486,7 +486,7 @@ export const EnhancedControls: React.FC = () => {
                 triggerAttack('up');
                 break;
             case 'down':
-                if (!store.localPlayerState.isJumping) store.setLocalPlayerState({ isSliding: true });
+                eventBus.emit('player:slide_input', { pulse: true });
                 triggerAttack('down');
                 break;
         }
@@ -516,12 +516,10 @@ export const EnhancedControls: React.FC = () => {
 
     useEffect(() => {
         const resetInputState = () => {
-            const store = useStore.getState();
             // Flush InputManager's internal held-key set so no ghost presses survive
             inputManager.resetInput();
             cancelJumpRelease();
-            store.setLocalPlayerState({ isSliding: false });
-            store.stopJump();
+            eventBus.emit('player:clear_input', undefined);
         };
 
         // Named handler — required so removeEventListener can match by reference
@@ -583,9 +581,9 @@ export const EnhancedControls: React.FC = () => {
             inputManager.off('speed-combo', handleSpeedCombo);
 
             // Сбрасываем состояния при размонтировании
-            setLocalPlayerState({ isSliding: false });
+            eventBus.emit('player:clear_input', undefined);
         };
-    }, [handleMovement, handleSwipe, handleTap, handleGamepadButton, handleSpeedCombo, handleKeyUp, setLocalPlayerState]);
+    }, [handleMovement, handleSwipe, handleTap, handleGamepadButton, handleSpeedCombo, handleKeyUp]);
 
     // Physics publishes jump and slide state. Keyboard polling must never
     // overwrite that state: doing so cancels touch and gamepad actions every frame.

@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStore } from '../../../store';
+import { eventBus } from '../../../utils/eventBus';
 import { GameStatus } from '../../../types';
 
 export const MobileControls: React.FC = () => {
@@ -17,7 +18,7 @@ export const MobileControls: React.FC = () => {
         const edge = Math.floor(store.laneCount / 2);
         store.setLocalPlayerState({ lane: Math.max(-edge, Math.min(edge, store.localPlayerState.lane + direction)) });
     };
-    const stopSlide = () => useStore.getState().setLocalPlayerState({ isSliding: false });
+    const stopSlide = () => eventBus.emit('player:stop_slide', undefined);
     const button = 'h-12 w-12 sm:h-14 sm:w-14 bg-[#d5e8ff] text-[#151731] rounded-xl border-[2.5px] border-black shadow-[2px_3px_0_#04030a] grid place-items-center touch-none select-none active:bg-[#7eeadb] focus-visible:outline-2 focus-visible:outline-cyan-300';
 
     return (
@@ -47,10 +48,10 @@ export const MobileControls: React.FC = () => {
                   onPointerDown={e => {
                        if (!active()) return;
                        e.currentTarget.setPointerCapture?.(e.pointerId);
-                       useStore.getState().setLocalPlayerState({ isSliding: true });
+                       eventBus.emit('player:slide_input', { pulse: false });
                   }}
                   onPointerUp={stopSlide} onPointerCancel={stopSlide} onLostPointerCapture={stopSlide}
-                  onKeyDown={e => { if ((e.key === ' ' || e.key === 'Enter') && active()) { e.preventDefault(); useStore.getState().setLocalPlayerState({ isSliding: true }); } }}
+                  onKeyDown={e => { if ((e.key === ' ' || e.key === 'Enter') && active()) { e.preventDefault(); eventBus.emit('player:slide_input', { pulse: false }); } }}
                   onKeyUp={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); stopSlide(); } }}
                   onBlur={stopSlide}
               ><ArrowDown aria-hidden /></button>

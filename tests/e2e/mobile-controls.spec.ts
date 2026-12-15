@@ -50,3 +50,15 @@ test('touch jump reaches a playable height and pause freezes travel', async ({ p
   await page.getByTestId('resume-button').tap();
   await expect.poll(async () => (await state(page)).distance).toBeGreaterThan(paused.distance);
 });
+
+
+test('a downward swipe performs one timed slide and returns to running', async ({ page, context }) => {
+  await openRunner(page);
+  await startRun(page);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y: 315 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 195, y: 415 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect.poll(async () => (await state(page)).sliding, { intervals: [25, 40, 60] }).toBe(true);
+  await expect.poll(async () => (await state(page)).sliding).toBe(false);
+});

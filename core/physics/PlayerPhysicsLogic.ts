@@ -32,6 +32,11 @@ export class PlayerPhysics {
     private coyoteTimer = 0;
     private wasGrounded = true;
     private slideTimer = 0;
+    private slideElapsed = 0;
+    private slideHeld = false;
+    private pulseSlide = false;
+    private slideBuffer = 0;
+    private jumpReleased = false;
 
     public config = {
         gravity: GRAVITY_Y,
@@ -75,6 +80,9 @@ export class PlayerPhysics {
         this.coyoteTimer = 0;
         this.slideTimer = 0;
         this.wasGrounded = true;
+        this.slideElapsed = 0;
+        this.slideHeld = this.pulseSlide = this.jumpReleased = false;
+        this.slideBuffer = 0;
         this.updateCount = 0;
     }
 
@@ -92,23 +100,42 @@ export class PlayerPhysics {
 
     requestJump(): void {
         this.jumpBufferTimer = this.config.jumpBuffer;
+        this.jumpReleased = false;
     }
 
-    requestSlide(): void {
-        if (!this.isSliding) {
-            this.isSliding = true;
-            this.slideTimer = this.config.slideDuration;
-            if (!this.isGrounded) {
-                this.velocity.y -= 10;
-            }
+    requestSlide(pulse = false): void {
+        if (this.isSliding) return;
+        this.slideHeld = !pulse;
+        this.pulseSlide = pulse;
+        if (this.isGrounded) {
+            this.startSlide();
+        } else {
+            // Down in the air is a fast fall, not immunity to a hanging hazard.
+            this.velocity.y = Math.min(this.velocity.y, -14);
+            this.slideBuffer = 0.32;
         }
+    }
+
+    private startSlide(): void {
+        this.isSliding = true;
+        this.slideElapsed = 0;
+        this.slideTimer = this.pulseSlide ? 0.5 : this.config.slideDuration;
+        this.slideBuffer = 0;
+    }
+
+    releaseSlide(): void {
+        this.slideHeld = false;
+    }
+
+    clearInput(): void {
+        this.jumpBufferTimer = this.slideBuffer = 0;
+        this.releaseSlide();
+        this.stopSlide();
     }
 
     stopSlide(): void {
-        if (this.isSliding) {
-            this.isSliding = false;
-            this.slideTimer = 0;
-        }
+        this.isSliding = false;
+        this.slideTimer = this.slideElapsed = 0;
     }
 
     jump(isDouble: boolean): boolean {
@@ -137,9 +164,8 @@ export class PlayerPhysics {
     }
 
     stopJump(): void {
-        if (this.isJumping && this.velocity.y > 0) {
-            this.velocity.y *= 0.45;
-        }
+        this.jumpReleased = this.jumpBufferTimer > 0;
+        if (this.isJumping && this.velocity.y > 10.2) this.velocity.y = 10.2;
     }
 
     update(dt: number) {
@@ -158,14 +184,20 @@ export class PlayerPhysics {
         this.wasGrounded = this.isGrounded;
 
         if (this.jumpBufferTimer > 0 && (this.isGrounded || this.coyoteTimer > 0 || this.jumpsRemaining > 0)) {
-            this.jump(false);
+            const earlyRelease = this.jumpReleased;
+            if (this.jump(false)) {
+                this.jumpReleased = false;
+                if (earlyRelease) this.stopJump();
+                eventBus.emit('player:jump', undefined);
+            }
         }
 
-        if (this.slideTimer > 0) {
+        this.slideBuffer = Math.max(0, this.slideBuffer - safeDt);
+        if (this.isSliding) {
             this.slideTimer -= safeDt;
-            if (this.slideTimer <= 0) {
-                this.isSliding = false;
-                this.slideTimer = 0;
+            this.slideElapsed += safeDt;
+            if (this.slideTimer <= 0 || (!this.pulseSlide && !this.slideHeld && this.slideElapsed >= 0.28)) {
+                this.stopSlide();
             }
         }
 
@@ -182,8 +214,12 @@ export class PlayerPhysics {
         const maxLaneX = LANE_WIDTH * 2;
         this.currentLanePos = Math.max(-maxLaneX, Math.min(maxLaneX, this.currentLanePos));
         this.position.x = this.currentLanePos;
+        this.velocity.x = this.laneVelocity;
 
         this.position.addScaledVector(this.recoilVelocity, safeDt);
+        this.position.x = Math.max(-maxLaneX, Math.min(maxLaneX, this.position.x));
+        // Recoil is visual/vertical; the runner and colliders share the same Z plane.
+        this.position.z = 0;
         this.recoilVelocity.multiplyScalar(this.config.recoilDamping);
         if (this.recoilVelocity.lengthSq() < 0.01) this.recoilVelocity.set(0, 0, 0);
 
@@ -214,8 +250,8 @@ export class PlayerPhysics {
                 this.isDoubleJumping = false;
                 this.jumpsRemaining = 2;
                 this.coyoteTimer = 0;
-                this.isSliding = false;
-                this.slideTimer = 0;
+                this.stopSlide();
+                if (this.slideBuffer > 0) this.startSlide();
                 this.recoilVelocity.set(0, 0, 0);
                 eventBus.emit('player:landed', { squashIntensity: impactSpeed / 20 });
                 eventBus.emit('system:play-sound', {
