@@ -34,14 +34,25 @@ test('held pause key toggles only once; returning to the tab needs explicit resu
 
 test('collects on track, hits a real obstacle, then records the revive spend immediately', async ({ page }) => {
   await openRunner(page);
+  await page.evaluate(() => {
+    const game = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
+    const proc = game.getState().procGen as unknown as {
+      requestChunk: (z: number, ...args: unknown[]) => void;
+      callback: (data: Float32Array) => void;
+    };
+    const request = proc.requestChunk.bind(proc);
+    proc.requestChunk = function (z, ...args) {
+      if (z !== 0) return request(z, ...args);
+      // Move the checkpoints closer for repeatability without bypassing pickup/impact logic.
+      this.callback(new Float32Array([1, 0, .5, -11, 0x7bdccc, 1, 1, 10, 0, 0, -23, 0xad79e8, 3.15, 1.4]));
+    };
+  });
   await startRun(page);
   const progress = () => page.evaluate(() => {
     const s = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__.getState();
     return { genes: s.runGenes, gems: s.gems, lives: s.lives, distance: s.distance,
-      route: (s.procGen as unknown as { routeOffset: number }).routeOffset, seed: s.seed };
+      seed: s.seed };
   });
-  // The intro places a gene in the centre at 36m and a tall blocker on
-  // a side at 41m. Generation mirrors the blocker if its side is reserved.
   await expect.poll(async () => (await progress()).genes, { timeout: 45_000 }).toBe(1);
   const collected = await progress();
   expect(collected.gems).toBeGreaterThan(0);
@@ -51,15 +62,14 @@ test('collects on track, hits a real obstacle, then records the revive spend imm
     // must still hit the player through the actual physics path.
     store.setState({ lives: 1, isInvincible: false, isImmortalityActive: false, shieldActive: false });
   });
-  await page.keyboard.press(collected.route === 1 ? 'ArrowRight' : 'ArrowLeft');
   await expect.poll(async () => (await progress()).lives, { timeout: 30_000 }).toBe(0);
   const hit = await state(page);
   await expect(page.getByTestId('game-over')).toBeVisible({ timeout: 20_000 });
   const result = await state(page);
   expect(result.distance).toBe(hit.distance);
   expect(result.score).toBe(hit.score);
-  expect(result.distance).toBeGreaterThan(38);
-  expect(result.distance).toBeLessThan(44);
+  expect(result.distance).toBeGreaterThan(20);
+  expect(result.distance).toBeLessThan(25);
 
   await page.getByTestId('revive-button').click();
   await expect(page.getByTestId('hud')).toHaveAttribute('data-status', 'PLAYING');

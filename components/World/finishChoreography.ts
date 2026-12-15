@@ -1,4 +1,5 @@
-export const FINISH_DURATION = 1.85;
+export const FINISH_DIVE_DURATION = 1.85;
+export const FINISH_DURATION = FINISH_DIVE_DURATION + 0.28;
 export const EGG_MOUTH_Y = -0.82;
 export const EGG_MOUTH_Z = 1.64;
 export const EGG_FINAL_Z = -14.5;

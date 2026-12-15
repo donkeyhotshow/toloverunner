@@ -1,3 +1,4 @@
+import { INTRO_END, INTRO_LESSONS } from './IntroCourse';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -59,19 +60,11 @@ export const PATTERNS: PatternDef[] = [
     {
         id: 'proto_run_intro',
         difficulty: PatternDifficulty.EASY,
-        length: 55,
+        length: INTRO_END,
         items: [
-            { type: 'COIN', lane: 0, zOffset: 8 },
-            { type: 'COIN', lane: 0, zOffset: 14 },
-            { type: 'COIN', lane: 0, zOffset: 20 },
-            { type: 'COIN', lane: -1, zOffset: 28 },
-            { type: 'COIN', lane: 1, zOffset: 28 },
-            { type: 'GENE', lane: 0, zOffset: 36 },
-            // Side-lane previews teach the three silhouettes without blocking the opener.
-            { type: 'OBSTACLE_JUMP', lane: -1, zOffset: 25, width: 1.3, height: 1 },
-            { type: 'OBSTACLE_SLIDE', lane: 1, zOffset: 33, width: 1.55 },
-            { type: 'OBSTACLE_DODGE', lane: -1, zOffset: 41, width: 1.4 },
-            { type: 'BACTERIA_HAPPY', lane: 1, zOffset: 49 },
+            ...[8, 15, 22, 42, 48, 77, 84, 112, 118, 148].map((at) => ({ type: 'COIN' as const, lane: 0, zOffset: at })),
+            { type: 'GENE', lane: 0, zOffset: 19 },
+            ...INTRO_LESSONS.map(({ type, lane, at }) => ({ type, lane, zOffset: at })),
         ]
     },
     {

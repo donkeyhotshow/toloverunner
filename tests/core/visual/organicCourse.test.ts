@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { INTRO_END } from "../../../components/System/IntroCourse";
 import { EGG_MIN_DISTANCE, EGG_START_DISTANCE, distantEggZ } from '../../../components/World/organicCourse';
 import { createComicVirus } from '../../../components/World/comicVirusGeometry';
 import { ProceduralSystem } from '../../../components/System/Procedural';
@@ -32,7 +33,7 @@ describe('organic comic course', () => {
         for (let i = 0; i < data.length; i += 7) {
           const type = data[i]!;
           const distance = -data[i + 3]!;
-          if (type < TYPE_MAP_KEYS.OBSTACLE_JUMP || distance >= 44) continue;
+          if (type < TYPE_MAP_KEYS.OBSTACLE_JUMP || type > TYPE_MAP_KEYS.OBSTACLE_DODGE || distance >= INTRO_END) continue;
           expect(data[i + 1]).not.toBe(0);
           expect(data[i + 2]).toBe(0);
           found.push(type);

@@ -12,7 +12,7 @@ import { LANE_WIDTH, BIOME_CONFIG } from '../../constants';
 import { PATTERNS, PatternDef, PatternDifficulty, TYPE_MAP_KEYS, POWERUP_POOL, ROAD_CHUNKS } from './PatternDefinitions';
 import { CurveHelper } from '../../core/utils/CurveHelper';
 
-import { entersSafeLane } from './SafeCourse';
+import { entersSafeLane, safeLanes } from './SafeCourse';
 
 const HAZARDS = new Set(['OBSTACLE', 'JUMP_BAR', 'OBSTACLE_JUMP', 'OBSTACLE_SLIDE', 'OBSTACLE_DODGE', 'BACTERIA_HAPPY']);
 
@@ -90,6 +90,11 @@ export class ProceduralSystem {
          return { easy: easy / sum, med: med / sum, hard: hard / sum };
      }
 
+    /** Mirroring keeps the authored lesson visible without blocking the reserved lane. */
+    introLessonLane(distance: number, preferred: number, width = 1.55, laneLimit = 1): number {
+        return entersSafeLane(preferred, width, distance, laneLimit, this.routeOffset) ? -preferred : preferred;
+    }
+
     private selectPattern(distance: number): PatternDef {
         const probs = this.getDifficultyProbabilities(distance);
         const r = this.generator.random();
@@ -100,7 +105,7 @@ export class ProceduralSystem {
         else targetDifficulty = PatternDifficulty.HARD;
 
         // Filter patterns by difficulty
-        const available = PATTERNS.filter(p => p.difficulty === targetDifficulty);
+        const available = PATTERNS.filter(p => p.difficulty === targetDifficulty && p.id !== 'proto_run_intro');
 
         // Fallback if no patterns for diff (shouldn't happen)
         if (available.length === 0) {
@@ -196,10 +201,14 @@ export class ProceduralSystem {
                 if (z <= targetZ) return;
                 if (HAZARDS.has(item.type)) {
                     if (-z < 24) return;
-                    if (isIntro && entersSafeLane(lane, width, -z, laneLimit, this.routeOffset)) lane = -lane;
+                    if (isIntro) lane = this.introLessonLane(-z, lane, width, laneLimit);
                     if (entersSafeLane(lane, width, -z, laneLimit, this.routeOffset)) return;
                 }
                 
+                // Intro rewards trace the safe path, not the foreground of the next obstacle.
+                if (isIntro && item.type === 'COIN' && item.zOffset >= 24) {
+                    lane = safeLanes(-z, laneLimit, this.routeOffset).at(-1) ?? 0;
+                }
                 const curve = CurveHelper.getCurveAt(z);
                 const x = curve.x + lane * LANE_WIDTH;
                 const isSpecial = typeId === TYPE_MAP_KEYS.OBSTACLE_JUMP || typeId === TYPE_MAP_KEYS.OBSTACLE_SLIDE || typeId === TYPE_MAP_KEYS.OBSTACLE_DODGE;
@@ -215,7 +224,7 @@ export class ProceduralSystem {
                     color = cRoll < 0.5 ? cfg.glowColor : (cRoll < 0.85 ? cfg.wallColor : cfg.accentColor);
                 }
 
-                if (item.type === 'COIN' && this.generator.random() < 0.02) {
+                if (!isIntro && item.type === 'COIN' && this.generator.random() < 0.02) {
                     const pRoll = this.generator.random();
                     let cumulative = 0;
                     for (const p of POWERUP_POOL) {

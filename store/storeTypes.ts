@@ -58,6 +58,7 @@ export interface SessionSlice {
 
   // Session Stats
   sessionStartTime: number;
+  previousBestRunDistance: number;
   runGenes: number;
   timePlayed: number;
   /** Wall-clock-free game time in seconds. Incremented by fixed dt each tick. Used instead of
@@ -233,6 +234,7 @@ export interface PlayerStats {
   losses: number;
   gamesPlayed: number;
   bestScore: number;
+  bestRunDistance: number;
   totalScore: number;
   totalPlayTime: number; // ms
 }

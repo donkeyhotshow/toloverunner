@@ -1,23 +1,51 @@
-/**
- * @license SPDX-License-Identifier: Apache-2.0
- * MainMenuScreen - Premium Glassmorphism Design
- */
-
-import React, { useEffect, useRef } from 'react';
-import { Play, Settings, Trophy } from 'lucide-react';
+/** @license SPDX-License-Identifier: Apache-2.0 */
+import React, { useId } from 'react';
+import { Eye, Flag, FlaskConical, Play } from 'lucide-react';
 import { useStore } from '../../../store';
 import { GameMode, GameStatus } from '../../../types';
+import './comic-cover.css';
 
-// Pre-computed star field data — avoids Math.random() calls during render
-const STAR_DATA = Array.from({ length: 60 }, (_, i) => ({
-    width: ((i * 7 + 3) % 5 === 0) ? 2 : 1,
-    height: ((i * 11 + 7) % 5 === 0) ? 2 : 1,
-    left: ((i * 17 + 5) % 100),
-    top: ((i * 13 + 11) % 100),
-    opacity: 0.2 + ((i * 3 + 1) % 10) / 16.7,
-    duration: 1.5 + ((i * 7 + 2) % 30) / 10,
-    delay: ((i * 5 + 3) % 30) / 10,
-}));
+function CoverArt() {
+    const ink = useId();
+    const shade = useId();
+    return (
+        <svg viewBox="0 0 620 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+            <defs>
+                <pattern id={ink} width="6" height="6" patternUnits="userSpaceOnUse">
+                    <circle cx="2" cy="2" r=".8" fill="#241222" opacity=".48" />
+                </pattern>
+                <radialGradient id={shade} cx="62%" cy="42%" r="64%">
+                    <stop offset="0%" stopColor="#633953" /><stop offset="100%" stopColor="#211121" />
+                </radialGradient>
+            </defs>
+            <path fill={`url(#${shade})`} d="M0 0h620v450H0z" />
+            <g fill="none" strokeLinecap="round">
+                {Array.from({ length: 11 }, (_, i) => (
+                    <ellipse key={i} cx={382 - i * 8.4} cy={185 + i * 1.7} rx={44 + i * 28} ry={36 + i * 25} transform="rotate(-12 382 185)"
+                        stroke={i % 2 ? '#8c425e' : '#ad536a'} strokeWidth={4 + i * 1.3} opacity={.95 - i * .032} />
+                ))}
+            </g>
+            <path d="M312 199h116l168 251H20z" fill="#964d68" stroke="#211121" strokeWidth="7" />
+            <path d="M350 206 228 450m174-244 37 244" stroke="#e2a586" strokeWidth="4" opacity=".85" strokeDasharray="17 19"/>
+            <path d="M0 0h620v450H0z" fill={`url(#${ink})`} opacity=".63" />
+            <g transform="translate(384 155) rotate(9)" stroke="#241222" strokeWidth="4" strokeLinejoin="round">
+                <path d="M0-48c14-3 38 16 43 44 5 24-15 43-42 41-25 1-45-14-41-38 3-23 22-46 40-47z" fill="#ffcf87" />
+                <ellipse cx="-12" cy="-5" rx="10" ry="12" fill="#fff3dc" strokeWidth="2.2"/>
+                <ellipse cx="14" cy="-8" rx="10" ry="12" fill="#fff3dc" strokeWidth="2.2"/>
+                <circle cx="-9" cy="-2" r="3.5" fill="#241222" stroke="none"/><circle cx="11" cy="-11" r="3.5" fill="#241222" stroke="none"/>
+                <ellipse cx="3" cy="15" rx="11" ry="8" fill="#502638" stroke="none"/>
+                <path d="M-2 9h5v5h-5z" fill="#fff3dc" stroke="none" />
+            </g>
+            <path d="M81 371c32-15 45-30 72-38m-46 57 37-16M55 398l49-17m378-95 36 26" fill="none" stroke="#f7b38c" strokeWidth="4" strokeLinecap="round" opacity=".9" />
+            <g transform="translate(232 314) rotate(25)" stroke="#211121" strokeWidth="6" strokeLinejoin="round">
+                <path d="M-30 20c-20 22-13 41 5 53 22 16 52 8 53 32 4 17-18 23-38 19 13 14 48 9 55-16 7-38-26-41-47-50-13-6-16-19-8-29z" fill="#a6e5df" />
+                <ellipse rx="41" ry="48" fill="#e9fbdf" />
+                <path d="M-35 11c13 25 49 27 66-1-6 24-32 34-52 25-9-5-14-13-14-24z" fill="#96cabf" stroke="none"/>
+                <path d="M-22-19c2-11 11-17 19-17" fill="none" stroke="#fff8e9" strokeWidth="6" strokeLinecap="round"/>
+            </g>
+        </svg>
+    );
+}
 
 export const MainMenuScreen: React.FC = () => {
     const startGame = useStore(s => s.startGame);
@@ -25,232 +53,35 @@ export const MainMenuScreen: React.FC = () => {
     const setShowPopups = useStore(s => s.setShowPopups);
     const zenMode = useStore(s => s.zenMode);
     const setZenMode = useStore(s => s.setZenMode);
-
-    const canvasRef = useRef<HTMLCanvasElement>(null);
-
-    const handleStartGame = () => startGame(GameMode.ENDLESS);
-    const handleOpenShop = () => setStatus(GameStatus.SHOP);
-
-    // Animated floating orbs background
-    useEffect(() => {
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-
-        canvas.width = canvas.offsetWidth;
-        canvas.height = canvas.offsetHeight;
-
-        const orbs = Array.from({ length: 8 }, () => ({
-            x: Math.random() * canvas.width,
-            y: Math.random() * canvas.height,
-            r: 80 + Math.random() * 120,
-            vx: (Math.random() - 0.5) * 0.4,
-            vy: (Math.random() - 0.5) * 0.4,
-            hue: Math.random() > 0.5 ? 300 : 200,
-        }));
-
-        let animId: number;
-        const animate = () => {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            orbs.forEach(o => {
-                o.x += o.vx; o.y += o.vy;
-                if (o.x < -o.r) o.x = canvas.width + o.r;
-                if (o.x > canvas.width + o.r) o.x = -o.r;
-                if (o.y < -o.r) o.y = canvas.height + o.r;
-                if (o.y > canvas.height + o.r) o.y = -o.r;
-                const grd = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.r);
-                grd.addColorStop(0, `hsla(${o.hue}, 80%, 60%, 0.18)`);
-                grd.addColorStop(1, `hsla(${o.hue}, 80%, 60%, 0)`);
-                ctx.fillStyle = grd;
-                ctx.beginPath();
-                ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
-                ctx.fill();
-            });
-            animId = requestAnimationFrame(animate);
-        };
-        animate();
-        return () => cancelAnimationFrame(animId);
-    }, []);
+    const best = useStore(s => s.stats.bestRunDistance);
 
     return (
-        <div style={{
-            position: 'absolute', inset: 0,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: 'linear-gradient(135deg, #0d0814 0%, #12102a 50%, #0a1628 100%)',
-            pointerEvents: 'auto',
-            fontFamily: "'Segoe UI', system-ui, sans-serif",
-            overflow: 'hidden',
-        }}>
-            {/* Animated orb canvas */}
-            <canvas ref={canvasRef} style={{
-                position: 'absolute', inset: 0, width: '100%', height: '100%',
-            }} />
-
-            {/* Star field */}
-            <div style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
-                {STAR_DATA.map((star, i) => (
-                    <div key={i} style={{
-                        position: 'absolute',
-                        width: star.width,
-                        height: star.height,
-                        borderRadius: '50%',
-                        background: 'white',
-                        left: `${star.left}%`,
-                        top: `${star.top}%`,
-                        opacity: star.opacity,
-                        animation: `pulse ${star.duration}s ease-in-out infinite`,
-                        animationDelay: `${star.delay}s`,
-                    }} />
-                ))}
-            </div>
-
-            {/* Glass card */}
-            <div style={{
-                position: 'relative', zIndex: 10,
-                width: '100%', maxWidth: 440, margin: '0 16px',
-                padding: '40px 36px',
-                background: 'rgba(255,255,255,0.055)',
-                backdropFilter: 'blur(24px)',
-                WebkitBackdropFilter: 'blur(24px)',
-                border: '1px solid rgba(255,255,255,0.12)',
-                borderRadius: 24,
-                boxShadow: '0 8px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.1)',
-            }}>
-
-                {/* Title */}
-                <div style={{ textAlign: 'center', marginBottom: 36 }}>
-                    <div style={{
-                        fontSize: 52, fontWeight: 900, letterSpacing: -1,
-                        color: '#ffffff',
-                        textShadow: '0 0 40px rgba(180,120,255,0.6)',
-                        lineHeight: 1,
-                        fontStyle: 'italic',
-                        textTransform: 'uppercase',
-                    }}>
-                        ToLOVE
-                    </div>
-                    <div style={{
-                        fontSize: 42, fontWeight: 900, letterSpacing: 4,
-                        color: '#f0c040',
-                        textShadow: '0 0 30px rgba(240,192,64,0.7)',
-                        lineHeight: 1.1,
-                        fontStyle: 'italic',
-                        textTransform: 'uppercase',
-                    }}>
-                        RUNNER
-                    </div>
-                    <div style={{
-                        marginTop: 8, fontSize: 12, letterSpacing: 2,
-                        color: 'rgba(255,255,255,0.35)',
-                        textTransform: 'uppercase',
-                    }}>
-                        v{import.meta.env.VITE_APP_VERSION}
-                    </div>
+        <main className="comic-cover-shell" data-testid="comic-cover">
+            <div className="comic-cover" aria-labelledby="comic-cover-title">
+                <div className="comic-cover-art">
+                    <CoverArt />
+                    <span className="comic-cover-issue">АРКАДА · № 01</span>
+                    <h1 id="comic-cover-title" aria-label="ToLOVERunner"><span>ToLOVE</span><span>Runner</span></h1>
+                    <div className="comic-cover-tag"><Flag size={15} aria-hidden="true" /> ФІНІШ · 3 КМ</div>
                 </div>
-
-                {/* Divider */}
-                <div style={{
-                    height: 1, background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent)',
-                    marginBottom: 28,
-                }} />
-
-                {/* Buttons */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    <button
-                        data-testid="start-button"
-                        onClick={handleStartGame}
-                        className="menu-btn-primary"
-                        style={{
-                            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-                            padding: '16px 24px', borderRadius: 14, border: 'none', cursor: 'pointer',
-                            fontSize: 16, fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase',
-                            background: 'linear-gradient(135deg, #b563fc, #7c3aed)',
-                            color: '#fff',
-                            boxShadow: '0 4px 24px rgba(181,99,252,0.5)',
-                            transition: 'all 0.2s ease',
-                        }}
-                        onMouseEnter={e => {
-                            (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)';
-                            (e.currentTarget as HTMLElement).style.boxShadow = '0 8px 32px rgba(181,99,252,0.7)';
-                        }}
-                        onMouseLeave={e => {
-                            (e.currentTarget as HTMLElement).style.transform = 'translateY(0)';
-                            (e.currentTarget as HTMLElement).style.boxShadow = '0 4px 24px rgba(181,99,252,0.5)';
-                        }}
-                    >
-                        <Play size={20} fill="currentColor" />
-                        ПОЧАТИ ГРУ
+                <div className="comic-cover-deck">
+                    <p className="comic-cover-logline">Три смуги. Три кілометри.<br />Один дуже дивний фініш.</p>
+                    <button type="button" data-testid="start-button" className="comic-cover-play" onClick={() => startGame(GameMode.ENDLESS)}>
+                        <Play size={20} fill="currentColor" aria-hidden="true" /> Почати забіг
                     </button>
-
-                    <button
-                        data-testid="shop-button"
-                        onClick={handleOpenShop}
-                        style={{
-                            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-                            padding: '14px 24px', borderRadius: 14, border: '1px solid rgba(255,255,255,0.15)',
-                            cursor: 'pointer', fontSize: 16, fontWeight: 600, letterSpacing: 2,
-                            textTransform: 'uppercase',
-                            background: 'rgba(255,255,255,0.07)',
-                            color: 'rgba(255,255,255,0.8)',
-                            backdropFilter: 'blur(8px)',
-                            transition: 'all 0.2s ease',
-                        }}
-                        onMouseEnter={e => {
-                            (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.12)';
-                            (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.3)';
-                        }}
-                        onMouseLeave={e => {
-                            (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.07)';
-                            (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.15)';
-                        }}
-                    >
-                        <Trophy size={18} />
-                        ЛАБОРАТОРІЯ
-                    </button>
-
-                    <button
-                        onClick={() => {
-                            const next = !zenMode;
-                            setZenMode(next);
-                            setShowPopups(!next); // Also hide popups in zen mode
-                        }}
-                        style={{
-                            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-                            padding: '14px 24px', borderRadius: 14, border: '1px solid rgba(255,255,255,0.15)',
-                            cursor: 'pointer', fontSize: 16, fontWeight: 600, letterSpacing: 2,
-                            textTransform: 'uppercase',
-                            background: zenMode ? 'rgba(255,100,100,0.15)' : 'rgba(255,255,255,0.07)',
-                            color: zenMode ? '#ff8888' : 'rgba(255,255,255,0.8)',
-                            backdropFilter: 'blur(8px)',
-                            transition: 'all 0.2s ease',
-                        }}
-                    >
-                        <Settings size={18} />
-                        КІНО-РЕЖИМ: {zenMode ? 'УВІМК' : 'ВИМК'}
-                    </button>
-
-
-                </div>
-
-                {/* Controls hint */}
-                <div style={{
-                    marginTop: 28, paddingTop: 20,
-                    borderTop: '1px solid rgba(255,255,255,0.07)',
-                    textAlign: 'center', fontSize: 11, letterSpacing: 1,
-                    color: 'rgba(255,255,255,0.25)',
-                    textTransform: 'uppercase',
-                }}>
-                    WASD / Стрілки — Рух &nbsp;|&nbsp; Пробіл — Стрибок
+                    <div className="comic-cover-secondary">
+                        <button type="button" data-testid="shop-button" onClick={() => setStatus(GameStatus.SHOP)}>
+                            <FlaskConical size={16} aria-hidden="true" /> Лабораторія
+                        </button>
+                        <button type="button" aria-pressed={zenMode}
+                            title="Приховує панель і репліки"
+                            onClick={() => { setZenMode(!zenMode); setShowPopups(zenMode); }}>
+                            <Eye size={17} aria-hidden="true" /> Без панелі
+                        </button>
+                    </div>
+                    {best > 0 && <p className="comic-cover-best" data-testid="menu-distance-record">Найкраща дистанція · {best.toLocaleString('uk-UA')} м</p>}
                 </div>
             </div>
-
-            <style>{`
-                @keyframes pulse {
-                    0%, 100% { opacity: 0.2; transform: scale(1); }
-                    50% { opacity: 0.8; transform: scale(1.3); }
-                }
-            `}</style>
-        </div>
+        </main>
     );
 };

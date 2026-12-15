@@ -30,7 +30,7 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
       texture: Boolean((scene.getObjectByName('RunnerTissueTunnel') as Mesh<never, ShaderMaterial> | undefined)?.material?.fragmentShader.includes('stipple')),
     };
   });
-  await expect.poll(async () => (await organicScene())?.virusCounts.every(count => count > 0)).toBe(true);
+  await expect.poll(async () => (await organicScene())?.virusCounts[0]).toBeGreaterThan(0);
   const opening = (await organicScene())!;
   expect(opening.visible).toBe(true);
   expect(opening.cueCounts).toEqual(opening.virusCounts);

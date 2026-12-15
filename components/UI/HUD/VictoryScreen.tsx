@@ -1,3 +1,4 @@
+import { BestDistance } from './BestDistance';
 import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { RotateCcw, Home, Trophy, Sparkles } from 'lucide-react';
@@ -123,6 +124,7 @@ export const VictoryScreen: React.FC = () => {
                     </div>
 
                     {/* Buttons */}
+                    <BestDistance />
                     <div className="space-y-3">
                         <ComicButton
                             onClick={() => restartGame()}

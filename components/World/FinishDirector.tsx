@@ -4,7 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import { PerspectiveCamera, Vector3, type Object3D } from 'three';
 import { useStore } from '../../store';
 import { GameStatus } from '../../types';
-import { FINISH_DURATION, finishChoreography } from './finishChoreography';
+import { FINISH_DURATION, FINISH_DIVE_DURATION, finishChoreography } from './finishChoreography';
 
 type Shot = {
     egg: Object3D;
@@ -53,7 +53,7 @@ export function FinishDirector() {
         const s = shot.current;
         s.elapsed = reduceMotion || store.status === GameStatus.VICTORY
             ? FINISH_DURATION : Math.min(FINISH_DURATION, s.elapsed + Math.min(dt, 0.12));
-        const frame = finishChoreography(s.elapsed / FINISH_DURATION, s);
+        const frame = finishChoreography(Math.min(1, s.elapsed / FINISH_DIVE_DURATION), s);
         s.egg.position.set(0, frame.eggY, frame.eggZ);
         s.egg.scale.set(1 + frame.eggWobble, 1 - frame.eggWobble, 1);
         if (s.mouth) s.mouth.scale.set(1 + frame.lensBlend * 0.26, 1 + frame.lensBlend * 0.32, 1);

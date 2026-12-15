@@ -58,7 +58,6 @@ export const HUD: React.FC = React.memo(() => {
                 data-active={isGameActive ? 'true' : 'false'}
             >
                 <ComicTopBar />
-                <ComicLeftPanel />
                 <ComicRightPanel />
                 <ComicMoments />
 
@@ -71,8 +70,14 @@ export const HUD: React.FC = React.memo(() => {
 
                 <TutorialHint />
 
-                {status === GameStatus.PLAYING && <MobileControls />}
             </div>
+
+            {status === GameStatus.PLAYING && (
+                <div className="absolute inset-0 pointer-events-none" style={{ zIndex: UI_LAYERS.HUD }}>
+                    <ComicLeftPanel />
+                    <MobileControls />
+                </div>
+            )}
 
             <div
                 className="absolute inset-0"

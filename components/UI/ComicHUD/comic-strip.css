@@ -130,3 +130,16 @@
 .finish-caption { position: absolute; inset: 0; pointer-events: none; }
 .finish-caption strong { position:absolute; top:max(18px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%) rotate(-5deg); color:#ffe2a5; font-size:clamp(25px,5vw,52px); font-weight:950; text-shadow:3px 4px #211020,-2px -2px #211020; }
 .finish-caption button { position:absolute; bottom:max(13px, env(safe-area-inset-bottom)); right:max(13px, env(safe-area-inset-right)); pointer-events:auto; min-height:44px; padding:4px 10px; }
+.course-hint { position:absolute; left:50%; transform:translateX(-50%); bottom:max(79px,calc(env(safe-area-inset-bottom) + 68px)); z-index:62; display:flex; align-items:center; gap:7px; padding:4px 8px 4px 4px; width:max-content; max-width:calc(100% - 26px); background:#fff0d5; pointer-events:none; }
+.course-hint-icon { display:grid; place-items:center; height:32px; width:32px; flex:none; border:2px solid #241222; border-radius:5px; background:var(--lesson-color); }
+.course-hint strong { display:block; font-size:12px; line-height:1.13; }
+.course-hint small { display:block; font-size:10px; line-height:1.2; margin-top:2px; }
+.course-hint small.course-hint-touch { display:none; }
+@media (pointer:coarse) {
+  .course-hint { bottom:max(118px,calc(env(safe-area-inset-bottom) + 108px)); }
+  .course-hint small.course-hint-touch { display:block; }
+  .course-hint small.course-hint-keys { display:none; }
+}
+.strip-distance-best { margin:8px 0 12px; padding:4px 7px; text-align:center; color:#341c31; border-block:1px dashed #9b6a79; font-size:clamp(11px,3vw,14px); font-weight:850; }
+
+.course-hint-side { font-size:9px; color:#6d4154; font-weight:750; display:block; }

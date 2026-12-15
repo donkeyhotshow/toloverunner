@@ -151,7 +151,9 @@ export const InstancedLevelObjects: React.FC<{
 
                 if (obj.type === ObjectType.COIN) {
                     if (coinCount >= MAX_COUNT / 2) continue;
-                    _dummy.scale.setScalar(0.72 * pulse);
+                    // Keep the ring readable up close without masking enemy silhouettes in depth.
+                    const coinSize = Math.max(.49, .64 - Math.max(0, -worldZ - 22) * .0024);
+                    _dummy.scale.setScalar(coinSize * pulse);
                     _dummy.updateMatrix();
                     coinMeshRef.current?.setMatrixAt(coinCount++, _dummy.matrix);
                 } else if (obj.type === ObjectType.GENE || obj.type === ObjectType.DNA_HELIX) {

@@ -5,7 +5,7 @@
 
 import { StateCreator } from 'zustand';
 import { GameState, PersistenceSlice } from './storeTypes';
-import { PLAYER_COLORS, SHOP_BALANCE } from '../constants';
+import { PLAYER_COLORS, SHOP_BALANCE, WIN_DISTANCE } from '../constants';
 import { GameStatus } from '../types';
 import { saveManager } from '../core/persistence/SaveManager';
 import { debugLog, debugWarn } from '../utils/debug';
@@ -18,6 +18,7 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
             losses: 0,
             gamesPlayed: 0,
             bestScore: 0,
+            bestRunDistance: 0,
             totalScore: 0,
             totalPlayTime: 0
         },
@@ -39,6 +40,8 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
                         losses: data.stats.losses,
                         gamesPlayed: data.stats.gamesPlayed,
                         bestScore: data.stats.bestScore,
+                        bestRunDistance: Number.isSafeInteger(data.stats.bestRunDistance) && (data.stats.bestRunDistance ?? 0) > 0
+                            ? Math.min(WIN_DISTANCE, data.stats.bestRunDistance ?? 0) : 0,
                         totalScore: data.stats.totalScore,
                         totalPlayTime: data.stats.totalPlayTime
                     },
@@ -72,6 +75,7 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
                     totalPlayTime: s.stats.totalPlayTime + durationMs - (previous?.duration ?? 0),
                     // bestScore is always the maximum — no need to branch.
                     bestScore: Math.max(s.stats.bestScore, finalScore),
+                    bestRunDistance: Math.max(s.stats.bestRunDistance, Math.floor(Math.max(0, Math.min(WIN_DISTANCE, s.distance))))
                 }
             }));
             get().saveData(true);

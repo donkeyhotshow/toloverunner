@@ -1,3 +1,4 @@
+import { BestDistance } from './BestDistance';
 import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { RotateCcw, Home } from 'lucide-react';
@@ -153,6 +154,7 @@ export const GameOverScreen: React.FC = () => {
                     </div>
 
                     {/* Buttons */}
+                    <BestDistance />
                     <div className="space-y-4">
                         {gems > 0 && (
                             <ComicButton
