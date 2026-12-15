@@ -18,10 +18,11 @@ export const ComicTopBar: React.FC = () => {
         if (game.status === GameStatus.PLAYING) game.setStatus(GameStatus.PAUSED);
     };
 
-    // FEATURE_FLAGS.HUD_COMPACT_MOBILE: компактные отступы на мобильных; откат — выключить флаг.
-    const topBarPadding = FEATURE_FLAGS.HUD_COMPACT_MOBILE ? 'p-2 sm:p-4' : 'p-4';
+    const inset = FEATURE_FLAGS.HUD_COMPACT_MOBILE ? 8 : 16;
     return (
-        <div className={`absolute top-0 left-0 right-0 ${topBarPadding} z-[100] pointer-events-none select-none`}>
+        <div className="absolute top-0 left-0 right-0 z-[100] pointer-events-none select-none" style={{
+            padding: `max(${inset}px, env(safe-area-inset-top)) max(${inset}px, env(safe-area-inset-right)) 0 max(${inset}px, env(safe-area-inset-left))`,
+        }}>
             <div className="flex justify-between items-start max-w-[1400px] mx-auto">
                 {/* LEFT: Score + Distance (Glass Panels) */}
                 <div className="flex flex-col gap-3">

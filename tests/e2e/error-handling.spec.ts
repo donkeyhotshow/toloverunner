@@ -22,7 +22,6 @@ test('restores the renderer after an actual WebGL context loss', async ({ page }
   test.skip(result === 'unavailable', 'This browser does not offer WEBGL_lose_context.');
   expect(result).toBe('restored');
   await expect(page.getByTestId('start-button')).toBeVisible();
-  expect(externalFonts).toEqual([]);
 });
 
 test('the menu does not depend on external font servers', async ({ page }) => {
@@ -34,4 +33,5 @@ test('the menu does not depend on external font servers', async ({ page }) => {
   await openRunner(page);
   await expect(page.getByTestId('shop-button')).toBeEnabled();
   await expect(gameCanvas(page)).toBeVisible();
+  expect(externalFonts).toEqual([]);
 });

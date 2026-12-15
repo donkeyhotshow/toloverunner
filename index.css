@@ -429,3 +429,14 @@ canvas {
     left: 100%;
   }
 }
+
+/* Keep the action row and the tutorial visually separate on touch screens. */
+@media (pointer: coarse) {
+  .runner-dash {
+    left: 50%;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+  }
+  .runner-dash .runner-dash-face { width: 48px; height: 48px; }
+  .runner-dash .runner-dash-label { display: none; }
+}

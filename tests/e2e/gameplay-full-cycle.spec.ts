@@ -1,5 +1,4 @@
 import { test, expect } from '@playwright/test';
-import { STORAGE_KEY } from '../../constants';
 import { openRunner, startRun, state } from './support';
 
 test('pause freezes progress; resuming keeps the same course and position', async ({ page }) => {
@@ -43,5 +42,5 @@ test('running across the finish triggers and persists victory', async ({ page })
   expect(result.status).toBe('VICTORY');
   expect(result.distance).toBeGreaterThanOrEqual(12);
   expect(result.lives).toBeGreaterThan(0);
-  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}').stats?.wins ?? 0, STORAGE_KEY)).toBe(1);
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}').stats?.wins ?? 0, 'toloverunner_v2')).toBe(1);
 });
