@@ -54,7 +54,7 @@ export const HUD: React.FC = React.memo(() => {
                 data-active={isGameActive ? 'true' : 'false'}
             >
                 {!zenMode && <ComicTopBar />}
-                {!zenMode && <ComicMoments />}
+                {!zenMode && status === GameStatus.PLAYING && <ComicMoments />}
             </div>
 
             {status === GameStatus.PLAYING && (

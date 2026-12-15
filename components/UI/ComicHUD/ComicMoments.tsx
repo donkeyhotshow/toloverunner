@@ -14,15 +14,10 @@ const jokes = {
 } as const;
 
 export function ComicMoments() {
-    const popups = useStore(s => s.showPopups);
-    const status = useStore(s => s.status);
-    const run = useStore(s => s.sessionStartTime);
     const sequence = useRef(0);
     const [item, setItem] = useState<{ key: number; kind: Kind; text: string } | null>(null);
 
     useEffect(() => {
-        setItem(null);
-        if (status !== GameStatus.PLAYING) return;
         let lastAside = -Infinity;
         let current: Kind | null = null;
         let timer: ReturnType<typeof setTimeout> | undefined;
@@ -35,8 +30,8 @@ export function ComicMoments() {
             return true;
         };
         const aside = (kind: keyof typeof jokes) => {
-            const { gameClock, lives } = useStore.getState();
-            if (!popups || lives <= 0 || gameClock < 1 || gameClock - lastAside < 5) return;
+            const { gameClock, lives, showPopups } = useStore.getState();
+            if (!showPopups || lives <= 0 || gameClock < 1 || gameClock - lastAside < 5) return;
             const lines = jokes[kind];
             if (show('aside', lines[sequence.current % lines.length] ?? lines[0])) lastAside = gameClock;
         };
@@ -47,10 +42,10 @@ export function ComicMoments() {
                 if (type === 'magnet' || type === 'shield') aside(type);
             }),
             eventBus.on('player:perfect', ({ bonus }) => {
-                if (popups && bonus > 0) show('timing', `Вчасно! +${bonus}`);
+                if (useStore.getState().showPopups && bonus > 0) show('timing', `Вчасно! +${bonus}`);
             }),
             eventBus.on('player:slide-knockout', ({ points }) => {
-                if (popups) show('impact', `Шмяк! · Збито! +${points}`);
+                if (useStore.getState().showPopups) show('impact', `Шмяк! · Збито! +${points}`);
             }),
             eventBus.on('player:hit', ({ lives }) => {
                 if (lives > 0) show('impact', 'Бац! −1 життя');
@@ -64,9 +59,9 @@ export function ComicMoments() {
             }),
         ];
         return () => { unsub.forEach(fn => fn()); clearTimeout(timer); };
-    }, [popups, run, status]);
+    }, []);
 
-    if (status !== GameStatus.PLAYING || !item) return null;
+    if (!item) return null;
     return (
         <div className="strip-callout-slot">
             <div key={item.key} className="strip-quip strip-paper"

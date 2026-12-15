@@ -50,20 +50,26 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     await expect(dash).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('comic-quip')).toHaveText(/Турбо|обмеження швидкості|Вчасно/);
 
-    const result = await page.evaluate(() => new Promise<string>((resolve, reject) => {
+    const result = await page.evaluate(() => new Promise<{ content: string; duration: string; elapsed: number }>((resolve, reject) => {
         const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
+        let shown: { content: string; duration: string; at: number } | undefined;
         const observer = new MutationObserver(() => {
             const hit = document.querySelector('[data-testid="comic-quip"][data-kind="impact"]');
-            if (!hit) return;
+            if (hit) {
+                shown ??= { content: hit.textContent ?? '', duration: getComputedStyle(hit).animationDuration, at: performance.now() };
+                return;
+            }
+            if (!shown) return;
             observer.disconnect();
             clearTimeout(timeout);
-            resolve(`${hit.textContent}:${getComputedStyle(hit).animationDuration}`);
+            resolve({ content: shown.content, duration: shown.duration, elapsed: performance.now() - shown.at });
         });
         observer.observe(document.body, { subtree: true, childList: true });
         const timeout = window.setTimeout(() => { observer.disconnect(); reject(new Error('Impact layer missing')); }, 7000);
         (store as unknown as { setState: (state: Partial<GameState>) => void }).setState({ shieldActive: false, speedBoostActive: false, speedBoostTimer: 0, isImmortalityActive: false, isInvincible: false, isDashing: false, invincibilityTimer: 0, dashCooldown: 0 });
         store.getState().takeDamage();
     }));
-    expect(result).toBe('Бац! −1 життя:1.2s');
-    await expect(page.locator('[data-testid=comic-quip][data-kind=impact]')).toHaveCount(0, { timeout: 1900 });
+    expect(result.content).toBe('Бац! −1 життя');
+    expect(result.duration).toBe('1.2s');
+    expect(result.elapsed).toBeLessThan(2500);
 });
