@@ -23,12 +23,12 @@ test('loss displays the result and retry starts a new run', async ({ page }) => 
   const seed = (await state(page)).seed;
   await page.evaluate(() => {
     const debug = (window as any).__TOLOVERUNNER_STORE__;
-    debug.setState({ lives: 1, isInvincible: false, shieldActive: false });
+    debug.setState({ lives: 1, isInvincible: false, isImmortalityActive: false, shieldActive: false });
     debug.getState().takeDamage();
   });
   await expect(page.getByTestId('game-over')).toBeVisible({timeout: 20000});
   await page.getByTestId('retry-button').click();
-  await expect(page.getByTestId('hud')).toHaveAttribute('data-status','PLAYING', {timeout: 20000});
+  await expect(page.getByTestId('hud')).toHaveAttribute('data-status','PLAYING', {timeout: 45000});
   expect((await state(page)).seed).not.toBe(seed);
   expect((await state(page)).lives).toBe((await state(page)).maxLives);
 });

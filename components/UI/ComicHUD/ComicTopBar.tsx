@@ -28,7 +28,7 @@ export const ComicTopBar: React.FC = () => {
                         animate={{ opacity: 1, y: 0 }}
                         className="relative min-w-0 sm:min-w-[132px] bg-slate-950/80 backdrop-blur-xl border border-cyan-200/20 px-2 py-2 sm:px-4 sm:py-3 flex items-center gap-3 rounded-2xl shadow-2xl ring-1 ring-white/10"
                     >
-                        <span className="hidden sm:flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-300/15 text-xs font-black tracking-tight text-cyan-200">PTS</span>
+                        <span className="hidden sm:flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-300/15 text-xs font-black tracking-tight text-cyan-200">✦</span>
                         <div className="flex flex-col">
                             <span className="text-[10px] font-bold text-white/60 uppercase tracking-widest leading-none">ОЧКИ</span>
                             <motion.span data-testid="score"

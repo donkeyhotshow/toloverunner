@@ -34,7 +34,7 @@ export const GameplayFeedbackUI: React.FC = () => {
                 <div className="flex gap-6 pointer-events-auto">
                     <div className="relative transform -rotate-2 hover:rotate-0 transition-transform">
                         <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-20 text-[12px] text-black bg-[#ffd700] px-2 py-0.5 font-black border-[3px] border-black uppercase tracking-wider whitespace-nowrap shadow-[2px_2px_0_#000] rotate-[-2deg]">
-                            DASH [S]
+                            Ривок [Shift]
                         </div>
                         <ComicButton
                             variant="secondary"

@@ -50,7 +50,7 @@ export const TutorialHint: React.FC = () => {
   if (!visible || status !== GameStatus.PLAYING) return null;
 
   const lines = [
-    { title: 'Смуги', body: 'A / D или ← → — зміна смуги' },
+    { title: 'Смуги', body: 'A / D або ← → — зміна смуги' },
     { title: 'Стрибок', body: 'Space / W / ↑ — стрибок (подвійний у повітрі)' },
     { title: 'Ковзання', body: 'S / ↓ — ковзання під бар’єром' },
   ] as const;

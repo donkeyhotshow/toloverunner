@@ -4,15 +4,15 @@ import { GameStatus } from '../../../types';
 import { motion } from 'framer-motion';
 
 export const ComicLeftPanel: React.FC = () => {
-    const containerRef = useRef<HTMLDivElement>(null);
+    const containerRef = useRef<HTMLButtonElement>(null);
     const ringRef = useRef<SVGCircleElement>(null);
     const iconRef = useRef<HTMLSpanElement>(null);
     const statusRef = useRef<GameStatus>(GameStatus.MENU);
 
     // Direct store subscription for max perf — no re-renders
     useEffect(() => {
-        const DASH_CD_MAX = 3; // seconds
-        const CIRCUMFERENCE = 2 * Math.PI * 20; // r=20
+        const DASH_CD_MAX = 2; // seconds
+        const CIRCUMFERENCE = 2 * Math.PI * 21; // r=21
 
         const unsubscribe = useStore.subscribe((state) => {
             const { dashCooldown, status } = state;
@@ -50,13 +50,16 @@ export const ComicLeftPanel: React.FC = () => {
 
     const handleDash = () => {
         const state = useStore.getState();
-        if (state.dashCooldown <= 0) {
+        if (state.status === GameStatus.PLAYING && state.dashCooldown <= 0) {
             state.dash();
         }
     };
 
     return (
-        <div
+        <button
+            type="button"
+            aria-label="Ривок (Shift)"
+            data-testid="dash-button"
             ref={containerRef}
             onClick={handleDash}
             style={{ display: 'none' }}
@@ -97,7 +100,7 @@ export const ComicLeftPanel: React.FC = () => {
                     className="relative z-10 font-medium text-white select-none drop-shadow-md"
                     style={{ fontSize: '24px' }}
                 >
-                    <span className="text-[11px] font-black tracking-[0.18em]">DASH</span>
+                    <span className="text-[11px] font-black tracking-[0.18em]">⚡</span>
                 </motion.span>
             </motion.div>
             
@@ -106,8 +109,8 @@ export const ComicLeftPanel: React.FC = () => {
                 whileHover={{ scale: 1.05 }}
                 className="absolute -bottom-2 -right-4 bg-black/40 backdrop-blur-sm border border-white/20 px-2 py-0.5 rounded-md shadow-md z-20"
             >
-                <span className="relative z-10 text-[10px] font-bold text-white uppercase tracking-widest leading-none">DASH [S]</span>
+                <span className="relative z-10 text-[10px] font-bold text-white uppercase tracking-widest leading-none">Ривок [Shift]</span>
             </motion.div>
-        </div>
+        </button>
     );
 };

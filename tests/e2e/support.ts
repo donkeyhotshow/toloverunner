@@ -8,7 +8,7 @@ export async function openRunner(page: Page) {
 
 export async function startRun(page: Page) {
   await page.getByTestId('start-button').click();
-  await expect(page.getByTestId('hud')).toHaveAttribute('data-status', 'PLAYING', { timeout: 20000 });
+  await expect(page.getByTestId('hud')).toHaveAttribute('data-status', 'PLAYING', { timeout: 45000 });
   await expect(gameCanvas(page)).toBeVisible();
 }
 

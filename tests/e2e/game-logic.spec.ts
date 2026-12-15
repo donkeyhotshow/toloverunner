@@ -15,11 +15,23 @@ test('run starts on center lane and clamps lateral input to three lanes', async 
 test('hit removes one life; protection prevents duplicate damage in the same window', async ({ page }) => {
   await openRunner(page);
   await startRun(page);
-  const before = (await state(page)).lives;
-  await page.evaluate(() => {
-    const s = (window as any).__TOLOVERUNNER_STORE__.getState();
-    s.takeDamage();
-    s.takeDamage();
+  const result = await page.evaluate(() => {
+    const debug = (window as any).__TOLOVERUNNER_STORE__;
+    debug.setState({ isInvincible: false, isImmortalityActive: false, shieldActive: false });
+    const before = debug.getState().lives;
+    debug.getState().takeDamage();
+    debug.getState().takeDamage();
+    return debug.getState().lives - before;
   });
-  expect((await state(page)).lives).toBe(before - 1);
+  expect(result).toBe(-1);
+});
+
+test('Shift triggers dash and S remains the slide control', async ({ page }) => {
+  await openRunner(page);
+  await startRun(page);
+  const cooldown = () => page.evaluate(() => (window as any).__TOLOVERUNNER_STORE__.getState().dashCooldown as number);
+  await page.keyboard.press('s');
+  expect(await cooldown()).toBe(0);
+  await page.keyboard.press('Shift');
+  await expect.poll(cooldown).toBeGreaterThan(0);
 });
