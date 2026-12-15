@@ -71,7 +71,6 @@ export const WorldLevelManager: React.FC = React.memo(() => {
     const { updatePhysics } = useGamePhysics();
     const { checkChunkGeneration } = useChunkSystem(
         hasStarted,
-        totalDistanceRef,
         objectsRef,
         obstaclesRef,
         pickupsRef
@@ -91,6 +90,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
 
     useEffect(() => {
         return () => {
+            objectsRef.current.forEach(obj => { if (obj.active) gameObjectPool.release(obj); });
             objectsRef.current = [];
             obstaclesRef.current = [];
             specialObstaclesRef.current = [];
@@ -176,7 +176,8 @@ export const WorldLevelManager: React.FC = React.memo(() => {
                 // Smart Culling + LOD from DynamicCullingManager
                 const cullingSettings = getDynamicCullingManager().getSettings();
                 const cullBehind = cullingSettings.objectCullDistance || 30;
-                const cullAhead = -(cullingSettings.drawDistance || 300);
+                // Ahead-of-camera objects still belong to the course. Render culling
+                // may hide them but must not remove them before the player arrives.
                 
                 let writeIndex = 0;
                 let obsWriteIndex = 0;
@@ -189,7 +190,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
                     if (!obj || !obj.active) continue;
 
                     const worldZ = obj.position[2] + totalDist;
-                    if (worldZ > cullBehind || worldZ < cullAhead) {
+                    if (worldZ > cullBehind) {
                         obj.active = false;
                         gameObjectPool.release(obj);
                         continue;

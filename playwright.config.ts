@@ -5,6 +5,7 @@ import { defineConfig, devices } from '@playwright/test';
 const port = Number(process.env.E2E_PORT || 3000);
 const origin = `http://127.0.0.1:${port}`;
 const browserPath = process.env.E2E_CHROMIUM_PATH;
+const targetDist = process.env.E2E_DIST_DIR;
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -28,7 +29,7 @@ export default defineConfig({
     screenshot: 'on',
   },
   webServer: {
-    command: process.env.E2E_USE_DIST || process.env.CI ? `npx vite preview --host 127.0.0.1 --strictPort --port ${port}` : `npx vite --host 127.0.0.1 --strictPort --port ${port}`,
+    command: process.env.E2E_USE_DIST || process.env.CI ? `npx vite preview --host 127.0.0.1 --strictPort --port ${port}${targetDist ? ` --outDir ${JSON.stringify(targetDist)}` : ''}` : `npx vite --host 127.0.0.1 --strictPort --port ${port}`,
     url: origin,
     reuseExistingServer: !process.env.CI,
     timeout: (process.env.CI ? 120 : 60) * 1000,

@@ -1,18 +1,21 @@
 import React from 'react';
 import { useStore } from '../../../store';
 import { motion } from 'framer-motion';
-import { FEATURE_FLAGS } from '../../../constants';
+import { FEATURE_FLAGS, WIN_DISTANCE } from '../../../constants';
+import { GameStatus } from '../../../types';
 
 export const ComicTopBar: React.FC = () => {
     const score = useStore(s => typeof s.score === 'number' ? s.score : 0);
     const lives = useStore(s => typeof s.lives === 'number' ? s.lives : 0);
     const maxLives = useStore(s => (typeof s.maxLives === 'number' && s.maxLives > 0) ? s.maxLives : 3);
     const distance = useStore(s => typeof s.distance === 'number' ? s.distance : 0);
-    const elapsed = useStore(s => Math.floor(s.gameClock));
+    const elapsed = useStore(s => Math.floor(s.gameClock || 0));
+    const progress = Math.min(100, (distance / WIN_DISTANCE) * 100);
     const timeDisplay = `${Math.floor(elapsed / 60).toString().padStart(2, '0')}:${(elapsed % 60).toString().padStart(2, '0')}`;
 
     const handlePause = () => {
-        window.dispatchEvent(new Event('toggle-pause'));
+        const game = useStore.getState();
+        if (game.status === GameStatus.PLAYING) game.setStatus(GameStatus.PAUSED);
     };
 
     // FEATURE_FLAGS.HUD_COMPACT_MOBILE: компактные отступы на мобильных; откат — выключить флаг.
@@ -56,19 +59,20 @@ export const ComicTopBar: React.FC = () => {
                             key={Math.floor(distance / 10)}
                             className="text-lg font-medium text-white tabular-nums tracking-wider"
                         >
-                            {Math.floor(distance)}m
+                            {Math.floor(distance)} м
                         </motion.span>
                     </motion.div>
                 </div>
 
-                {/* CENTER: Hearts (Glass style) */}
+                {/* CENTER: Lives and finish progress */}
+                <div className="flex min-w-0 flex-col items-center gap-2">
                 <motion.div 
                     initial={{ opacity: 0, y: -20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.2 }}
                     data-testid="health"
                     aria-label={`Життя: ${lives} з ${maxLives}`}
-                    className="flex items-center gap-1 sm:gap-2 bg-slate-950/80 backdrop-blur-xl border border-rose-200/20 px-4 py-2 rounded-2xl shadow-2xl"
+                    className="flex items-center gap-1 sm:gap-2 bg-slate-950/80 backdrop-blur-xl border border-rose-200/20 px-2 sm:px-4 py-2 rounded-2xl shadow-2xl"
                 >
                     {Array.from({ length: Math.max(1, Math.min(10, maxLives)) }).map((_, i) => (
                         <motion.div
@@ -79,21 +83,28 @@ export const ComicTopBar: React.FC = () => {
                             className={`transition-all duration-300 drop-shadow-md ${i < lives ? 'opacity-100' : 'opacity-20 grayscale'}`}
                             style={{ fontSize: '24px', lineHeight: 1 }}
                         >
-                            <span className="block h-2.5 w-5 rounded-full bg-rose-300 shadow-[0_0_10px_rgba(251,113,133,0.55)]" aria-hidden="true" />
+                            <span className="block h-2 w-2.5 sm:h-2.5 sm:w-5 rounded-full bg-rose-300 shadow-[0_0_10px_rgba(251,113,133,0.55)]" aria-hidden="true" />
                         </motion.div>
                     ))}
                 </motion.div>
+                    <div className="w-full max-w-32 rounded-lg border border-white/15 bg-slate-950/85 px-2 py-1.5" role="progressbar" aria-label="До фінішу" aria-valuemin={0} aria-valuemax={WIN_DISTANCE} aria-valuenow={Math.min(WIN_DISTANCE, Math.floor(distance))}>
+                        <div className="h-1 w-full overflow-hidden rounded-full bg-slate-700">
+                            <div className="h-full bg-gradient-to-r from-cyan-300 to-fuchsia-400 transition-[width]" style={{ width: `${progress}%` }} />
+                        </div>
+                        <span className="mt-1 block text-center text-[9px] font-bold text-slate-200">ФІНІШ · {WIN_DISTANCE} м</span>
+                    </div>
+                </div>
 
                 {/* RIGHT: Timer + Pause */}
-                <div className="flex items-start gap-3">
+                <div className="flex items-start gap-1 sm:gap-3">
                     {/* Timer Panel */}
                     <motion.div 
                         initial={{ opacity: 0, x: 20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: 0.15 }}
-                        className="relative bg-black/20 backdrop-blur-md border border-white/20 px-2 sm:px-5 py-2 flex items-center gap-2 rounded-xl shadow-lg ring-1 ring-white/10"
+                        className="relative bg-black/20 backdrop-blur-md border border-white/20 px-2 sm:px-5 py-2 flex items-center gap-1 sm:gap-2 rounded-xl shadow-lg ring-1 ring-white/10"
                     >
-                        <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-200/70">ЧАС</span>
+                        <span className="hidden sm:inline text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-200/70">ЧАС</span>
                         <span className="text-xl font-medium text-white tabular-nums min-w-[42px] sm:min-w-[60px] text-center">
                             {timeDisplay}
                         </span>

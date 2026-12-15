@@ -8,7 +8,12 @@ for (const size of [{width:1280,height:720}, {width:390,height:844}]) {
       await openRunner(page);
       await expect(page.getByTestId('start-button')).toBeInViewport({ ratio: 1 });
       await info.attach('menu', { body: await page.screenshot({ animations: 'disabled' }), contentType: 'image/png' });
-      await startRun(page);
+      if (size.width === 390) {
+        await page.getByTestId('start-button').tap();
+        await expect(page.getByTestId('hud')).toHaveAttribute('data-status', 'PLAYING', { timeout: 45000 });
+      } else {
+        await startRun(page);
+      }
       for (const id of ['score','health','pause-button']) {
         await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
       }

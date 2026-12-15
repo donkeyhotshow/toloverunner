@@ -157,6 +157,7 @@ const AppContent: React.FC = () => {
   }, [toggleDebug, showDebug]);
 
   // Render Game Scene for Menu, Playing, Paused, etc.
+  const mobileRenderer = window.matchMedia('(pointer: coarse)').matches;
   const showGameScene =
     status === GameStatus.MENU || // 🔥 ADDED: Show scene in menu
     status === GameStatus.PLAYING ||
@@ -200,9 +201,9 @@ const AppContent: React.FC = () => {
               data-testid="game-viewport"
               shadows={false}
               // Cap DPR to keep frame pacing stable on high-density displays.
-              dpr={[1, 1.5]}
+              dpr={mobileRenderer ? 1 : [1, 1.5]}
               gl={{
-                antialias: true,
+                antialias: !mobileRenderer,
                 alpha: false,
                 stencil: false,
                 depth: true,
@@ -222,7 +223,7 @@ const AppContent: React.FC = () => {
                 height: '100%',
                 zIndex: 1,
               }}
-              frameloop="always"
+              frameloop={status === GameStatus.MENU || status === GameStatus.PAUSED || status === GameStatus.SHOP ? "demand" : "always"}
               onCreated={({ scene, camera, gl }) => {
                 performance.mark('tolove:renderer-ready');
                 debugLog('Canvas created - renderer ready');
@@ -235,7 +236,7 @@ const AppContent: React.FC = () => {
                   debugLog('WebGL context lost; waiting for browser recovery');
                 };
                 const handleContextRestored = () => {
-                  gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+                  gl.setPixelRatio(mobileRenderer ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
                   gl.resetState();
                   debugLog('WebGL context restored');
                 };

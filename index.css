@@ -1,5 +1,9 @@
 @import "tailwindcss";
-@import url("https://fonts.googleapis.com/css2?family=Bangers&family=Rubik:wght@400;700;900&family=Comic+Neue:wght@400;700&display=swap");
+@font-face {
+  font-family: 'Fredoka One';
+  src: url('/assets/fonts/fredoka-one.woff2') format('woff2');
+  font-display: swap;
+}
 
 @tailwind base;
 
@@ -30,7 +34,7 @@ body,
   margin: 0;
   padding: 0;
   background-color: var(--color-dark);
-  font-family: "Rubik", sans-serif;
+  font-family: system-ui, sans-serif;
   overflow: hidden;
   user-select: none;
 }
@@ -56,12 +60,12 @@ canvas {
 
 /* 🧱 PANELS */
 .font-comic {
-  font-family: "Bangers", cursive;
+  font-family: "Fredoka One", system-ui, sans-serif;
   letter-spacing: 0.05em;
 }
 
 .font-ui {
-  font-family: "Rubik", sans-serif;
+  font-family: system-ui, sans-serif;
 }
 
 /* 🧱 PANELS */
@@ -98,7 +102,7 @@ canvas {
   border: var(--comic-border-width) solid #000;
   box-shadow: 6px 6px 0px #000;
   transition: all 0.1s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  font-family: "Bangers", cursive;
+  font-family: "Fredoka One", system-ui, sans-serif;
   text-transform: uppercase;
   cursor: pointer;
   position: relative;

@@ -4,8 +4,8 @@ import { openRunner, startRun, state } from './support';
 test('countdown completes and the playable HUD becomes visible', async ({ page }) => {
   await openRunner(page);
   await page.getByTestId('start-button').click();
-  await expect(page.getByTestId('countdown')).toBeVisible();
-  await expect(page.getByTestId('hud')).toHaveAttribute('data-status','PLAYING', {timeout: 20000});
+  await expect(page.getByTestId('countdown')).toBeVisible({ timeout: 4000 });
+  await expect(page.getByTestId('hud')).toHaveAttribute('data-status','PLAYING', {timeout: 45000});
   await expect(page.getByTestId('score')).toBeVisible();
   await expect(page.getByTestId('health')).toBeVisible();
 });

@@ -6,11 +6,12 @@
 import { StateCreator } from 'zustand';
 import { GameState, PersistenceSlice } from './storeTypes';
 import { PLAYER_COLORS, SHOP_BALANCE } from '../constants';
+import { GameStatus } from '../types';
 import { saveManager } from '../core/persistence/SaveManager';
 import { debugLog, debugWarn } from '../utils/debug';
 
 export const createPersistenceSlice: StateCreator<GameState, [], [], PersistenceSlice> = (set, get) => {
-    let recorded: { id: number; score: number; duration: number } | undefined;
+    let recorded: { id: number; score: number; duration: number; won: boolean } | undefined;
     return {
         stats: {
             wins: 0,
@@ -58,26 +59,20 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
         endGameSession: (finalScore: number, durationMs: number) => {
             const id = get().sessionStartTime;
             const previous = id !== 0 && recorded?.id === id ? recorded : undefined;
-            recorded = { id, score: finalScore, duration: durationMs };
+            const won = get().status === GameStatus.VICTORY;
+            recorded = { id, score: finalScore, duration: durationMs, won };
             set(s => ({
                 stats: {
                     ...s.stats,
                     gamesPlayed: s.stats.gamesPlayed + (previous ? 0 : 1),
+                    wins: s.stats.wins + Number(won) - (previous ? Number(previous.won) : 0),
+                    losses: s.stats.losses + Number(!won) - (previous ? Number(!previous.won) : 0),
                     totalScore:  s.stats.totalScore + finalScore - (previous?.score ?? 0),
                     totalPlayTime: s.stats.totalPlayTime + durationMs - (previous?.duration ?? 0),
                     // bestScore is always the maximum — no need to branch.
                     bestScore: Math.max(s.stats.bestScore, finalScore),
                 }
             }));
-            // Zustand set is synchronous — get() returns the updated stats immediately.
-            const { stats } = get();
-            saveManager.updateStats({
-                gamesPlayed: stats.gamesPlayed,
-                totalScore: stats.totalScore,
-                totalPlayTime: stats.totalPlayTime,
-                bestScore: stats.bestScore
-            });
-
             get().saveData(true);
         },
 

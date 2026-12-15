@@ -10,6 +10,10 @@ import { LANE_WIDTH, BIOME_CONFIG } from '../../constants';
 import { PATTERNS, PatternDef, PatternDifficulty, TYPE_MAP_KEYS, POWERUP_POOL, ROAD_CHUNKS } from './PatternDefinitions';
 import { CurveHelper } from '../../core/utils/CurveHelper';
 
+import { entersSafeLane } from './SafeCourse';
+
+const HAZARDS = new Set(['OBSTACLE', 'JUMP_BAR', 'OBSTACLE_JUMP', 'OBSTACLE_SLIDE', 'OBSTACLE_DODGE']);
+
 class SimpleRNG {
     private seed: number;
 
@@ -37,6 +41,7 @@ function colorToInt(hex: string | undefined): number {
 
 export class ProceduralSystem {
     private generator: SimpleRNG;
+    private routeOffset = 0;
     private callback: ((data: Float32Array) => void) | null = null;
 
     // Track distance to adjust difficulty
@@ -44,10 +49,12 @@ export class ProceduralSystem {
 
     constructor(seed: string) {
         this.generator = new SimpleRNG(seed);
+        this.routeOffset = Math.floor(this.generator.random() * 4);
     }
 
     init(seed: string) {
         this.generator = new SimpleRNG(seed);
+        this.routeOffset = Math.floor(this.generator.random() * 4);
         this.totalGeneratedDistance = 0;
     }
 
@@ -184,6 +191,8 @@ export class ProceduralSystem {
                 const lane = item.lane;
                 
                 const z = currentZ - item.zOffset;
+                if (z <= targetZ || (HAZARDS.has(item.type) &&
+                    (-z < 24 || entersSafeLane(lane, item.width ?? 1, -z, laneLimit, this.routeOffset)))) return;
                 
                 const curve = CurveHelper.getCurveAt(z);
                 const x = curve.x + lane * LANE_WIDTH;

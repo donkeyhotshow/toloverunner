@@ -1,8 +1,8 @@
 import { expect, Page } from '@playwright/test';
 
-export async function openRunner(page: Page) {
+export async function openRunner(page: Page, path = '/') {
   await page.addInitScript(() => { (window as any).__VQA_EXPOSE_STORE__ = '1'; });
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.goto(path, { waitUntil: 'domcontentloaded' });
   await expect(page.getByTestId('start-button')).toBeVisible({ timeout: 30000 });
 }
 

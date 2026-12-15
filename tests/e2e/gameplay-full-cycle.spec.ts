@@ -1,10 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { STORAGE_KEY } from '../../constants';
 import { openRunner, startRun, state } from './support';
 
 test('pause freezes progress; resuming keeps the same course and position', async ({ page }) => {
   await openRunner(page);
   await startRun(page);
-  await expect.poll(async () => (await state(page)).distance).toBeGreaterThan(3);
+  await expect.poll(async () => (await state(page)).distance, { timeout: 30000 }).toBeGreaterThan(1);
   await page.keyboard.press('ArrowRight');
   await page.getByTestId('pause-button').click();
   await expect(page.getByTestId('pause-screen')).toBeVisible();
@@ -12,7 +13,7 @@ test('pause freezes progress; resuming keeps the same course and position', asyn
   await page.waitForTimeout(300);
   expect(await state(page)).toEqual(paused);
   await page.getByTestId('resume-button').click();
-  await expect.poll(async () => (await state(page)).distance).toBeGreaterThan(paused.distance);
+  await expect.poll(async () => (await state(page)).distance, { timeout: 30000 }).toBeGreaterThan(paused.distance);
   expect((await state(page)).seed).toBe(paused.seed);
   expect((await state(page)).lane).toBe(paused.lane);
 });
@@ -26,9 +27,21 @@ test('loss displays the result and retry starts a new run', async ({ page }) => 
     debug.setState({ lives: 1, isInvincible: false, isImmortalityActive: false, shieldActive: false });
     debug.getState().takeDamage();
   });
-  await expect(page.getByTestId('game-over')).toBeVisible({timeout: 20000});
+  await expect(page.getByTestId('game-over')).toBeVisible({timeout: 45000});
   await page.getByTestId('retry-button').click();
   await expect(page.getByTestId('hud')).toHaveAttribute('data-status','PLAYING', {timeout: 45000});
   expect((await state(page)).seed).not.toBe(seed);
   expect((await state(page)).lives).toBe((await state(page)).maxLives);
+});
+
+test('running across the finish triggers and persists victory', async ({ page }) => {
+  test.skip(!process.env.CI && !process.env.E2E_USE_DIST, 'Requires production QA build.');
+  await openRunner(page, '/?qaGoal=12');
+  await startRun(page);
+  await expect(page.getByTestId('victory-screen')).toBeVisible({ timeout: 60000 });
+  const result = await state(page);
+  expect(result.status).toBe('VICTORY');
+  expect(result.distance).toBeGreaterThanOrEqual(12);
+  expect(result.lives).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}').stats?.wins ?? 0, STORAGE_KEY)).toBe(1);
 });

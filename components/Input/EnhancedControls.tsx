@@ -53,6 +53,7 @@ export class EnhancedInputManager {
         touchstart: (e: TouchEvent) => void;
         touchmove: (e: TouchEvent) => void;
         touchend: (e: TouchEvent) => void;
+        touchcancel: () => void;
         gamepadconnected: (e: GamepadEvent) => void;
         gamepaddisconnected: (e: GamepadEvent) => void;
     };
@@ -68,6 +69,7 @@ export class EnhancedInputManager {
             touchstart: this.handleTouchStart.bind(this),
             touchmove: this.handleTouchMove.bind(this),
             touchend: this.handleTouchEnd.bind(this),
+            touchcancel: () => { this.inputState.touch.active = false; },
             gamepadconnected: this.handleGamepadConnected.bind(this),
             gamepaddisconnected: this.handleGamepadDisconnected.bind(this)
         };
@@ -87,6 +89,7 @@ export class EnhancedInputManager {
         window.addEventListener('touchstart', this.boundHandlers.touchstart, { passive: false });
         window.addEventListener('touchmove', this.boundHandlers.touchmove, { passive: false });
         window.addEventListener('touchend', this.boundHandlers.touchend, { passive: false });
+        window.addEventListener('touchcancel', this.boundHandlers.touchcancel);
         window.addEventListener('gamepadconnected', this.boundHandlers.gamepadconnected);
         window.addEventListener('gamepaddisconnected', this.boundHandlers.gamepaddisconnected);
         this._listenersAttached = true;
@@ -160,6 +163,8 @@ export class EnhancedInputManager {
 
     // Обработчики тач-событий
     private handleTouchStart(event: TouchEvent) {
+        if (useStore.getState().status !== GameStatus.PLAYING || this.inputState.touch.active ||
+            (event.target instanceof Element && event.target.closest('button, a, input, select, textarea, [role="button"]'))) return;
         event.preventDefault();
         const touch = event.touches[0];
         if (!touch) return;
@@ -174,8 +179,8 @@ export class EnhancedInputManager {
     }
 
     private handleTouchMove(event: TouchEvent) {
-        event.preventDefault();
         if (!this.inputState.touch.active) return;
+        event.preventDefault();
 
         const touch = event.touches[0];
         if (!touch) return;
@@ -189,8 +194,8 @@ export class EnhancedInputManager {
     }
 
     private handleTouchEnd(event: TouchEvent) {
-        event.preventDefault();
         if (!this.inputState.touch.active) return;
+        event.preventDefault();
 
         const startX = this.inputState.touch.startX;
         const startY = this.inputState.touch.startY;
@@ -372,6 +377,7 @@ export class EnhancedInputManager {
         window.removeEventListener('touchstart', this.boundHandlers.touchstart);
         window.removeEventListener('touchmove', this.boundHandlers.touchmove);
         window.removeEventListener('touchend', this.boundHandlers.touchend);
+        window.removeEventListener('touchcancel', this.boundHandlers.touchcancel);
         window.removeEventListener('gamepadconnected', this.boundHandlers.gamepadconnected);
         window.removeEventListener('gamepaddisconnected', this.boundHandlers.gamepaddisconnected);
         this._listenersAttached = false;
@@ -495,9 +501,7 @@ export const EnhancedControls: React.FC = () => {
     // B-04: When the window loses focus (tab switch, Alt-Tab, mobile home button) the browser
     // never fires keyup events for held keys.  Without this cleanup, isSliding / isJumping
     // stay true in the store forever — locking the player in slide or blocking double-jump.
-    //
-    // Also install a periodic failsafe: if the physics slide timer has already expired but the
-    // store flag is still true (e.g. keyup was dropped), clear it every 100 ms.
+
     useEffect(() => {
         const resetInputState = () => {
             const store = useStore.getState();
@@ -515,25 +519,9 @@ export const EnhancedControls: React.FC = () => {
         window.addEventListener('blur', resetInputState);
         document.addEventListener('visibilitychange', handleVisibilityChange);
 
-        // Failsafe poll: if store.isSliding is true but physics.isSliding is false
-        // (slide timer expired inside PlayerPhysics while keyup was lost), clear the flag.
-        const slideFailsafe = window.setInterval(() => {
-            const store = useStore.getState();
-            if (store.localPlayerState?.isSliding) {
-                // Re-sync: if physics already ended the slide, mirror that to the store.
-                // (PhysicsEngine is not accessible here; we use a max-slide-duration guard.)
-                // slideDuration in PlayerPhysicsLogic is 0.7 s — 800 ms is a safe upper bound.
-            }
-        }, 100);
-        // Note: The above poll body is intentionally empty — the real sync happens in
-        // useGamePhysics.ts lines 89-93 where physics.isSliding → store.isSliding is mirrored
-        // each physics tick.  The interval is kept as a lightweight hook for future logic.
-        // If the physics loop stalls (e.g. tab hidden), resetInputState covers it via blur.
-
         return () => {
             window.removeEventListener('blur', resetInputState);
             document.removeEventListener('visibilitychange', handleVisibilityChange);
-            clearInterval(slideFailsafe);
         };
     }, []);
 

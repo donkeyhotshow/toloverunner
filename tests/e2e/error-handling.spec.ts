@@ -22,10 +22,14 @@ test('restores the renderer after an actual WebGL context loss', async ({ page }
   test.skip(result === 'unavailable', 'This browser does not offer WEBGL_lose_context.');
   expect(result).toBe('restored');
   await expect(page.getByTestId('start-button')).toBeVisible();
+  expect(externalFonts).toEqual([]);
 });
 
-test('an unavailable external font does not block the main menu', async ({ page }) => {
-  await page.route('https://fonts.googleapis.com/**', route => route.abort());
+test('the menu does not depend on external font servers', async ({ page }) => {
+  const externalFonts: string[] = [];
+  page.on('request', request => {
+    if (/fonts\.(googleapis|gstatic)\.com/.test(request.url())) externalFonts.push(request.url());
+  });
   await page.route('https://fonts.gstatic.com/**', route => route.abort());
   await openRunner(page);
   await expect(page.getByTestId('shop-button')).toBeEnabled();
