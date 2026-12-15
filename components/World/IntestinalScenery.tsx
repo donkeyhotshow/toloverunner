@@ -35,7 +35,8 @@ export function IntestinalScenery({ distanceRef, roadWidth }: { distanceRef: Mut
       let visible = 0;
       for (let i = 0; i < spec.count; i++) {
         const side = i % 2 ? -1 : 1;
-        const offset = 1.8 + i * (spec.kind === 'villi' ? 4.69 : spec.kind === 'cells' ? 8.11 : 16.1) + batch * 4.1;
+        const offset = 1.8 + i * (spec.kind === 'villi' ? 4.69 : spec.kind === 'cells' ? 8.11 : 16.1)
+          + batch * 4.1 + Math.sin(i * 2.42 + batch) * 1.22;
         const z = sceneryDepth(distanceRef.current, offset);
         if (z < -96 || z > 12) continue;
         const wave = Math.sin(phase * 1.55 + i * 2.17);
@@ -44,7 +45,7 @@ export function IntestinalScenery({ distanceRef, roadWidth }: { distanceRef: Mut
           dummy.position.set(side * (x + 1.08 + .4 * (i % 3)), .25, z);
           dummy.rotation.set(.10 * wave, side * .17 * Math.cos(i), side * (-.19 + .12 * wave));
           const scale = .80 + .24 * (i % 4);
-          dummy.scale.set(scale, scale * (1 + .045 * wave), 1.43);
+          dummy.scale.set(scale, scale * (1 + .045 * wave), 1.15 + (i % 3) * .19);
         } else if (spec.kind === 'cells') {
           dummy.position.set(side * (x + 3.18 + .26 * (i % 4) + .21 * wave), 3.8 + .92 * (i % 5) + .24 * wave, z);
           dummy.rotation.set(.25 * wave, -side * .55 + .30 * wave, phase * .30 + i);

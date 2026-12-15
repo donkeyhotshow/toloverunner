@@ -131,6 +131,18 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
           baseColor += uColorHighlight * pow(smoothstep(0.82, 1.0, ribSignal), 3.0) * 0.042;
           float crease = smoothstep(0.05, 0.21, ribSignal) * (1.0 - smoothstep(0.40, 0.73, ribSignal));
           baseColor *= 1.0 - crease * closeDetail * .20;
+          // Patchwork tissue on the flanks. Soft boundaries and distance-based
+          // filtering keep the print from buzzing on a moving phone viewport.
+          vec2 printCell = vec2(vAngle * 2.864789, uv.y * 23.0);
+          float row = floor(printCell.y);
+          printCell.x += mod(row, 2.0) * .5;
+          vec2 pCell = fract(printCell) - .5;
+          float cellDist = length(pCell * vec2(1.05, 1.20));
+          float cellInk = (smoothstep(.30,.35,cellDist) - smoothstep(.38,.44,cellDist));
+          float cellLight = 1.0 - smoothstep(.13,.37,cellDist);
+          float flank = pow(abs(cos(vAngle)), 2.5) * (1.0 - smoothstep(0.0,.55,length(fwidth(printCell))));
+          baseColor = mix(baseColor, uColorDeep * .65, cellInk * flank * closeDetail * .34);
+          baseColor += uColorHighlight * cellLight * flank * closeDetail * .065;
           float haze = smoothstep(24.0, 109.0, vViewDepth);
           baseColor = mix(baseColor, uColorGroove, haze * 0.72);
           gl_FragColor = vec4(baseColor, 1.0);

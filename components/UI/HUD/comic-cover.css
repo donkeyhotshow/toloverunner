@@ -20,3 +20,16 @@
 
 .comic-cover-swipe { display:none; margin:0 0 10px; color:#633b49; font-size:12px; font-weight:700; }
 @media(pointer:coarse) { .comic-cover-swipe { display:block; } }
+
+.comic-cover h1:focus { outline: none; }
+.comic-cover button { touch-action: manipulation; }
+.comic-cover-touch { display: none; }
+@media (pointer: coarse) {
+  .comic-cover-touch { display: inline; }
+  .comic-cover-keys { display: none; }
+}
+@media (max-height: 570px) and (min-width: 540px) {
+  .comic-cover { grid-template-columns: minmax(0,1.03fr) minmax(0,1fr); }
+  .comic-cover-art { height: 100%; min-height: 245px; border-bottom: 0; border-right: 4px solid #241222; }
+  .comic-cover-deck { display: flex; flex-direction: column; justify-content: center; }
+}

@@ -52,6 +52,13 @@ export const roadFragmentShader = /* glsl */ `
     float dotEdge = length(fract(grid) - 0.5);
     float dots = (1.0 - smoothstep(0.15, 0.28, dotEdge)) * (1.0 - smoothstep(12.0, 30.0, vViewDepth));
     col = mix(col, ink, dots * shoulder * 0.40);
+    // Irregular substrate just outside the running lines. The center stays
+    // quiet, so a gold pickup or a hazard shadow remains a readable signal.
+    float shoulderFlow = sin(track * .73 + abs(vWorldPos.x) * 2.0) * sin(track * .21 - vWorldPos.x * 4.0);
+    float capillary = abs(sin(track * .84 + abs(vWorldPos.x) * 7.0 + sin(track * .23)));
+    float edgeTissue = shoulder * (1.0 - smoothstep(15.0, 43.0, vViewDepth));
+    col = mix(col, uColor1 * .8, smoothstep(.1, .8, shoulderFlow) * edgeTissue * .28);
+    col = mix(col, uColor2 * 1.20, (1.0 - smoothstep(.025, .15, capillary)) * edgeTissue * .18);
     float lane = vUv.x * max(uLanes, 1.0);
     float lineDistance = abs(lane - floor(lane + 0.5));
     float aa = clamp(fwidth(lane), 0.006, 0.11);

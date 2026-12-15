@@ -9,7 +9,7 @@ import { GameStatus } from '../../types';
 import { useIsGameActive } from '../../hooks/useIsPlaying';
 import { UI_LAYERS } from '../../constants';
 
-import { ComicTopBar } from './ComicHUD/ComicTopBar';
+import { ComicTopBar, RunnerPauseButton } from './ComicHUD/ComicTopBar';
 import { ComicLeftPanel } from './ComicHUD/ComicLeftPanel';
 import { ComicRightPanel } from './ComicHUD/ComicRightPanel';
 
@@ -49,15 +49,15 @@ export const HUD: React.FC = React.memo(() => {
                 className="absolute inset-0 pointer-events-none overflow-hidden transition-opacity duration-300 ease-out"
                 style={{
                     zIndex: UI_LAYERS.HUD,
-                    opacity: (isGameActive || status === GameStatus.COUNTDOWN) && !zenMode ? 1 : 0,
-                    visibility: (isGameActive || status === GameStatus.COUNTDOWN) && !zenMode ? 'visible' : 'hidden',
+                    opacity: (status === GameStatus.PLAYING || status === GameStatus.COUNTDOWN) && !zenMode ? 1 : 0,
+                    visibility: (status === GameStatus.PLAYING || status === GameStatus.COUNTDOWN) && !zenMode ? 'visible' : 'hidden',
                     transition: 'opacity 0.25s ease-out',
                 }}
                 data-testid="hud"
                 data-status={status}
                 data-active={isGameActive ? 'true' : 'false'}
             >
-                <ComicTopBar />
+                {!zenMode && <ComicTopBar />}
                 <ComicRightPanel />
                 <ComicMoments />
 
@@ -72,6 +72,7 @@ export const HUD: React.FC = React.memo(() => {
 
             {status === GameStatus.PLAYING && (
                 <div className="absolute inset-0 pointer-events-none" style={{ zIndex: UI_LAYERS.HUD }}>
+                    {zenMode && <RunnerPauseButton minimal />}
                     <ComicLeftPanel />
                 </div>
             )}
