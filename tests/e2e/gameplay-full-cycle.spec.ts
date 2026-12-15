@@ -38,6 +38,8 @@ test('running across the finish triggers and persists victory', async ({ page })
   await openRunner(page, '/?qaGoal=12');
   await startRun(page);
   await expect(page.getByTestId('victory-screen')).toBeVisible({ timeout: 60000 });
+  const tape = page.getByTestId('finish-strip').locator('.strip-finish-tape').first();
+  await expect(tape).toHaveCSS('animation-name', 'strip-tape-left');
   const result = await state(page);
   expect(result.status).toBe('VICTORY');
   expect(result.distance).toBeGreaterThanOrEqual(12);

@@ -5,7 +5,8 @@
  * handles its own pose and floor clearance without changing collision state.
  */
 
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import * as THREE from 'three';
@@ -15,6 +16,8 @@ import { GameStatus } from '../../types';
 import { getPhysicsStabilizer } from '../../core/physics/PhysicsStabilizer';
 import { damp } from '../../utils/damp';
 import { getRunnerPhase, shadowOpacity, type RunnerPhase } from './runnerPose';
+import { eventBus } from '../../utils/eventBus';
+import { comicRunnerPose, type ComicBeat } from './comicRunnerPose';
 import { ROAD_SURFACE_Y } from '../World/trackLayout';
 
 interface PlayerControllerProps {
@@ -37,6 +40,9 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
   visible = true,
   speed = 1.0,
 }) => {
+  const reduceMotion = useReducedMotion();
+  const costumeRef = useRef<THREE.Group>(null);
+  const beat = useRef<{ kind: ComicBeat, t: number } | null>(null);
   const groupRef = useRef<THREE.Group>(null);
   const animStateRef = useRef<AnimState>('run');
   const landSquashRef = useRef(0);
@@ -49,7 +55,39 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
   const lastGrounded = useRef(true);
   const frozen = useStore(s => s.status !== GameStatus.PLAYING && s.status !== GameStatus.COUNTDOWN);
 
+  useEffect(() => {
+    if (reduceMotion) return;
+    const offHit = eventBus.on('player:hit', ({ lives }) => {
+      beat.current = { kind: lives === 0 ? 'wipeout' : 'hit', t: 0 };
+    });
+    const offStatus = useStore.subscribe((state, previous) => {
+      if (previous.status !== GameStatus.VICTORY && state.status === GameStatus.VICTORY) {
+        beat.current = { kind: 'finish', t: 0 };
+      } else if (previous.status === GameStatus.GAME_OVER && state.status === GameStatus.PLAYING) {
+        beat.current = null;
+      }
+    });
+    return () => { offHit(); offStatus(); beat.current = null; };
+  }, [reduceMotion]);
+
   useFrame((_, rawDelta) => {
+    const status = useStore.getState().status;
+    if (status !== GameStatus.PAUSED && costumeRef.current) {
+      const current = beat.current;
+      const model = costumeRef.current;
+      if (current && !reduceMotion) {
+        current.t = Math.min(0.75, current.t + Math.min(rawDelta, 0.08));
+        const pose = comicRunnerPose(current.kind, current.t);
+        model.position.set(0, pose.lift, pose.z);
+        model.rotation.set(pose.pitch, 0, pose.roll);
+        model.scale.set(pose.xScale, pose.yScale, 1);
+        if (current.kind === 'hit' && current.t >= 0.5) beat.current = null;
+      } else if (model.position.y !== 0 || model.position.z !== 0 || model.scale.x !== 1 || model.rotation.z !== 0) {
+        model.position.set(0, 0, 0);
+        model.rotation.set(0, 0, 0);
+        model.scale.set(1, 1, 1);
+      }
+    }
     if (frozen || !groupRef.current) return;
     const delta = Math.min(rawDelta, 1 / 20);
     const interpolated = getPhysicsStabilizer().getInterpolatedState();
@@ -95,6 +133,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
         <planeGeometry args={[1.75, 2.25]} />
         <shaderMaterial {...SHADOW_SHADER} uniforms={shadowUniforms.current} transparent depthWrite={false} />
       </mesh>
+      <group ref={costumeRef} name="RunnerComicPose">
       <ToonSperm
         speed={speed}
         scale={1}
@@ -105,6 +144,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
         landSquash={landSquashRef}
         lateralTilt={lateralTiltRef}
       />
+      </group>
     </group>
   );
 };

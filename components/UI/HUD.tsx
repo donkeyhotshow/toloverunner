@@ -22,7 +22,8 @@ import { VictoryScreen } from './HUD/VictoryScreen';
 import { ShopScreen } from './HUD/ShopScreen';
 import { MainMenuScreen } from './HUD/MainMenuScreen';
 import { GrazeFeedback } from './GrazeFeedback';
-import { ComboDisplay } from './HUD/ComboDisplay';
+import { ComicMoments } from './ComicHUD/ComicMoments';
+import './ComicHUD/comic-strip.css';
 import { TutorialHint } from './HUD/TutorialHint';
 
 const ScreenTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -55,12 +56,12 @@ export const HUD: React.FC = React.memo(() => {
                 <ComicTopBar />
                 <ComicLeftPanel />
                 <ComicRightPanel />
+                <ComicMoments />
 
                 {showPopups && (
                     <>
                         <PerfectTimingIndicator />
                         <GrazeFeedback />
-                        <ComboDisplay />
                     </>
                 )}
 

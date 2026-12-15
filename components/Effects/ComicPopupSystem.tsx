@@ -90,7 +90,6 @@ export const ComicPopupSystem: React.FC = () => {
             eventBus.on('game:start', () => spawn("РУШ!", "#FFFFFF", 1.2)),
             eventBus.on('player:jump', () => spawn("СТРИБОК!", "#FFD700", 1.2)),
             eventBus.on('player:dash', () => spawn("РИВОК!", "#00FFFF", 1.5)),
-            eventBus.on('player:hit', () => spawn("УДАР!", "#FF0000", 2.0)),
             eventBus.on('player:graze', () => spawn("ZOOM!", "#FFFFFF", 1.5)),
             eventBus.on('player:collect', (data: { type?: string } | undefined) => {
                 if (data?.type === 'magnet') spawn("ЙОУ МАГНІТ!", "#FFD700", 1.5);

@@ -85,7 +85,7 @@ export const GameOverScreen: React.FC = () => {
                     </h1>
                     
                     {/* Subtitle */}
-                    <p className="text-center font-black text-xs uppercase tracking-[0.3em] text-black/40 mb-6">Спробуй покращити результат</p>
+                    <p className="text-center font-black text-xs uppercase tracking-[0.3em] text-black/40 mb-6">Не той поворот. Буває навіть у клітин.</p>
 
                     {isNewBestScore && (
                         <motion.div

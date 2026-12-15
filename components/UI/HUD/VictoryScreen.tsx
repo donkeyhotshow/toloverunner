@@ -1,12 +1,14 @@
 import React, { useEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { RotateCcw, Home, Trophy, Sparkles } from 'lucide-react';
 import { useStore } from '../../../store';
 import { UI_LAYERS } from '../../../constants';
 import { ComicPanel } from '../common/ComicPanel';
 import { ComicButton } from '../common/ComicButton';
+import { FinishStrip } from '../ComicHUD/FinishStrip';
 
 export const VictoryScreen: React.FC = () => {
+    const reduced = useReducedMotion();
     const resetGame = useStore(s => s.resetGame);
     const restartGame = useStore(s => s.restartGame);
     const score = useStore(s => (typeof s.score === 'number' ? s.score : 0));
@@ -28,12 +30,13 @@ export const VictoryScreen: React.FC = () => {
     return (
         <div
             data-testid="victory-screen"
-            className="absolute inset-0 flex items-center justify-center p-4 pointer-events-auto select-none"
+            className="absolute inset-0 overflow-y-auto flex items-start sm:items-center justify-center px-4 pb-5 pt-16 pointer-events-auto select-none"
             style={{
                 zIndex: UI_LAYERS.MODAL_CONTENT,
                 background: 'linear-gradient(135deg, rgba(255,215,0,0.2) 0%, rgba(0,0,0,0.85) 100%)',
             }}
         >
+            <FinishStrip />
             {/* Background patterns */}
             <div className="absolute inset-0 bg-halftone opacity-20 pointer-events-none" />
             
@@ -47,9 +50,9 @@ export const VictoryScreen: React.FC = () => {
             />
 
             <motion.div
-                initial={{ scale: 0.85, opacity: 0, y: 20 }}
+                initial={reduced ? false : { scale: 0.8, opacity: 0, y: 28 }}
                 animate={{ scale: 1, opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: reduced ? 0 : 0.48, delay: reduced ? 0 : 0.25, ease: [0.22, 1, 0.36, 1] }}
                 className="relative z-10 w-full max-w-sm"
             >
                 <ComicPanel variant="gradient" glow className="p-5 sm:p-8 overflow-visible">
@@ -67,7 +70,7 @@ export const VictoryScreen: React.FC = () => {
                             <div className="absolute inset-0 bg-halftone opacity-20" />
                             <motion.span
                                 animate={{ scale: [1, 1.2, 1] }}
-                                transition={{ repeat: Infinity, duration: 2 }}
+                                transition={{ repeat: reduced ? 0 : 1, duration: reduced ? 0 : 0.65 }}
                                 className="text-6xl relative z-10"
                             >
                                 🏆
@@ -80,9 +83,9 @@ export const VictoryScreen: React.FC = () => {
                         ПЕРЕМОГА!
                     </h1>
                     
-                    <p className="text-center text-sm font-black text-black/50 uppercase tracking-widest mb-8 flex items-center justify-center gap-2">
+                    <p className="text-center text-sm font-black text-black/50 uppercase tracking-widest mb-4 flex items-center justify-center gap-2">
                         <Sparkles className="w-4 h-4 text-[#ffd700]" />
-                        Дистанцію подолано
+                        Яйцеклітина: «Ще п’ять хвилин».
                         <Sparkles className="w-4 h-4 text-[#ffd700]" />
                     </p>
 
@@ -91,7 +94,7 @@ export const VictoryScreen: React.FC = () => {
                         initial={{ scale: 0.9, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         transition={{ delay: 0.3 }}
-                        className="relative bg-gradient-to-br from-black to-gray-900 border-4 border-black p-5 text-center shadow-[6px_6px_0_#000] mb-6 overflow-hidden rounded-xl"
+                        className="relative bg-gradient-to-br from-black to-gray-900 border-4 border-black p-5 text-center shadow-[6px_6px_0_#000] mb-4 overflow-hidden rounded-xl"
                     >
                         <div className="absolute inset-0 bg-halftone-white opacity-10" />
                         <div className="relative z-10">
@@ -140,7 +143,7 @@ export const VictoryScreen: React.FC = () => {
                             size="lg"
                             animated
                             glow
-                            className="w-full text-3xl h-20"
+                            className="w-full text-xl sm:text-2xl min-h-12"
                         >
                             <RotateCcw className="w-6 h-6" /> ЩЕ ОДИН ЗАБІГ
                         </ComicButton>
@@ -162,7 +165,7 @@ export const VictoryScreen: React.FC = () => {
                         transition={{ delay: 0.5, type: 'spring', bounce: 0.5 }}
                         className="absolute top-20 -right-4 bg-gradient-to-r from-[#76ff03] to-[#00c853] border-4 border-black px-3 py-2 font-bangers text-xl rotate-12 shadow-[6px_6px_0_#000] z-20"
                     >
-                        ALIVE!
+                        ЖИВИЙ!
                     </motion.div>
                     
                     <motion.div
