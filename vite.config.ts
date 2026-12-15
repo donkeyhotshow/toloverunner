@@ -67,9 +67,24 @@ export default defineConfig(({ mode }) => {
           ]
         },
         workbox: {
+          // Load the current HTML when online. An older precached shell may
+          // reference hashed modules that are gone after a deployment.
+          navigateFallback: null,
+          directoryIndex: '',
+          manifestTransforms: [async (entries) => ({
+            manifest: entries.map((entry) => entry.url === 'index.html'
+              ? { ...entry, url: 'index.html?offline-shell' }
+              : entry),
+            warnings: [],
+          })],
           globPatterns: ['**/*.{js,css,html,ico,svg,woff2}', 'textures/*.{webp,png}'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5MB limit for large textures
           runtimeCaching: [
+            {
+              urlPattern: ({ request, sameOrigin }) => sameOrigin && request.mode === 'navigate',
+              handler: 'NetworkOnly',
+              options: { precacheFallback: { fallbackURL: '/index.html?offline-shell' } },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',

@@ -21,11 +21,7 @@ import {
   clearDebugGlobals,
 } from './infrastructure/debug/registerDebugGlobals';
 
-// Lazy-load heavy graphics components for code splitting
-
-const LazyDynamicEvents = React.lazy(() =>
-  import('./components/Gameplay/DynamicEvents').then((m) => ({ default: m.DynamicEvents }))
-);
+import { DynamicEvents } from './components/Gameplay/DynamicEvents';
 
 import { FPSCounter } from './components/UI/FPSCounter';
 import { EnhancedLoadingScreen } from './components/UI/EnhancedLoadingScreen';
@@ -38,7 +34,7 @@ import { GameStatus } from './types';
 import { DebugOverlay } from './components/UI/DebugOverlay';
 import { RenderController } from './components/System/RenderController';
 import { RenderDebugger } from './components/System/RenderDebugger';
-const LazySceneController = React.lazy(() => import('./components/World/SceneController'));
+import SceneController from './components/World/SceneController';
 
 const SceneMountMarker: React.FC = () => {
   useEffect(() => {
@@ -284,17 +280,16 @@ const AppContent: React.FC = () => {
               {showGameScene && (
                 <Suspense fallback={null}>
                   <SceneMountMarker />
-                  <LazySceneController />
+                  <SceneController />
                 </Suspense>
               )}
 
               {/* Post-processing is intentionally off in the stable baseline. */}
 
-              {/* DynamicEvents uses gameplay-only subscriptions and stays out of
-                  the menu/countdown render path. */}
+              {/* DynamicEvents mounts only when a run starts. */}
               {(status === GameStatus.PLAYING || status === GameStatus.COUNTDOWN) && (
                 <Suspense fallback={null}>
-                  <LazyDynamicEvents />
+                  <DynamicEvents />
                 </Suspense>
               )}
 
