@@ -5,7 +5,7 @@ import { openRunner, startRun } from './support';
 
 type Sample = {
     status: string; camera: [number,number,number]; angle: [number,number,number,number]; fov: number;
-    yaw: number; distance: number; headToMouth: number | null; runnerVisible: boolean;
+    yaw: number; distance: number; headToMouth: number | null; projectedHeadY: number | null; runnerVisible: boolean;
 };
 type QAWindow = Window & {
     __TOLOVERUNNER_SCENE__?: Scene;
@@ -31,13 +31,14 @@ test('camera closes in on the hero, matches chase, then follows the real mouth e
             const mouth = scene?.getObjectByName('EggMouth');
             const heading = runner?.getObjectByName('RunnerHeading');
             if (state && cam && runner && heading && ['COUNTDOWN','PLAYING','FINISHING'].includes(state.status)) {
-                const headToMouth = head && mouth
-                    ? head.getWorldPosition(cam.position.clone()).distanceTo(mouth.getWorldPosition(cam.position.clone()))
-                    : null;
+                const headPosition = head?.getWorldPosition(cam.position.clone());
+                const headToMouth = headPosition && mouth
+                    ? headPosition.distanceTo(mouth.getWorldPosition(cam.position.clone())) : null;
+                const projectedHeadY = headPosition?.project(cam).y ?? null;
                 samples.push({
                     status: state.status, distance: state.distance, camera: cam.position.toArray(),
                     angle: cam.quaternion.toArray(), fov: cam.fov ?? 0, yaw: heading.rotation.y,
-                    headToMouth, runnerVisible: runner.visible,
+                    headToMouth, projectedHeadY, runnerVisible: runner.visible,
                 });
             }
             if (samples.length < 700 && state?.status !== 'VICTORY') requestAnimationFrame(sample);
@@ -64,6 +65,7 @@ test('camera closes in on the hero, matches chase, then follows the real mouth e
     expect(tilt(playing.at(-1)!, finish[0]!)).toBeGreaterThan(.995);
     expect(gap(playing.at(-1)!, finish[0]!)).toBeLessThan(.4);
     expect(finish.some(s => s.runnerVisible && (s.headToMouth ?? Infinity) < .55)).toBe(true);
+    expect(finish.filter(s => s.runnerVisible).every(s => Math.abs(s.projectedHeadY ?? Infinity) < 1)).toBe(true);
     expect(finish.some(s => !s.runnerVisible)).toBe(true);
 });
 

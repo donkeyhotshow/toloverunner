@@ -116,7 +116,7 @@ export function FinishDirector() {
 
         // Keep the whole egg in a portrait viewport; landscape can afford the tighter shot.
         const portrait = camera instanceof PerspectiveCamera && camera.aspect < .78;
-        camera.position.lerpVectors(s.cameraStart, temp.goal.set(portrait ? .28 : .68, 3.45, portrait ? -3.70 : -4.65), frame.lensBlend);
+        camera.position.lerpVectors(s.cameraStart, temp.goal.set(portrait ? .28 : .68, 3.45, portrait ? -3.70 : -4.65), frame.dollyBlend);
         temp.aim.set(0, blend(1.25, frame.mouthY + .42, frame.lensBlend), blend(-7.4, frame.mouthZ - .88, frame.lensBlend));
         temp.matrix.lookAt(camera.position, temp.aim, camera.up);
         temp.rotation.setFromRotationMatrix(temp.matrix);

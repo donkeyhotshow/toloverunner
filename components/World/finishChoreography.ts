@@ -49,6 +49,7 @@ export function finishChoreography(progress: number, start: FinishStart) {
         brace: anticipation,
         runnerScale: 1 - easeInOut(after / .14),
         lensBlend: easeInOut(t / .67),
+        dollyBlend: easeInOut((t - .20) / .67),
         entered,
     };
 }
