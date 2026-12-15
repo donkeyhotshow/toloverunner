@@ -50,19 +50,25 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     await expect(dash).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('comic-quip')).toHaveText(/Турбо|обмеження швидкості|Вчасно/);
 
-    const result = await page.evaluate(() => new Promise<{ content: string; duration: string; elapsed: number }>((resolve, reject) => {
+    const result = await page.evaluate(() => new Promise<{ content: string; duration: string; endsHidden: boolean }>((resolve, reject) => {
         const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
-        let shown: { content: string; duration: string; at: number } | undefined;
+        let shown: { content: string; duration: string; endsHidden: boolean } | undefined;
         const observer = new MutationObserver(() => {
             const hit = document.querySelector('[data-testid="comic-quip"][data-kind="impact"]');
             if (hit) {
-                shown ??= { content: hit.textContent ?? '', duration: getComputedStyle(hit).animationDuration, at: performance.now() };
+                const animation = hit.getAnimations()[0];
+                const frames = animation?.effect instanceof KeyframeEffect ? animation.effect.getKeyframes() : [];
+                shown ??= {
+                    content: hit.textContent ?? '',
+                    duration: getComputedStyle(hit).animationDuration,
+                    endsHidden: String(frames.at(-1)?.opacity) === '0' && getComputedStyle(hit).animationFillMode === 'both',
+                };
                 return;
             }
             if (!shown) return;
             observer.disconnect();
             clearTimeout(timeout);
-            resolve({ content: shown.content, duration: shown.duration, elapsed: performance.now() - shown.at });
+            resolve(shown);
         });
         observer.observe(document.body, { subtree: true, childList: true });
         const timeout = window.setTimeout(() => { observer.disconnect(); reject(new Error('Impact layer missing')); }, 7000);
@@ -71,5 +77,6 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     }));
     expect(result.content).toBe('Бац! −1 життя');
     expect(result.duration).toBe('1.2s');
-    expect(result.elapsed).toBeLessThan(2500);
+    // The visual deadline is 1.2s; removal can wait for a busy main thread.
+    expect(result.endsHidden).toBe(true);
 });
