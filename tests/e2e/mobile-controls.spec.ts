@@ -1,7 +1,7 @@
 import { devices, expect, test } from '@playwright/test';
 import { openRunner, startRun, state } from './support';
 
-test.use({ ...devices['iPhone 13'], defaultBrowserType: 'chromium', video: 'off' });
+test.use({ ...devices['iPhone 13'], defaultBrowserType: 'chromium', video: 'off', deviceScaleFactor: 1 });
 
 test('mobile swipes change lanes; touch slide survives multiple simulation frames', async ({ page, context }) => {
   await openRunner(page);
@@ -24,10 +24,13 @@ test('mobile swipes change lanes; touch slide survives multiple simulation frame
 
   const box = await page.getByTestId('touch-slide').boundingBox();
   expect(box).not.toBeNull();
-  const clock = (await state(page)).clock;
   await send('touchStart', [{ x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 }]);
-  await expect.poll(async () => (await state(page)).clock).toBeGreaterThan(clock + 0.08);
-  expect((await state(page)).sliding).toBe(true);
+  await expect.poll(async () => (await state(page)).sliding, { intervals: [25, 40, 60] }).toBe(true);
+  const startedAt = (await state(page)).clock;
+  await expect.poll(async () => {
+    const current = await state(page);
+    return current.sliding && current.clock >= startedAt + 0.067;
+  }, { intervals: [30, 40, 60] }).toBe(true);
   await send('touchEnd');
   await expect.poll(async () => (await state(page)).sliding).toBe(false);
 });

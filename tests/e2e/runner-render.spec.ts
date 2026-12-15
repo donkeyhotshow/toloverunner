@@ -2,7 +2,7 @@ import { devices, expect, test } from '@playwright/test';
 import type { Camera, InstancedMesh, Mesh, Scene, ShaderMaterial } from 'three';
 import { openRunner, startRun, state } from './support';
 
-test.use({ ...devices['iPhone 13'], defaultBrowserType: 'chromium', video: 'off' });
+test.use({ ...devices['iPhone 13'], defaultBrowserType: 'chromium', video: 'off', deviceScaleFactor: 1 });
 
 test('chase camera stays behind the forward-facing runner through lane changes, jumps and slides', async ({ page, context }) => {
   const renderErrors: string[] = [];
