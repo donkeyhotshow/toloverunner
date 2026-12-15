@@ -156,6 +156,7 @@ export const GameOverScreen: React.FC = () => {
                     <div className="space-y-4">
                         {gems > 0 && (
                             <ComicButton
+                                data-testid="revive-button"
                                 onClick={() => revive()}
                                 variant="gold"
                                 size="lg"

@@ -294,6 +294,7 @@ export const useGamePhysics = () => {
 
         // Handle Collisions
         for (const obj of [...touchedPickups, ...touchedObstacles]) {
+            if (useStore.getState().lives <= 0) break;
             if (!obj.active || obj.collecting) continue;
             const isObstacleType = touchedObstacles.has(obj);
 

@@ -110,6 +110,13 @@ export const WorldLevelManager: React.FC = React.memo(() => {
                 // `speed` from the store already includes SPEED_BOOST_FACTOR via
                 // computeEffectiveSpeed — do NOT multiply by boost again here.
                 const state = useStore.getState();
+                if (state.status !== GameStatus.PLAYING) return;
+                if (state.lives <= 0) {
+                    // Keep the impact effects visible, but do not move, earn points or
+                    // collect items during the one-second transition to the result.
+                    gameLoopRef.current.tick(safeDelta, state.updateDeathTimer);
+                    return;
+                }
                 const currentSpeed = (state.speed || 30) * (state.isDashing ? DASH_DISTANCE_FACTOR : 1);
                 const moveDist = currentSpeed * safeDelta;
 
@@ -236,11 +243,13 @@ export const WorldLevelManager: React.FC = React.memo(() => {
                 updatePhysics(safeDelta, objects, totalDistanceRef, accumulatedScoreDistance, lastLoggedDistanceRef, state.isDashing);
 
                 // 6. Win Condition
-                if (totalDistanceRef.current >= WIN_DISTANCE && useStore.getState().lives > 0) {
+                const alive = useStore.getState().lives > 0;
+                if (!alive || totalDistanceRef.current >= WIN_DISTANCE) {
+                    // The result includes the last partial scoring interval.
                     store.increaseDistance(accumulatedScoreDistance.current, accumulatedScoreDt.current);
                     accumulatedScoreDistance.current = 0;
                     accumulatedScoreDt.current = 0;
-                    store.setStatus(GameStatus.VICTORY);
+                    if (alive) store.setStatus(GameStatus.VICTORY);
                 }
             } catch (e) {
                 debugError('WorldUpdate Error:', e);

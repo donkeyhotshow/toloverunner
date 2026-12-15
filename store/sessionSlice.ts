@@ -160,6 +160,8 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                     deathTimer: 0,
                 };
             });
+            // Persist the spend before the player can reload or close the tab.
+            if (revived) get().saveData(true);
             return revived;
         },
 
