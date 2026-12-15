@@ -30,7 +30,7 @@ export const VictoryScreen: React.FC = () => {
     return (
         <div
             data-testid="victory-screen"
-            className="absolute inset-0 overflow-y-auto flex items-start sm:items-center justify-center px-4 pb-5 pt-16 pointer-events-auto select-none"
+            className="strip-victory"
             style={{
                 zIndex: UI_LAYERS.MODAL_CONTENT,
                 background: 'linear-gradient(135deg, rgba(255,215,0,0.2) 0%, rgba(0,0,0,0.85) 100%)',
@@ -53,9 +53,9 @@ export const VictoryScreen: React.FC = () => {
                 initial={reduced ? false : { scale: 0.8, opacity: 0, y: 28 }}
                 animate={{ scale: 1, opacity: 1, y: 0 }}
                 transition={{ duration: reduced ? 0 : 0.48, delay: reduced ? 0 : 0.25, ease: [0.22, 1, 0.36, 1] }}
-                className="relative z-10 w-full max-w-sm"
+                className="strip-victory-card"
             >
-                <ComicPanel variant="gradient" glow className="p-5 sm:p-8 overflow-visible">
+                <ComicPanel variant="gradient" className="strip-victory-panel">
                     {/* Comic shine effect */}
                     <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-yellow-400/20 via-transparent to-yellow-600/20 pointer-events-none rounded-[inherit]" />
                     
@@ -64,7 +64,7 @@ export const VictoryScreen: React.FC = () => {
                         initial={{ scale: 0, rotate: -180 }}
                         animate={{ scale: 1, rotate: 0 }}
                         transition={{ delay: 0.2, type: 'spring', bounce: 0.5 }}
-                        className="flex justify-center mb-0 -mt-20"
+                        className="strip-victory-trophy"
                     >
                         <div className="w-28 h-28 bg-gradient-to-br from-[#ffd700] to-[#ff8f00] border-4 border-black shadow-[8px_8px_0_#000] rotate-[8deg] flex items-center justify-center rounded-3xl z-20 overflow-hidden relative">
                             <div className="absolute inset-0 bg-halftone opacity-20" />
@@ -158,24 +158,6 @@ export const VictoryScreen: React.FC = () => {
                         </ComicButton>
                     </div>
 
-                    {/* Decorative bits */}
-                    <motion.div
-                        initial={{ scale: 0, rotate: -20 }}
-                        animate={{ scale: 1, rotate: 12 }}
-                        transition={{ delay: 0.5, type: 'spring', bounce: 0.5 }}
-                        className="absolute top-20 -right-4 bg-gradient-to-r from-[#76ff03] to-[#00c853] border-4 border-black px-3 py-2 font-bangers text-xl rotate-12 shadow-[6px_6px_0_#000] z-20"
-                    >
-                        ЖИВИЙ!
-                    </motion.div>
-                    
-                    <motion.div
-                        initial={{ scale: 0, rotate: 20 }}
-                        animate={{ scale: 1, rotate: -8 }}
-                        transition={{ delay: 0.55, type: 'spring', bounce: 0.5 }}
-                        className="absolute top-24 -left-5 bg-[#ffd700] border-4 border-black px-2 py-1 font-bangers text-lg rotate-[-8deg] shadow-[4px_4px_0_#000] z-20"
-                    >
-                        ⭐⭐⭐
-                    </motion.div>
                 </ComicPanel>
             </motion.div>
         </div>
