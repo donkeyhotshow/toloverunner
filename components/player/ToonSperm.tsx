@@ -31,6 +31,9 @@ function createTailGeometry() {
   geometry.setAttribute('position', new THREE.BufferAttribute(
     new Float32Array(TAIL_RINGS * TAIL_SIDES * 3), 3
   ).setUsage(THREE.DynamicDrawUsage));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(
+    new Float32Array(TAIL_RINGS * TAIL_SIDES * 3), 3
+  ).setUsage(THREE.DynamicDrawUsage));
   const indices: number[] = [];
   for (let i = 0; i < TAIL_RINGS - 1; i++) {
     for (let j = 0; j < TAIL_SIDES; j++) {
@@ -38,6 +41,10 @@ function createTailGeometry() {
       const b = i * TAIL_SIDES + (j + 1) % TAIL_SIDES;
       indices.push(a, b, a + TAIL_SIDES, b, b + TAIL_SIDES, a + TAIL_SIDES);
     }
+  }
+  const end = (TAIL_RINGS - 1) * TAIL_SIDES;
+  for (let i = 1; i < TAIL_SIDES - 1; i++) {
+    indices.push(0, i + 1, i, end, end + i, end + i + 1);
   }
   geometry.setIndex(indices);
   return geometry;
@@ -72,7 +79,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
   const tailFrame = useMemo(() => ({ tangent: new THREE.Vector3(), across: new THREE.Vector3(), up: new THREE.Vector3() }), []);
   const tailRoot = useMemo(() => new THREE.Vector3(), []);
 
-  const headGeo = useMemo(() => new THREE.SphereGeometry(HEAD_RADIUS, 24, 20), []);
+  const headGeo = useMemo(() => new THREE.SphereGeometry(HEAD_RADIUS, 28, 20).scale(.87, .95, 1.18), []);
   const eyeGeo = useMemo(() => new THREE.SphereGeometry(0.116, 16, 12), []);
   const pupilGeo = useMemo(() => new THREE.SphereGeometry(0.060, 10, 10), []);
   const hlGeo = useMemo(() => new THREE.SphereGeometry(0.022, 8, 8), []);
@@ -87,28 +94,31 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     return texture;
   }, []);
   const bodyMat = useMemo(() => new THREE.MeshToonMaterial({
-    color: '#F1F7FF',
+    color: '#FAF5DE',
     gradientMap: toonGradient,
     emissive: '#6A82AE',
     emissiveIntensity: 0.25,
   }), [toonGradient]);
 
+  const stripeGeo = useMemo(() => new THREE.SphereGeometry(1, 16, 10), []);
+  const stripeMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#47a9a7', toneMapped: false }), []);
+  const shineMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#fff5dc', toneMapped: false }), []);
   const smileGeo = useMemo(() => new THREE.TorusGeometry(0.107, 0.021, 6, 16, Math.PI * 0.72), []);
   const eyeWhiteMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#FFFFFF' }), []);
   const eyeBlackMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#111111' }), []);
   const eyeHlMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#FFFFFF' }), []);
 
   const tailMat = useMemo(() => new THREE.MeshToonMaterial({
-    color: '#B5E5F0',
+    color: '#87DED4',
     gradientMap: toonGradient,
     emissive: '#497DA5',
     emissiveIntensity: 0.19,
   }), [toonGradient]);
   React.useEffect(() => () => {
-    for (const geo of [headGeo, eyeGeo, pupilGeo, hlGeo, tailGeo, smileGeo]) geo.dispose();
-    for (const mat of [bodyMat, tailMat, eyeWhiteMat, eyeBlackMat, eyeHlMat]) mat.dispose();
+    for (const geo of [headGeo, eyeGeo, pupilGeo, hlGeo, tailGeo, smileGeo, stripeGeo]) geo.dispose();
+    for (const mat of [bodyMat, tailMat, eyeWhiteMat, eyeBlackMat, eyeHlMat, stripeMat, shineMat]) mat.dispose();
     toonGradient.dispose();
-  }, [toonGradient, headGeo, eyeGeo, pupilGeo, hlGeo, tailGeo, smileGeo, bodyMat, tailMat, eyeWhiteMat, eyeBlackMat, eyeHlMat]);
+  }, [toonGradient, headGeo, eyeGeo, pupilGeo, hlGeo, tailGeo, smileGeo, stripeGeo, bodyMat, tailMat, eyeWhiteMat, eyeBlackMat, eyeHlMat, stripeMat, shineMat]);
 
   useFrame(({ camera }, delta) => {
     if (frozen) return;
@@ -177,12 +187,13 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     style.lift = damp(style.lift, isSliding ? -0.14 : anim === 'jump' ? -0.22 : anim === 'fall' ? 0.24 : 0.035, 10, dt);
     // Anchor the first ring under the animated head after its banks and squash.
     const pose = bodyRef.current;
-    tailRoot.set(0, headBob - 0.21, 0.31);
+    tailRoot.set(0, headBob - 0.22, 0.40);
     if (pose) {
       pose.updateMatrix();
       tailRoot.applyMatrix4(pose.matrix);
     }
     const positions = tailGeo.getAttribute('position');
+    const normals = tailGeo.getAttribute('normal');
     for (let i = 0; i < TAIL_RINGS; i++) {
       const t = i / (TAIL_RINGS - 1);
       const wave = phase - t * 6.5;
@@ -198,16 +209,20 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
       tangent.subVectors(tailCenters[Math.min(TAIL_RINGS - 1, i + 1)]!, tailCenters[Math.max(0, i - 1)]!).normalize();
       across.set(tangent.z, 0, -tangent.x).normalize();
       up.crossVectors(tangent, across);
-      const radius = 0.123 * (1 - i / (TAIL_RINGS - 1)) ** 1.40 + 0.010;
+      const radius = 0.139 * (1 - i / (TAIL_RINGS - 1)) ** 1.40 + 0.010;
       for (let j = 0; j < TAIL_SIDES; j++) {
         const u = RING_COS[j]! * radius;
         const v = RING_SIN[j]! * radius;
+        const nx = RING_COS[j]!;
+        const ny = RING_SIN[j]!;
+        normals.setXYZ(i * TAIL_SIDES + j, across.x * nx + up.x * ny,
+          across.y * nx + up.y * ny, across.z * nx + up.z * ny);
         positions.setXYZ(i * TAIL_SIDES + j, center.x + across.x * u + up.x * v,
           center.y + across.y * u + up.y * v, center.z + across.z * u + up.z * v);
       }
     }
     positions.needsUpdate = true;
-    tailGeo.computeVertexNormals();
+    normals.needsUpdate = true;
   });
 
   return (
@@ -215,7 +230,14 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
 
       <group ref={bodyRef} position={[0, HEAD_RADIUS * HEAD_OUTLINE_SCALE + 0.026, 0]}>
         <mesh ref={headRef} name="RunnerHead" geometry={headGeo} material={bodyMat} position={[0, 0, -0.015]} renderOrder={11} frustumCulled={false}>
-          <InkOutline name="RunnerHeadInk" pixels={2.7} />
+          <InkOutline name="RunnerHeadInk" pixels={2.9} />
+          {/* Rounded rear markings read from the chase camera without exposing eyes. */}
+          <group name="RunnerRearMarkings">
+            <mesh geometry={stripeGeo} material={stripeMat} position={[.03, -.17, .595]}
+                rotation={[.30, .035, -.15]} scale={[.265, .125, .065]} />
+            <mesh geometry={stripeGeo} material={shineMat} position={[-.16, .20, .584]}
+                rotation={[-.31, -.30, -.37]} scale={[.079, .133, .061]} />
+          </group>
 
           <group name="RunnerFaceForward" ref={faceRef} rotation={[0, Math.PI, 0]} visible={false}>
             <group ref={leftEye} position={[-0.213, 0.18, 0.492]}>

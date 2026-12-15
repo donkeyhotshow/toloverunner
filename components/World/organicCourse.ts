@@ -14,6 +14,7 @@ export const VIRUS_STYLES = {
   jump: { color: '#FF7963', accent: '#FFC98D', ...RUNNER_HAZARDS.jump },
   slide: { color: '#56D4AD', accent: '#B1F5C7', ...RUNNER_HAZARDS.slide },
   dodge: { color: '#AD79E8', accent: '#E5ADF6', ...RUNNER_HAZARDS.dodge },
+  weak: { color: '#FFBD62', accent: '#FFE8A6', ...RUNNER_HAZARDS.weak },
 } as const;
 
 export type VirusStyle = keyof typeof VIRUS_STYLES;

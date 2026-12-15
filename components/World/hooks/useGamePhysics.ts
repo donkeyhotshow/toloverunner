@@ -1,6 +1,7 @@
 import React, { useMemo, useEffect, useRef } from 'react';
 import { Vector3 } from 'three';
 import PhysicsEngine from '../../../core/physics/PhysicsEngine';
+import { activeHitProtection } from '../../../core/physics/runnerProtection';
 import { canKnockOutWithSlide } from '../../../core/physics/slideKnockout';
 import { getPhysicsStabilizer } from '../../../core/physics/PhysicsStabilizer';
 import { useStore } from '../../../store';
@@ -318,18 +319,10 @@ export const useGamePhysics = () => {
                     gameObjectPool.release(obj);
                     continue;
                 }
-                const {
-                    shieldActive,
-                    isImmortalityActive,
-                    isInvincible,
-                    lives
-                } = useStore.getState();
-
-                // GDD: VirusTypes bypass shield → always deal fatal damage.
-                // Even if shieldActive, viruses still kill → visual feedback must still play.
+                const protection = useStore.getState();
                 const isVirusHit = VIRUS_TYPE_SET.has(obj.type);
                 const willTakeDamage = isVirusHit ||
-                    (!isImmortalityActive && !isInvincible && lives > 0 && !shieldActive);
+                    (!activeHitProtection(obj.type, protection) && protection.lives > 0 && !protection.shieldActive);
 
                 // Всегда убираем препятствие при столкновении
                 obj.active = false;

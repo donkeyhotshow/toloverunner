@@ -9,7 +9,7 @@ export const INTRO_LESSONS = [
     { kind: 'dodge', type: 'OBSTACLE_DODGE', lane: -1, at: 100, lead: 25,
         title: 'Висока стіна: зміни смугу', touch: 'Кнопки ← → або свайп', keys: '← → або A / D', color: '#ddc9ff' },
     { kind: 'knockout', type: 'BACTERIA_HAPPY', lane: 1, at: 137, lead: 27,
-        title: 'Жовту крихітку можна збити', touch: 'Зіткнись із нею в підкаті ↓', keys: 'Зіткнись із нею в підкаті ↓ / S', color: '#ffcb70' },
+        title: 'Жовті дріжджі можна збити', touch: 'Зіткнись із нею в підкаті ↓', keys: 'Зіткнись із нею в підкаті ↓ / S', color: '#ffcb70' },
 ] as const;
 
 export function introLessonAt(distance: number) {

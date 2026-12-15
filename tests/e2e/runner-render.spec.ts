@@ -25,8 +25,8 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
     return {
       eggZ: egg.position.z,
       visible: Math.abs(projection.x) < 1 && Math.abs(projection.y) < 1 && projection.z < 1,
-      virusCounts: ['jump', 'slide', 'dodge'].map(kind => (scene.getObjectByName(`ComicVirus-${kind}`) as InstancedMesh | undefined)?.count ?? 0),
-      cueCounts: ['jump', 'slide', 'dodge'].map(kind => (scene.getObjectByName(`VirusRoadCue-${kind}`) as InstancedMesh | undefined)?.count ?? 0),
+      virusCounts: ['jump', 'slide', 'dodge', 'weak'].map(kind => (scene.getObjectByName(`ComicVirus-${kind}`) as InstancedMesh | undefined)?.count ?? 0),
+      cueCounts: ['jump', 'slide', 'dodge', 'weak'].map(kind => (scene.getObjectByName(`VirusRoadCue-${kind}`) as InstancedMesh | undefined)?.count ?? 0),
       texture: Boolean((scene.getObjectByName('RunnerTissueTunnel') as Mesh<never, ShaderMaterial> | undefined)?.material?.fragmentShader.includes('stipple')),
     };
   });
@@ -60,6 +60,7 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
       textureDistance: Number(road.material.uniforms.uOffset?.value),
       headInk: Boolean(scene?.getObjectByName('RunnerHeadInk')),
       tailInk: Boolean(scene?.getObjectByName('RunnerTailInk')),
+      rearMarkings: Boolean(scene?.getObjectByName('RunnerRearMarkings')),
       coinInk: (scene?.getObjectByName('CoinInk') as InstancedMesh | undefined)?.count ?? 0,
       leftWall: scene?.getObjectByName('RunnerWallLeft')?.position.x ?? 0,
       rightWall: scene?.getObjectByName('RunnerWallRight')?.position.x ?? 0,
@@ -78,7 +79,7 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
   expect(standing!.textureDistance).toBeGreaterThan(0);
   expect(standing!.leftWall).toBeLessThan(-2);
   expect(standing!.rightWall).toBeGreaterThan(2);
-  expect(standing).toMatchObject({ headInk: true, tailInk: true });
+  expect(standing).toMatchObject({ headInk: true, tailInk: true, rearMarkings: true });
   await expect.poll(async () => (await model())?.coinInk).toBeGreaterThan(0);
   expect(standing).toMatchObject({ facePointsForward: true, cameraBehindFace: true, faceVisible: false });
 

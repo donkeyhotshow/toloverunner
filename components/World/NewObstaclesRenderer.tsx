@@ -19,13 +19,14 @@ interface Props {
 }
 
 const MAX_COUNT = 100;
-const KINDS: VirusStyle[] = ['jump', 'slide', 'dodge'];
+const KINDS: VirusStyle[] = ['jump', 'slide', 'dodge', 'weak'];
 
 function getKind(type: ObjectType): VirusStyle | undefined {
   switch (type) {
     case ObjectType.OBSTACLE_JUMP: return 'jump';
     case ObjectType.OBSTACLE_SLIDE: return 'slide';
     case ObjectType.OBSTACLE_DODGE: return 'dodge';
+    case ObjectType.BACTERIA_HAPPY: return 'weak';
     default: return undefined;
   }
 }
@@ -34,6 +35,7 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
   const jump = useRef<InstancedMesh>(null);
   const slide = useRef<InstancedMesh>(null);
   const dodge = useRef<InstancedMesh>(null);
+  const weak = useRef<InstancedMesh>(null);
   const footprints = useRef<Array<InstancedMesh | null>>([]);
   const dummy = useMemo(() => new Object3D(), []);
   const assets = useMemo(() => KINDS.map(kind => {
@@ -66,7 +68,9 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
             float border = smoothstep(0.43, 0.46, borderDist) * (1.0 - smoothstep(0.47, 0.5, borderDist));
             float stripe = 1.0 - smoothstep(0.055, 0.095, abs(fract(vCoord.y * 3.0 - p.x * 1.15) - 0.5));
             if (uKind > 0.5 && uKind < 1.5) stripe = 1.0 - smoothstep(0.055, 0.095, abs(fract(vCoord.y * 3.0 + p.x * 1.15) - 0.5));
-            if (uKind > 1.5) stripe = (1.0 - smoothstep(0.045, 0.087, abs(fract(vCoord.x * 4.0 + vCoord.y) - 0.5))) * 0.85;
+            if (uKind > 1.5 && uKind < 2.5) stripe = (1.0 - smoothstep(0.045, 0.087, abs(fract(vCoord.x * 4.0 + vCoord.y) - 0.5))) * 0.85;
+            if (uKind > 2.5) stripe = max(1.0 - smoothstep(0.075, 0.11, length(vCoord - vec2(0.32, .48))),
+              1.0 - smoothstep(0.075, 0.11, length(vCoord - vec2(.67, .48))));
             float inside = 1.0 - smoothstep(0.41, 0.48, borderDist);
             gl_FragColor = vec4(mix(uTint, vec3(0.02, 0.01, 0.03), border * 0.86), fade * (border * 0.61 + inside * (0.06 + stripe * 0.29)));
             #include <colorspace_fragment>
@@ -75,7 +79,7 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
       geometry: createComicVirus(kind),
       materials: [
         applyCellInk(new MeshToonMaterial({ color: style.color, emissive: style.color, emissiveIntensity: 0.23 }),
-          kind === 'jump' ? 'spores' : kind === 'slide' ? 'ridges' : 'plates'),
+          kind === 'slide' ? 'ridges' : kind === 'dodge' ? 'plates' : 'spores'),
         new MeshToonMaterial({ color: style.accent, emissive: style.accent, emissiveIntensity: 0.21 }),
         new MeshBasicMaterial({ color: '#FFF5DE', toneMapped: false }),
         new MeshBasicMaterial({ color: '#21142C', toneMapped: false }),
@@ -93,10 +97,10 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
   }, [assets]);
 
   useEffect(() => {
-    const counts = { jump: 0, slide: 0, dodge: 0 };
-    const refs = { jump, slide, dodge };
+    const counts = { jump: 0, slide: 0, dodge: 0, weak: 0 };
+    const refs = { jump, slide, dodge, weak };
     const update = (_dt: number, time: number) => {
-      counts.jump = counts.slide = counts.dodge = 0;
+      counts.jump = counts.slide = counts.dodge = counts.weak = 0;
       const distance = totalDistanceRef.current;
       for (const obj of objectsRef.current) {
         if (!obj.active) continue;
@@ -108,17 +112,15 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         if (!mesh) continue;
         const style = VIRUS_STYLES[kind];
         const width = obj.width && obj.width > 0 ? obj.width : style.width;
-        const height = kind === 'jump' ? (obj.height && obj.height > 0 ? obj.height : style.height) : style.height;
-        const phase = time * 5 + obj.position[2] * 0.052;
-        const squash = 1 + Math.sin(phase) * 0.06;
-        // Pin each silhouette to its usable ground/ceiling edge: animation
-        // can breathe without shrinking the actual gap the player needs.
-        const centerY = kind === 'slide'
-          ? RUNNER_HAZARDS.slide.clearance + 0.5 * height * squash
-          : 0.5 * height * squash;
+        const height = obj.height && obj.height > 0 ? obj.height : style.height;
+        const phase = time * 4 + obj.position[2] * .1;
+        // Breathing never widens or raises the collision silhouette. The
+        // lower edge of the floating ciliate stays exactly at its clearance.
+        const breath = 1 - (1 + Math.sin(phase)) * .017;
+        const centerY = (kind === 'slide' ? RUNNER_HAZARDS.slide.clearance : 0) + height * breath * .5;
         dummy.position.set(obj.position[0], obj.position[1] + centerY, z);
-        dummy.scale.set(width, height * squash, style.halfDepth * 2);
-        dummy.rotation.set(0, Math.sin(phase * 0.56) * 0.11, 0);
+        dummy.scale.set(width, height * breath, style.halfDepth * 2);
+        dummy.rotation.set(0, 0, 0);
         dummy.updateMatrix();
         const index = counts[kind]++;
         mesh.setMatrixAt(index, dummy.matrix);
@@ -148,7 +150,7 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
     return () => unregisterGameLoopCallback('renderUpdate', update);
   }, [objectsRef, totalDistanceRef, dummy]);
 
-  const refs = { jump, slide, dodge };
+  const refs = { jump, slide, dodge, weak };
   return <group name="ComicVirusHazards">
     {assets.map(({ kind, geometry, materials, cueGeometry, cueMaterial }, i) => (
       <React.Fragment key={kind}>

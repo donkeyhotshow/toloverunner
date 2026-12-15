@@ -6,15 +6,20 @@
  * Uses predefined patterns for better gameplay flow.
  */
 import { RUNNER_HAZARDS } from '../../core/physics/runnerHazards';
-import { WEAK_BACTERIUM } from '../../core/physics/slideKnockout';
 import { BiomeType } from '../../types';
-import { LANE_WIDTH, BIOME_CONFIG } from '../../constants';
+import { LANE_WIDTH } from '../../constants';
 import { PATTERNS, PatternDef, PatternDifficulty, TYPE_MAP_KEYS, POWERUP_POOL, ROAD_CHUNKS } from './PatternDefinitions';
 import { CurveHelper } from '../../core/utils/CurveHelper';
 
 import { entersSafeLane, safeLanes } from './SafeCourse';
 
-const HAZARDS = new Set(['OBSTACLE', 'JUMP_BAR', 'OBSTACLE_JUMP', 'OBSTACLE_SLIDE', 'OBSTACLE_DODGE', 'BACTERIA_HAPPY']);
+const LATER_MICROBES = ['OBSTACLE_JUMP', 'BACTERIA_HAPPY', 'OBSTACLE_SLIDE', 'OBSTACLE_DODGE'] as const;
+const PROFILE = {
+    OBSTACLE_JUMP: RUNNER_HAZARDS.jump,
+    OBSTACLE_SLIDE: RUNNER_HAZARDS.slide,
+    OBSTACLE_DODGE: RUNNER_HAZARDS.dodge,
+    BACTERIA_HAPPY: RUNNER_HAZARDS.weak,
+} as const;
 
 class SimpleRNG {
     private seed: number;
@@ -188,41 +193,37 @@ export class ProceduralSystem {
             }
 
             pattern.items.forEach(item => {
-                const typeId = TYPE_MAP_KEYS[item.type] || 0;
-                // Drop former outer-lane entries rather than piling them on the inner lanes.
+                // Authored legacy rows use generic obstacle IDs. Resolve them
+                // before clearance/placement; never swap art and rules after generation.
                 if (Math.abs(item.lane) > laneLimit) return;
                 let lane = item.lane;
                 const z = currentZ - item.zOffset;
-                const hazard = item.type === 'OBSTACLE_JUMP' ? RUNNER_HAZARDS.jump
-                    : item.type === 'OBSTACLE_SLIDE' ? RUNNER_HAZARDS.slide
-                    : item.type === 'OBSTACLE_DODGE' ? RUNNER_HAZARDS.dodge
-                    : item.type === 'BACTERIA_HAPPY' ? WEAK_BACTERIUM : undefined;
-                const width = item.width ?? hazard?.width ?? 1;
                 if (z <= targetZ) return;
-                if (HAZARDS.has(item.type)) {
+                let type = item.type;
+                if (type === 'OBSTACLE') {
+                    const varied = Math.imul(Math.floor(-z) + 5 * lane, 0x9e3779b1) >>> 0;
+                    type = LATER_MICROBES[(varied >>> 29) % LATER_MICROBES.length] ?? 'OBSTACLE_JUMP';
+                } else if (type === 'JUMP_BAR') {
+                    type = 'OBSTACLE_JUMP';
+                }
+                const typeId = TYPE_MAP_KEYS[type];
+                const hazard = PROFILE[type as keyof typeof PROFILE];
+                const width = hazard?.width ?? item.width ?? 1;
+                if (hazard) {
                     if (-z < 24) return;
                     if (isIntro) lane = this.introLessonLane(-z, lane, width, laneLimit);
                     if (entersSafeLane(lane, width, -z, laneLimit, this.routeOffset)) return;
                 }
-                
-                // Intro rewards trace the safe path, not the foreground of the next obstacle.
-                if (isIntro && item.type === 'COIN' && item.zOffset >= 24) {
+                if (isIntro && type === 'COIN' && item.zOffset >= 24) {
                     lane = safeLanes(-z, laneLimit, this.routeOffset).at(-1) ?? 0;
                 }
+
                 const curve = CurveHelper.getCurveAt(z);
                 const x = curve.x + lane * LANE_WIDTH;
-                const isSpecial = typeId === TYPE_MAP_KEYS.OBSTACLE_JUMP || typeId === TYPE_MAP_KEYS.OBSTACLE_SLIDE || typeId === TYPE_MAP_KEYS.OBSTACLE_DODGE;
-                const baseY = item.yOffset ?? (item.type === 'BACTERIA_HAPPY' ? WEAK_BACTERIUM.height / 2 : isSpecial ? 0 : typeId === TYPE_MAP_KEYS.OBSTACLE ? 0.7 : 0.5);
+                const baseY = hazard ? 0 : item.yOffset ?? 0.5;
                 const y = curve.y + baseY;
-                
-                const height = item.height ?? hazard?.height ?? 1;
-                let color = item.color ?? (item.type === 'BACTERIA_HAPPY' ? WEAK_BACTERIUM.color : undefined);
-
-                if (typeId === TYPE_MAP_KEYS.OBSTACLE && !color) {
-                    const cfg = BIOME_CONFIG[_biome];
-                    const cRoll = this.generator.random();
-                    color = cRoll < 0.5 ? cfg.glowColor : (cRoll < 0.85 ? cfg.wallColor : cfg.accentColor);
-                }
+                const height = hazard?.height ?? item.height ?? 1;
+                const color = item.color;
 
                 if (!isIntro && item.type === 'COIN' && this.generator.random() < 0.02) {
                     const pRoll = this.generator.random();

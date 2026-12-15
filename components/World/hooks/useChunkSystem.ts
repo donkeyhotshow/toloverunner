@@ -16,10 +16,10 @@ const CHUNKS_PER_REQUEST = 8;
 
 // Map for safer lookups
 const ID_TO_TYPE_MAP: Record<number, ObjectType> = {
-    0: ObjectType.OBSTACLE,
+    0: ObjectType.OBSTACLE_JUMP,
     1: ObjectType.GENE,
     2: ObjectType.DNA_HELIX,
-    3: ObjectType.JUMP_BAR,
+    3: ObjectType.OBSTACLE_JUMP,
     4: ObjectType.COIN,
     5: ObjectType.SHIELD,
     6: ObjectType.SPEED_BOOST,
@@ -81,18 +81,7 @@ export const useChunkSystem = (
                 const idx = i * stride;
                 const val = data[idx] ?? 0;
                 const typeIdx = Math.floor(val) || 0;
-                let type = ID_TO_TYPE_MAP[typeIdx] ?? ObjectType.OBSTACLE;
-
-                const zPos = data[idx + 3] ?? 0;
-                const r = Math.abs(Math.sin(zPos * 12.9898 + i * 78.233)) - Math.floor(Math.abs(Math.sin(zPos * 12.9898 + i * 78.233)));
-
-                if (type === ObjectType.OBSTACLE) {
-                    if (r < 0.3) type = ObjectType.GLOBUS_NORMAL;
-                    else if (r < 0.5) type = ObjectType.GLOBUS_ANGRY;
-                    else if (r < 0.6) type = ObjectType.VIRUS_KILLER_LOW;
-                    else if (r < 0.8) type = ObjectType.BACTERIA_LOW;
-                    else type = ObjectType.BACTERIA_HAPPY;
-                }
+                const type = ID_TO_TYPE_MAP[typeIdx] ?? ObjectType.OBSTACLE_JUMP;
 
                 const rawPosition: [number, number, number] = [
                     data[idx + 1] ?? 0,
@@ -116,7 +105,6 @@ export const useChunkSystem = (
                 if (w != null && Number.isFinite(w) && w > 0) newObj.width = w;
 
                 if (type === ObjectType.BACTERIA_HAPPY) {
-                    newObj.position[1] = WEAK_BACTERIUM.height / 2;
                     newObj.width = WEAK_BACTERIUM.width;
                     newObj.height = WEAK_BACTERIUM.height;
                 }

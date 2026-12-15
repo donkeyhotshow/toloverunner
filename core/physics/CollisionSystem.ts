@@ -271,7 +271,7 @@ export class CollisionSystem {
             // 🛑 OBSTACLE_SLIDE / HIGH: Must slide under (Player Height Check)
             if (obj.type === ObjectType.OBSTACLE_SLIDE || obj.type === ObjectType.HIGH) {
                 const clearance = objY + RUNNER_HAZARDS.slide.clearance;
-                if ((isDashing || isSliding) && playerY + SLIDING_RUNNER_HEIGHT < clearance) {
+                if (isSliding && playerY + SLIDING_RUNNER_HEIGHT < clearance) {
                     continue; // The low pose clears the visible gap, not just the flag.
                 }
                 // Else: HIT (Head bangs on it) — визуально барьер висит высоко

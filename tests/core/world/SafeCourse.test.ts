@@ -34,6 +34,7 @@ describe('single-player course', () => {
                     expect(z).toBeGreaterThanOrEqual(start);
                     expect(z).toBeLessThan(start + 160);
                     if (!HAZARD_TYPES.has(segment[i]!)) continue;
+                    expect([8, 9, 10, 11]).toContain(segment[i]);
                     hazards++;
                     expect(z).toBeGreaterThanOrEqual(24);
                     route = route.filter(offset => !entersSafeLane(segment[i + 1]! / 2, segment[i + 6]!, z, 1, offset));

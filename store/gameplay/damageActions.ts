@@ -12,6 +12,7 @@ import { PLAYER_PHYSICS } from '../../constants/physicsConfig';
 import { GAMEPLAY_CONFIG } from '../../constants';
 import { eventBus } from '../../utils/eventBus';
 import { safeClamp } from '../../utils/safeMath';
+import { activeHitProtection } from '../../core/physics/runnerProtection';
 
 type Set = Parameters<StateCreator<GameState>>[0];
 type Get = Parameters<StateCreator<GameState>>[1];
@@ -29,7 +30,8 @@ function dashProtects(cooldown: number) {
 export function createDamageActions(set: Set, get: Get) {
     return {
         takeDamage: (obj?: { type?: string | number }) => {
-            const { isImmortalityActive, isInvincible, shieldActive } = get();
+            const protection = get();
+            const { shieldActive } = protection;
 
             // GDD: Viruses bypass shield — instant death
             const ignoresShield = !!obj?.type && VIRUS_TYPE_SET.has(obj.type);
@@ -47,7 +49,7 @@ export function createDamageActions(set: Set, get: Get) {
                 return;
             }
 
-            if (!ignoresShield && (isImmortalityActive || isInvincible)) return;
+            if (!ignoresShield && activeHitProtection(obj?.type, protection)) return;
 
             // Capture outcome flags for post-set side-effects — keeps the updater pure.
             // A sentinel of -1 means the updater bailed out (lives was already 0).

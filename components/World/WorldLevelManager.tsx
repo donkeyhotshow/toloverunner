@@ -214,7 +214,8 @@ export const WorldLevelManager: React.FC = React.memo(() => {
                     } else if (
                         obj.type === ObjectType.OBSTACLE_JUMP ||
                         obj.type === ObjectType.OBSTACLE_SLIDE ||
-                        obj.type === ObjectType.OBSTACLE_DODGE
+                        obj.type === ObjectType.OBSTACLE_DODGE ||
+                        obj.type === ObjectType.BACTERIA_HAPPY
                     ) {
                         specialObstaclesRef.current[specialWriteIndex++] = obj;
                     } else if (
