@@ -11,16 +11,13 @@ import { UI_LAYERS } from '../../constants';
 
 import { ComicTopBar, RunnerPauseButton } from './ComicHUD/ComicTopBar';
 import { ComicLeftPanel } from './ComicHUD/ComicLeftPanel';
-import { ComicRightPanel } from './ComicHUD/ComicRightPanel';
 
-import { PerfectTimingIndicator } from './HUD/PerfectTimingIndicator';
 import { CountdownScreen } from './CountdownScreen';
 import { PauseScreen } from './HUD/PauseScreen';
 import { GameOverScreen } from './HUD/GameOverScreen';
 import { VictoryScreen } from './HUD/VictoryScreen';
 import { ShopScreen } from './HUD/ShopScreen';
 import { MainMenuScreen } from './HUD/MainMenuScreen';
-import { GrazeFeedback } from './GrazeFeedback';
 import { ComicMoments } from './ComicHUD/ComicMoments';
 import './ComicHUD/comic-strip.css';
 
@@ -33,7 +30,6 @@ const ScreenTransition: React.FC<{ children: React.ReactNode }> = ({ children })
 export const HUD: React.FC = React.memo(() => {
     const status = useStore(s => s.status);
     const zenMode = useStore(s => s.zenMode);
-    const showPopups = useStore(s => s.showPopups);
     const isGameActive = useIsGameActive();
     const skipFinish = () => {
         const game = useStore.getState();
@@ -58,16 +54,7 @@ export const HUD: React.FC = React.memo(() => {
                 data-active={isGameActive ? 'true' : 'false'}
             >
                 {!zenMode && <ComicTopBar />}
-                <ComicRightPanel />
-                <ComicMoments />
-
-                {showPopups && (
-                    <>
-                        <PerfectTimingIndicator />
-                        <GrazeFeedback />
-                    </>
-                )}
-
+                {!zenMode && status === GameStatus.PLAYING && <ComicMoments />}
             </div>
 
             {status === GameStatus.PLAYING && (

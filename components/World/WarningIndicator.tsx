@@ -26,7 +26,9 @@ interface WarningIndicatorProps {
 export const WarningIndicator: React.FC<WarningIndicatorProps> = React.memo(({ objectsRef, totalDistanceRef }) => {
     const meshRef = useRef<InstancedMesh>(null);
     const MAX_INDICATORS = 10;
-    const _matrix = useMemo(() => new Matrix4(), []);
+    const { translation, rotation, scale } = useMemo(() => ({
+        translation: new Matrix4(), rotation: new Matrix4(), scale: new Vector3(),
+    }), []);
     const pm = getPerformanceManager();
     const showOutlines = typeof Outlines !== 'undefined' && pm.getCurrentQuality() >= QualityLevel.MEDIUM;
 
@@ -72,12 +74,12 @@ export const WarningIndicator: React.FC<WarningIndicatorProps> = React.memo(({ o
                     const y = obj.position[1] + curve.y + 3.5; // Float above
 
                     const pulse = 1.0 + Math.sin(time * 8) * 0.15;
-                    _matrix.makeTranslation(x, y, worldZ + 2);
+                    translation.makeTranslation(x, y, worldZ + 2);
                     // Billboard rotation (facing camera)
-                    _matrix.multiply(new Matrix4().makeRotationY(curve.rotY + Math.PI));
-                    _matrix.scale(new Vector3(pulse * 0.7, pulse * 0.7, pulse * 0.7)); // Smaller
+                    translation.multiply(rotation.makeRotationY(curve.rotY + Math.PI));
+                    translation.scale(scale.setScalar(pulse * 0.7));
 
-                    meshRef.current.setMatrixAt(count, _matrix);
+                    meshRef.current.setMatrixAt(count, translation);
                     count++;
                 }
             }
@@ -88,7 +90,7 @@ export const WarningIndicator: React.FC<WarningIndicatorProps> = React.memo(({ o
 
         registerGameLoopCallback('renderUpdate', callback);
         return () => unregisterGameLoopCallback('renderUpdate', callback);
-    }, [objectsRef, totalDistanceRef, _matrix]);
+    }, [objectsRef, totalDistanceRef, translation, rotation, scale]);
 
     return (
         <instancedMesh

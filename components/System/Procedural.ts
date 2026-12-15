@@ -12,8 +12,11 @@ import { PATTERNS, PatternDef, PatternDifficulty, TYPE_MAP_KEYS, POWERUP_POOL, R
 import { CurveHelper } from '../../core/utils/CurveHelper';
 
 import { COIN_MIN_SPACING, coinTrailLane, entersSafeLane } from './SafeCourse';
-import { INTRO_END } from './IntroCourse';
+import { INTRO_END, INTRO_LESSONS } from './IntroCourse';
 
+// At the maximum effective speed (45 m/s) this gives ~0.93 s before
+// the next wave, longer than the initial jump or a full keyboard slide.
+export const MIN_WAVE_GAP = 42;
 const LATER_MICROBES = ['OBSTACLE_JUMP', 'BACTERIA_HAPPY', 'OBSTACLE_SLIDE', 'OBSTACLE_DODGE'] as const;
 const PROFILE = {
     OBSTACLE_JUMP: RUNNER_HAZARDS.jump,
@@ -50,6 +53,7 @@ function colorToInt(hex: string | undefined): number {
 export class ProceduralSystem {
     private generator: SimpleRNG;
     private routeOffset = 0;
+    private lastWaveDistance = -Infinity;
     private callback: ((data: Float32Array) => void) | null = null;
 
     // Track distance to adjust difficulty
@@ -60,6 +64,7 @@ export class ProceduralSystem {
     }
 
     init(seed: string) {
+        this.lastWaveDistance = -Infinity;
         this.generator = new SimpleRNG(seed);
         this.routeOffset = Math.floor(this.generator.random() * 4);
     }
@@ -192,7 +197,7 @@ export class ProceduralSystem {
                 continue;
             }
 
-            pattern.items.forEach(item => {
+            [...pattern.items].sort((a, b) => a.zOffset - b.zOffset).forEach(item => {
                 // Authored legacy rows use generic obstacle IDs. Resolve them
                 // before clearance/placement; never swap art and rules after generation.
                 if (Math.abs(item.lane) > laneLimit) return;
@@ -213,12 +218,21 @@ export class ProceduralSystem {
                     if (-z < 24) return;
                     if (isIntro) lane = this.introLessonLane(-z, lane, width, laneLimit);
                     if (entersSafeLane(lane, width, -z, laneLimit, this.routeOffset)) return;
+                    if (!isIntro) {
+                        const at = -z;
+                        const gap = at - this.lastWaveDistance;
+                        if (gap !== 0 && gap < MIN_WAVE_GAP) return;
+                        this.lastWaveDistance = at;
+                    }
                 }
                 if (type === 'COIN') {
                     // Leave half a spacing at batch seams so two independent chunks cannot stack rings.
                     if (z > batchStartZ - COIN_MIN_SPACING * .5 || z < targetZ + COIN_MIN_SPACING * .5) return;
                     if (coinPositions.some(other => Math.abs(other - z) < COIN_MIN_SPACING)) return;
-                    const trail = isIntro && -z < 24 ? 0 : coinTrailLane(-z, laneLimit, this.routeOffset);
+                    if (isIntro && !item.lessonGuide && INTRO_LESSONS.some(lesson => lesson.kind !== 'knockout' && Math.abs(lesson.at + z) <= 7)) return;
+                    const guide = isIntro ? INTRO_LESSONS.find(lesson => lesson.kind === item.lessonGuide) : undefined;
+                    const trail = guide ? this.introLessonLane(guide.at, guide.lane, PROFILE[guide.type].width, laneLimit)
+                        : isIntro && -z < 82 ? lane : coinTrailLane(-z, laneLimit, this.routeOffset);
                     if (trail === undefined) return;
                     lane = trail;
                     coinPositions.push(z);
@@ -226,7 +240,7 @@ export class ProceduralSystem {
 
                 const curve = CurveHelper.getCurveAt(z);
                 const x = curve.x + lane * LANE_WIDTH;
-                const baseY = hazard ? 0 : type === 'COIN' ? 0.46 : item.yOffset ?? 0.5;
+                const baseY = hazard ? 0 : type === 'COIN' ? item.lessonGuide ? item.yOffset ?? 0.46 : 0.46 : item.yOffset ?? 0.5;
                 const y = curve.y + baseY;
                 const height = hazard?.height ?? item.height ?? 1;
                 const color = item.color;

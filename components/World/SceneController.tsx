@@ -19,6 +19,7 @@ import { FinishDirector } from './FinishDirector';
 import { SlideKnockoutEffect } from './SlideKnockoutEffect';
 import { GameLoopRunner } from '../System/GameLoopRunner';
 import { RemotePlayer } from './RemotePlayer';
+import { MenuBackdrop } from './MenuBackdrop';
 
 export const SceneController: React.FC = () => {
   const status = useStore(s => s.status);
@@ -33,6 +34,7 @@ export const SceneController: React.FC = () => {
   return (
     <>
       {/* The menu has no simulation callbacks to run. */}
+      {!showWorld && <MenuBackdrop />}
       {showWorld && <GameLoopRunner />}
       {showWorld && <Environment />}
       {showWorld && <PlayerController key={runKey} visible={true} speed={speed} />}

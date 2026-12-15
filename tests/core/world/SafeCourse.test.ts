@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { entersSafeLane, safeLanes } from '../../../components/System/SafeCourse';
-import { ProceduralSystem } from '../../../components/System/Procedural';
+import { INTRO_END } from '../../../components/System/IntroCourse';
+import { MIN_WAVE_GAP, ProceduralSystem } from '../../../components/System/Procedural';
 import { BiomeType } from '../../../types';
 
 const HAZARD_TYPES = new Set([0, 3, 8, 9, 10, 11]);
@@ -25,6 +26,7 @@ describe('single-player course', () => {
             let segment = new Float32Array(0);
             proc.setCallback(data => { segment = new Float32Array(data); });
             let hazards = 0;
+            let lastWave = -Infinity;
             let route = [0, 1, 2, 3];
             for (let start = 0; start < 3200; start += 160) {
                 proc.requestChunk(-start, 8, 3, BiomeType.FALLOPIAN_TUBE);
@@ -36,6 +38,10 @@ describe('single-player course', () => {
                     if (!HAZARD_TYPES.has(segment[i]!)) continue;
                     expect([8, 9, 10, 11]).toContain(segment[i]);
                     hazards++;
+                    if (z >= INTRO_END) {
+                        expect(z === lastWave || z - lastWave >= MIN_WAVE_GAP).toBe(true);
+                        lastWave = z;
+                    }
                     expect(z).toBeGreaterThanOrEqual(24);
                     route = route.filter(offset => !entersSafeLane(segment[i + 1]! / 2, segment[i + 6]!, z, 1, offset));
                 }

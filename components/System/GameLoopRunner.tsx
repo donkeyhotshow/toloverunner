@@ -55,6 +55,10 @@ export const GameLoopRunner: React.FC = () => {
     useFrame((state, delta) => {
         const store = useStore.getState();
         const currentStatus = store.status;
+        // iOS may deliver a frame before the visibilitychange listener.
+        // Never advance simulation or consume delayed inputs while hidden.
+        if (document.hidden) return;
+        if (!Number.isFinite(delta) || delta <= 0) return;
 
         const isPaused = currentStatus === GameStatus.PAUSED;
         const isMenu = currentStatus === GameStatus.MENU;
@@ -65,7 +69,7 @@ export const GameLoopRunner: React.FC = () => {
 
         if (!isPlaying && !isCountdown && !isMenu && !isPaused && !isGameOver && !isVictory) return;
 
-        const hitStopScale = hitStopManager.update(delta);
+        const hitStopScale = hitStopManager.update(Math.min(delta, SAFETY_CONFIG.MAX_DELTA_TIME));
         const registryScale = getTimeScale();
         let finalDelta = delta * hitStopScale * registryScale;
         finalDelta = Math.max(SAFETY_CONFIG.MIN_DELTA_TIME, Math.min(SAFETY_CONFIG.MAX_DELTA_TIME, finalDelta));
@@ -85,7 +89,7 @@ export const GameLoopRunner: React.FC = () => {
         }
 
         // 3. Render Update (Animations, Effects) - reads final simulation state
-        if (!isPaused && !document.hidden) {
+        if (!isPaused) {
             animationClock.current += visualDelta(delta);
             runCallbacks(callbacks.renderUpdate, finalDelta, animationClock.current, state, 'renderUpdate');
             // 4. Late Update - camera follow, post-process (always last)

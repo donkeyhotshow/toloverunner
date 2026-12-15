@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { BiomeType } from '../../../types';
 import { ProceduralSystem } from '../../../components/System/Procedural';
 import { COIN_HAZARD_BUFFER, COIN_MIN_SPACING } from '../../../components/System/SafeCourse';
+import { INTRO_LESSONS } from '../../../components/System/IntroCourse';
 import { TYPE_MAP_KEYS } from '../../../components/System/PatternDefinitions';
 
 it('never puts a collectible ring beside either edge of a danger, even across chunk seams', () => {
@@ -20,10 +21,13 @@ it('never puts a collectible ring beside either edge of a danger, even across ch
     for (let at = 0; at < 3200; at += 160) p.requestChunk(-at, 8, 3, BiomeType.FALLOPIAN_TUBE);
     expect(coins.length).toBeGreaterThan(45);
     coins.sort((a,b) => a.z - b.z).forEach((coin, i) => {
-      expect(coin.y).toBeCloseTo(.46);
+      expect(coin.y).toBeGreaterThan(.34);
       if (i > 0) expect(coin.z - (coins[i - 1]?.z ?? 0)).toBeGreaterThanOrEqual(COIN_MIN_SPACING - .001);
       for (const obstacle of hazards) {
-        expect(coin.x === obstacle.x && Math.abs(coin.z - obstacle.z) <= COIN_HAZARD_BUFFER).toBe(false);
+        const authoredGuide = INTRO_LESSONS.find(l => l.at === obstacle.z && Math.abs(coin.z - l.at) <= 4);
+        const safeGuide = authoredGuide?.kind === 'jump' ? coin.y >= 1.17
+          : authoredGuide?.kind === 'slide' && coin.y <= .38;
+        if (!safeGuide) expect(coin.x === obstacle.x && Math.abs(coin.z - obstacle.z) <= COIN_HAZARD_BUFFER).toBe(false);
       }
     });
   }

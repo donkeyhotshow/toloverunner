@@ -1,7 +1,23 @@
 import { blend, easeInOut } from '../../utils/visualTime';
 
 export const FINISH_DIVE_DURATION = 2.38;
-export const FINISH_DURATION = FINISH_DIVE_DURATION + .44;
+export const FINISH_REACTION_SECONDS = 1.72;
+export const FINISH_DURATION = FINISH_DIVE_DURATION + FINISH_REACTION_SECONDS;
+
+// Capped externally by the director. Start from the dive's final wobble
+// instead of snapping to a neutral pose once the runner is swallowed.
+export function eggAfterSwallow(elapsed: number, start: FinishStart) {
+    const t = Math.min(1, Math.max(0, (elapsed - FINISH_DIVE_DURATION) / FINISH_REACTION_SECONDS));
+    const wink = Math.sin(Math.PI * easeInOut((t - .10) / .34)) ** 2;
+    const doubleTake = Math.sin(Math.PI * easeInOut((t - .48) / .37)) ** 2;
+    const settle = 1 - easeInOut(t / .24);
+    return {
+        wobble: finishChoreography(1, start).eggWobble * settle + .05 * wink - .027 * doubleTake,
+        blinkLeft: .83 * wink + .19 * doubleTake,
+        blinkRight: .19 * wink + .77 * doubleTake,
+        grin: .22 * wink + .42 * doubleTake,
+    };
+}
 export const EGG_MOUTH_Y = -.82;
 export const EGG_MOUTH_Z = 1.64;
 export const EGG_FINAL_Z = -14.5;

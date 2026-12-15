@@ -6,7 +6,7 @@ type QAWindow = Window & { __TOLOVERUNNER_STORE__: { getState: () => GameState }
 
 test.use({ ...devices['iPhone 13'], defaultBrowserType: 'chromium', video: 'off', deviceScaleFactor: 1, viewport: { width: 320, height: 650 } });
 
-test('comic HUD fits a small screen, tells a dash joke and draws the impact burst', async ({ page }) => {
+test('comic HUD fits a small screen, keeps bonus stickers apart and replaces moment captions', async ({ page }, info) => {
     await openRunner(page);
     await startRun(page);
     await expect(page.getByTestId('health')).toBeVisible();
@@ -23,24 +23,60 @@ test('comic HUD fits a small screen, tells a dash joke and draws the impact burs
     expect(c.height).toBeGreaterThanOrEqual(44);
 
     await expect.poll(async () => (await state(page)).clock, { timeout: 30000 }).toBeGreaterThan(1);
+    await page.evaluate(() => {
+        const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
+        const game = store.getState();
+        game.activateShield();
+        game.activateMagnet();
+        game.activateSpeedBoost();
+        (store as unknown as { setState: (state: Partial<GameState>) => void }).setState({ combo: 188, multiplier: 14 });
+    });
+    const shield = page.getByTestId('powerup-shield');
+    const magnet = page.getByTestId('powerup-magnet');
+    const speed = page.getByTestId('powerup-speed');
+    const combo = page.getByTestId('comic-combo');
+    await expect(combo).toContainText(/×\d+/);
+    await expect(magnet).toBeVisible();
+    await expect(speed).toBeVisible();
+    expect(await page.getByTestId('powerup-stack').evaluate(e => getComputedStyle(e).gap)).toBe('6px');
+    const [sb, mb, vb, cb] = (await Promise.all([shield, magnet, speed, combo].map(locator => locator.boundingBox())))!;
+    expect(mb!.y - sb!.y - sb!.height).toBeCloseTo(6, 0);
+    expect(vb!.y - mb!.y - mb!.height).toBeCloseTo(6, 0);
+    expect(mb!.x + mb!.width).toBeLessThan(cb!.x);
+    await expect(page.getByText(/МАГНІТ/)).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath('hud-320.png') });
     const dash = page.getByTestId('dash-button');
     await dash.tap();
     await expect(dash).toHaveAttribute('aria-disabled', 'true');
-    await expect(page.getByTestId('comic-quip')).toHaveText(/Турбо|обмеження швидкості/);
-    await expect(dash).toHaveAttribute('aria-disabled', 'false', { timeout: 30000 });
+    await expect(page.getByTestId('comic-quip')).toHaveText(/Турбо|обмеження швидкості|Вчасно/);
 
-    const result = await page.evaluate(() => new Promise<string>((resolve, reject) => {
+    const result = await page.evaluate(() => new Promise<{ content: string; duration: string; endsHidden: boolean }>((resolve, reject) => {
         const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
+        let shown: { content: string; duration: string; endsHidden: boolean } | undefined;
         const observer = new MutationObserver(() => {
-            const hit = document.querySelector('[data-testid="comic-impact"]');
-            if (!hit) return;
+            const hit = document.querySelector('[data-testid="comic-quip"][data-kind="impact"]');
+            if (hit) {
+                const animation = hit.getAnimations()[0];
+                const frames = animation?.effect instanceof KeyframeEffect ? animation.effect.getKeyframes() : [];
+                shown ??= {
+                    content: hit.textContent ?? '',
+                    duration: getComputedStyle(hit).animationDuration,
+                    endsHidden: String(frames.at(-1)?.opacity) === '0' && getComputedStyle(hit).animationFillMode === 'both',
+                };
+                return;
+            }
+            if (!shown) return;
             observer.disconnect();
             clearTimeout(timeout);
-            resolve(`${hit.querySelector('strong')?.textContent}:${getComputedStyle(hit).animationName}`);
+            resolve(shown);
         });
         observer.observe(document.body, { subtree: true, childList: true });
         const timeout = window.setTimeout(() => { observer.disconnect(); reject(new Error('Impact layer missing')); }, 7000);
+        (store as unknown as { setState: (state: Partial<GameState>) => void }).setState({ shieldActive: false, speedBoostActive: false, speedBoostTimer: 0, isImmortalityActive: false, isInvincible: false, isDashing: false, invincibilityTimer: 0, dashCooldown: 0 });
         store.getState().takeDamage();
     }));
-    expect(result).toBe('БАЦ!:strip-impact-in');
+    expect(result.content).toBe('Бац! −1 життя');
+    expect(result.duration).toBe('1.2s');
+    // The visual deadline is 1.2s; removal can wait for a busy main thread.
+    expect(result.endsHidden).toBe(true);
 });

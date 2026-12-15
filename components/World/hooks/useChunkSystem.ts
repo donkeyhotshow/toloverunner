@@ -33,7 +33,7 @@ const ID_TO_TYPE_MAP: Record<number, ObjectType> = {
 const intToHex = (int: number) => '#' + new Color(int).getHexString();
 
 export const useChunkSystem = (
-    isPlaying: boolean,
+    hasStarted: boolean,
     objectsRef: React.MutableRefObject<GameObject[]>,
     obstaclesRef: React.MutableRefObject<GameObject[]>,
     pickupsRef: React.MutableRefObject<GameObject[]>
@@ -154,7 +154,9 @@ export const useChunkSystem = (
     }, [procGen, laneCount, biome]);
 
     useEffect(() => {
-        if (!isPlaying) return;
+        // The world is keyed to a run. Pause/resume, revive and lane-count
+        // changes must not clear its chunks or re-create collected pickups.
+        if (!hasStarted) return;
         objectsRef.current.forEach(obj => { if (obj.active) gameObjectPool.release(obj); });
         objectsRef.current = [];
         obstaclesRef.current = [];
@@ -168,11 +170,12 @@ export const useChunkSystem = (
         const timer = window.setTimeout(() => {
             performance.mark('tolove:track-ready');
             performance.mark('tolove:chunk-requested');
-            procGen.requestChunk(0, CHUNKS_PER_REQUEST, laneCount, useStore.getState().biome);
+            const { laneCount: lanes, biome: stage } = useStore.getState();
+            procGen.requestChunk(0, CHUNKS_PER_REQUEST, lanes, stage);
             lastChunkDistance.current = CHUNKS_PER_REQUEST * CHUNK_SIZE;
         }, 0);
         return () => window.clearTimeout(timer);
-    }, [isPlaying, procGen, laneCount, objectsRef, obstaclesRef, pickupsRef]);
+    }, [hasStarted, procGen, objectsRef, obstaclesRef, pickupsRef]);
 
     return {
         checkChunkGeneration

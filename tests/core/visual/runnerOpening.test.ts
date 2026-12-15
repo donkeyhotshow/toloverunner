@@ -4,11 +4,13 @@ import { createComicPickup, type ComicPickup } from '../../../components/World/c
 
 describe('runner opening', () => {
     it('shows the face, turns only after the hold, then releases play', () => {
-        expect(runnerOpeningPose(0)).toMatchObject({yaw: Math.PI, ready: false});
+        expect(runnerOpeningPose(0)).toMatchObject({yaw: Math.PI, ready: false, cameraZ: 3, fov: 39});
         expect(runnerOpeningPose(RUNNER_OPENING.faceSeconds - .04).yaw).toBe(Math.PI);
         const half = RUNNER_OPENING.faceSeconds + .5 * RUNNER_OPENING.turnSeconds;
         expect(runnerOpeningPose(half).yaw).toBeCloseTo(Math.PI / 2);
         expect(runnerOpeningPose(half).ready).toBe(false);
+        expect(runnerOpeningPose(half).cameraZ).toBeGreaterThan(3);
+        expect(runnerOpeningPose(half).cameraZ).toBeLessThan(RUNNER_CHASE.z);
         expect(runnerOpeningPose(1.59)).toMatchObject({yaw: 0, ready: false});
         expect(runnerOpeningPose(2)).toMatchObject({
             yaw: 0, ready: true, cameraX: 0, cameraY: RUNNER_CHASE.y, cameraZ: RUNNER_CHASE.z,

@@ -30,7 +30,7 @@ describe('organic comic course', () => {
     }
   });
 
-  it('teaches three side-lane silhouettes without an opening hit on the center line', () => {
+  it('provides jump, slide and weak-cell lessons without an opening hit on the center line', () => {
     for (const seed of ['pink', 'mint', 'plum', 'shell']) {
       const generator = new ProceduralSystem(seed);
       const found: number[] = [];
@@ -38,7 +38,7 @@ describe('organic comic course', () => {
         for (let i = 0; i < data.length; i += 7) {
           const type = data[i]!;
           const distance = -data[i + 3]!;
-          if (type < TYPE_MAP_KEYS.OBSTACLE_JUMP || type > TYPE_MAP_KEYS.OBSTACLE_DODGE || distance >= INTRO_END) continue;
+          if (type < TYPE_MAP_KEYS.OBSTACLE_JUMP || type > TYPE_MAP_KEYS.BACTERIA_HAPPY || distance >= INTRO_END) continue;
           expect(data[i + 1]).not.toBe(0);
           expect(data[i + 2]).toBe(0);
           found.push(type);
@@ -46,7 +46,7 @@ describe('organic comic course', () => {
       });
       generator.requestChunk(0, 8, 3, BiomeType.FALLOPIAN_TUBE);
       generator.requestChunk(-160, 8, 3, BiomeType.FALLOPIAN_TUBE);
-      expect(found.sort((a, b) => a - b)).toEqual([8, 9, 10]);
+      expect(found.sort((a, b) => a - b)).toEqual([8, 9, 11]);
     }
   });
 });

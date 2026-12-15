@@ -197,22 +197,26 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     style.drag = damp(style.drag, turn, 8, dt);
     style.length = damp(style.length, TAIL_LENGTH * (isDashing ? 1.18 : isSliding ? 0.93 : 1), 10, dt);
     style.lift = damp(style.lift, isSliding ? -0.14 : anim === 'jump' ? -0.22 : anim === 'fall' ? 0.24 : 0.035, 10, dt);
-    // Anchor the first ring under the animated head after its banks and squash.
-    const pose = bodyRef.current;
-    tailRoot.set(0, headBob - 0.42, 0.34);
-    if (pose) {
-      pose.updateMatrix();
-      tailRoot.applyMatrix4(pose.matrix);
+    // Both head and tail are children of the same squash rig. Keep the
+    // attachment in that rig's local space instead of applying its matrix
+    // twice, which lifted the tail into the middle of the sphere.
+    const head = headRef.current;
+    tailRoot.set(0, -.432, .318);
+    if (head) {
+      head.updateMatrix();
+      tailRoot.applyMatrix4(head.matrix);
     }
+    const pose = bodyRef.current;
+    const floorLocal = (.095 - (pose?.position.y ?? HEAD_RADIUS)) / (pose?.scale.y ?? 1);
     const positions = tailGeo.getAttribute('position');
     const normals = tailGeo.getAttribute('normal');
     for (let i = 0; i < TAIL_RINGS; i++) {
       const t = i / (TAIL_RINGS - 1);
       const wave = phase - t * 6.8;
-      const drop = Math.sin(Math.PI * Math.min(1, t * 3.1) / 2) * (isSliding ? .10 : .35);
+      const drop = Math.sin(Math.PI * Math.min(1, t * 3.1) / 2) * (isSliding ? .025 : .09);
       tailCenters[i]!.set(
         tailRoot.x + ((.36 + Math.sin(wave) * style.amplitude * wobble) - style.drag * .60) * t + .32 * Math.sin(Math.PI * t),
-        Math.max(.105 - .027 * t, tailRoot.y - drop + (Math.cos(wave) * wobble * (isSliding ? .023 : .064) + style.lift * .47) * t),
+        tailRoot.y + t * Math.max(floorLocal - tailRoot.y - .02 * t, -drop + (Math.cos(wave) * wobble * (isSliding ? .016 : .035) + style.lift * .25) * t),
         tailRoot.z + style.length * 1.16 * t,
       );
     }

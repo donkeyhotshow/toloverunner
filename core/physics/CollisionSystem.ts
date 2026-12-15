@@ -229,8 +229,10 @@ export class CollisionSystem {
 
             // Глубина по Z в зависимости от типа (для стабильного CCD)
             let objDepth = CollisionSystem.OBSTACLE_DEPTH_Z;
-            if (isSpecialObstacle) {
-                objDepth = comic?.halfDepth ?? CollisionSystem.OBSTACLE_SPECIAL_DEPTH_Z;
+            if (comic) {
+                objDepth = comic.halfDepth;
+            } else if (isSpecialObstacle) {
+                objDepth = CollisionSystem.OBSTACLE_SPECIAL_DEPTH_Z;
             }
 
             // 1. Z-AXIS SWEEP (CCD)

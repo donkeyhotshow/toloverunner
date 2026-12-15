@@ -49,7 +49,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
     const isPlaying = useIsPlaying();
     const clearFinishView = useStore(s => s.status === GameStatus.FINISHING || s.status === GameStatus.VICTORY);
     const laneCount = useStore(state => state.laneCount);
-    const hasStarted = useStore(state => state.sessionStartTime !== 0);
+    const hasStarted = useStore(state => state.sessionStartTime !== 0 && state.status !== GameStatus.COUNTDOWN);
     const biome = useStore(state => state.biome);
 
     // Core Refs
