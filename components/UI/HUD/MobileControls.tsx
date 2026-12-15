@@ -1,9 +1,15 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStore } from '../../../store';
 import { GameStatus } from '../../../types';
 
 export const MobileControls: React.FC = () => {
+    const jumpPointer = useRef<number | null>(null);
+    const finishJump = (event: React.PointerEvent<HTMLButtonElement>) => {
+        if (jumpPointer.current !== event.pointerId) return;
+        jumpPointer.current = null;
+        useStore.getState().stopJump();
+    };
     const active = () => useStore.getState().status === GameStatus.PLAYING;
     const move = (direction: number) => {
         if (!active()) return;
@@ -12,7 +18,7 @@ export const MobileControls: React.FC = () => {
         store.setLocalPlayerState({ lane: Math.max(-edge, Math.min(edge, store.localPlayerState.lane + direction)) });
     };
     const stopSlide = () => useStore.getState().setLocalPlayerState({ isSliding: false });
-    const button = 'h-12 w-12 sm:h-14 sm:w-14 bg-slate-950/75 text-cyan-50 rounded-xl border border-cyan-300/50 grid place-items-center active:bg-cyan-700 focus-visible:outline-2 focus-visible:outline-cyan-300';
+    const button = 'h-12 w-12 sm:h-14 sm:w-14 bg-slate-950/75 text-cyan-50 rounded-xl border border-cyan-300/50 grid place-items-center touch-none select-none active:bg-cyan-700 focus-visible:outline-2 focus-visible:outline-cyan-300';
 
     return (
         <div
@@ -26,9 +32,15 @@ export const MobileControls: React.FC = () => {
             </div>
             <div className="flex gap-2 pointer-events-auto">
               <button type="button" aria-label="Стрибок" data-testid="touch-jump" className={button}
-                  onPointerDown={e => { if (active()) { e.currentTarget.setPointerCapture?.(e.pointerId); useStore.getState().jump(); } }}
-                  onPointerUp={() => useStore.getState().stopJump()}
-                  onPointerCancel={() => useStore.getState().stopJump()}
+                  onPointerDown={e => {
+                      if (!active() || jumpPointer.current !== null) return;
+                      jumpPointer.current = e.pointerId;
+                      e.currentTarget.setPointerCapture?.(e.pointerId);
+                      useStore.getState().jump();
+                  }}
+                  onPointerUp={finishJump}
+                  onPointerCancel={finishJump}
+                  onLostPointerCapture={finishJump}
                   onClick={e => { if (e.detail === 0 && active()) { useStore.getState().jump(); useStore.getState().stopJump(); } }}
               ><ArrowUp aria-hidden /></button>
               <button type="button" aria-label="Ковзання" data-testid="touch-slide" className={button}

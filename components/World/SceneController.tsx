@@ -35,7 +35,7 @@ export const SceneController: React.FC = () => {
       {showWorld && <GameLoopRunner />}
       {showWorld && <ParallaxTunnel key={`tunnel-${runKey}`} />}
       {showWorld && <Environment />}
-      {showWorld && <PlayerController visible={true} speed={speed} />}
+      {showWorld && <PlayerController key={runKey} visible={true} speed={speed} />}
       {showWorld && <CameraController />}
       {showWorld && <WorldLevelManager key={`world-${runKey}`} />}
       <RemotePlayer />

@@ -10,15 +10,34 @@ export interface ToonSpermProps {
   animState?: React.MutableRefObject<AnimState>;
   landSquash?: React.MutableRefObject<number>;
   lateralTilt?: React.MutableRefObject<number>;
+  sliding?: React.MutableRefObject<boolean>;
+  frozen?: boolean;
 }
 
-const TAIL_COUNT = 20;
-const SEG_SPACING = 0.175;
-const HIST_SIZE = 160;
+const TAIL_RINGS = 22;
+const TAIL_SIDES = 8;
+const TAIL_LENGTH = 3.25;
+
+function createTailGeometry() {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(
+    new Float32Array(TAIL_RINGS * TAIL_SIDES * 3), 3
+  ).setUsage(THREE.DynamicDrawUsage));
+  const indices: number[] = [];
+  for (let i = 0; i < TAIL_RINGS - 1; i++) {
+    for (let j = 0; j < TAIL_SIDES; j++) {
+      const a = i * TAIL_SIDES + j;
+      const b = i * TAIL_SIDES + (j + 1) % TAIL_SIDES;
+      indices.push(a, b, a + TAIL_SIDES, b, b + TAIL_SIDES, a + TAIL_SIDES);
+    }
+  }
+  geometry.setIndex(indices);
+  return geometry;
+}
 
 /**
  * Readable toon sperm: clear run wave, stretch on jump, squash on land.
- * Tail uses a history buffer so it lags behind the head like a real flagellum.
+ * A continuous tapered mesh stays attached even during jumps and lane changes.
  */
 export const ToonSperm: React.FC<ToonSpermProps> = ({
   speed = 1,
@@ -27,16 +46,12 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
   animState,
   landSquash,
   lateralTilt,
+  sliding,
+  frozen = false,
 }) => {
   const groupRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);
   const headRef = useRef<THREE.Mesh>(null);
-  const tailGroupRef = useRef<THREE.Group>(null);
-  const tailSegRefs = useRef<(THREE.Mesh | null)[]>(Array(TAIL_COUNT).fill(null));
-
-  const xHistRef = useRef(new Float32Array(HIST_SIZE));
-  const yHistRef = useRef(new Float32Array(HIST_SIZE));
-  const histPtrRef = useRef(0);
   const runPhaseRef = useRef(0);
 
   const headGeo = useMemo(() => new THREE.SphereGeometry(0.52, 32, 32), []);
@@ -44,17 +59,8 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
   const eyeGeo = useMemo(() => new THREE.SphereGeometry(0.09, 16, 16), []);
   const pupilGeo = useMemo(() => new THREE.SphereGeometry(0.048, 10, 10), []);
   const hlGeo = useMemo(() => new THREE.SphereGeometry(0.022, 8, 8), []);
-  const nucleusGeo = useMemo(() => new THREE.SphereGeometry(0.22, 20, 20), []);
   const outerGlowGeo = useMemo(() => new THREE.SphereGeometry(0.62, 24, 24), []);
-  const innerGlowGeo = useMemo(() => new THREE.SphereGeometry(0.54, 24, 24), []);
-  const tailGeos = useMemo(
-    () =>
-      Array.from({ length: TAIL_COUNT }, (_, i) => {
-        const r = 0.175 * Math.pow(0.87, i);
-        return new THREE.SphereGeometry(Math.max(0.035, r), 12, 10);
-      }),
-    []
-  );
+  const tailGeo = useMemo(() => createTailGeometry(), []);
 
   const bodyMat = useMemo(
     () =>
@@ -64,8 +70,6 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
         metalness: 0,
         emissive: '#5D78A8',
         emissiveIntensity: 0.22,
-        depthTest: false,
-        depthWrite: false,
       }),
     []
   );
@@ -75,10 +79,6 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
       new THREE.MeshBasicMaterial({
         color: '#24304A',
         side: THREE.BackSide,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1,
       }),
     []
   );
@@ -87,16 +87,6 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
   const eyeBlackMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#111111' }), []);
   const eyeHlMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#FFFFFF' }), []);
 
-  const nucleusMat = useMemo(
-    () =>
-      new THREE.MeshToonMaterial({
-        color: '#BFC8FF',
-        emissive: '#8899FF',
-        emissiveIntensity: 0.28,
-      }),
-    []
-  );
-
   const outerGlowMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
@@ -104,24 +94,10 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
         transparent: true,
         opacity: 0.1,
         side: THREE.BackSide,
-        depthTest: false,
         depthWrite: false,
       }),
     []
   );
-  const innerGlowMat = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        color: '#DDEEFF',
-        transparent: true,
-        opacity: 0.14,
-        side: THREE.BackSide,
-        depthTest: false,
-        depthWrite: false,
-      }),
-    []
-  );
-
   const tailMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
@@ -130,15 +106,15 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
         metalness: 0,
         emissive: '#5274A8',
         emissiveIntensity: 0.16,
-        depthTest: false,
-        depthWrite: false,
       }),
     []
   );
 
   useFrame((_, delta) => {
+    if (frozen) return;
     const dt = Math.min(delta, 1 / 20);
-    const spd = Math.max(speed, 0.4);
+    // Gameplay speed is in world units/sec, not an animation multiplier.
+    const spd = THREE.MathUtils.clamp(speed > 4 ? speed / 32 : speed, 0.4, 2.4);
     const anim = animState?.current ?? (isJumping ? 'jump' : 'run');
     const inAir = anim === 'jump' || anim === 'fall';
 
@@ -147,13 +123,9 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     const phase = runPhaseRef.current;
 
     const lx = lateralTilt?.current ?? 0;
-    const ptr = (histPtrRef.current + 1) % HIST_SIZE;
-    histPtrRef.current = ptr;
-
-    const bobAmp = inAir ? 0.015 : 0.055;
+    const isSliding = sliding?.current ?? false;
+    const bobAmp = isSliding ? 0 : inAir ? 0.015 : 0.055;
     const headBob = Math.sin(phase * 1.15) * bobAmp;
-    xHistRef.current[ptr] = lx;
-    yHistRef.current[ptr] = headBob;
 
     if (headRef.current) {
       headRef.current.position.y = headBob;
@@ -172,13 +144,16 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
       let targetScaleY = 1.0;
       let targetScaleXZ = 1.0;
 
-      if (anim === 'jump') {
+      if (isSliding) {
+        targetScaleY = 0.58;
+        targetScaleXZ = 1.15;
+      } else if (anim === 'jump') {
         targetScaleY = 1.38;
         targetScaleXZ = 0.72;
       } else if (anim === 'fall') {
         targetScaleY = 0.88;
         targetScaleXZ = 1.12;
-      } else if (anim === 'land' && squeeze > 0) {
+      } else if (squeeze > 0) {
         targetScaleY = 1.0 - squeeze * 0.48;
         targetScaleXZ = 1.0 + squeeze * 0.55;
       } else {
@@ -187,7 +162,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
         targetScaleXZ = 1.0 - stride * 0.6;
       }
 
-      const lerpF = anim === 'land' ? 0.32 : anim === 'jump' ? 0.2 : 0.14;
+      const lerpF = 1 - Math.exp(-(isSliding || squeeze > 0 ? 22 : 12) * dt);
       bodyRef.current.scale.y += (targetScaleY - bodyRef.current.scale.y) * lerpF;
       bodyRef.current.scale.x += (targetScaleXZ - bodyRef.current.scale.x) * lerpF;
       bodyRef.current.scale.z += (targetScaleXZ - bodyRef.current.scale.z) * lerpF;
@@ -200,97 +175,47 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
       );
     }
 
-    if (tailGroupRef.current) {
-      let prevX = 0;
-      let prevY = 0;
-      let prevZ = 0;
-
-      const waveAmp = (inAir ? 0.12 : 0.22) * (0.7 + spd * 0.15);
-      const waveFreq = 3.8 + spd * 0.25;
-
-      for (let i = 0; i < TAIL_COUNT; i++) {
-        const seg = tailSegRefs.current[i];
-        if (!seg) continue;
-
-        const t = i / (TAIL_COUNT - 1);
-        const delay = (i + 1) * 4;
-        const histI = ((ptr - delay) % HIST_SIZE + HIST_SIZE) % HIST_SIZE;
-        const sampledLX = xHistRef.current[histI] ?? 0;
-        const sampledBob = yHistRef.current[histI] ?? 0;
-
-        const lagX = (sampledLX - lx) * (1.1 + t * 0.6);
-        const wave =
-          Math.sin(phase * waveFreq - i * 0.55) * waveAmp * (0.35 + t * 0.9);
-        const verticalWave =
-          Math.cos(phase * (waveFreq * 0.7) - i * 0.4) * waveAmp * 0.35 * (0.4 + t);
-
-        const segZ = 0.32 + i * SEG_SPACING;
-        const segX = lagX + wave;
-        const segY = sampledBob * (1 - t * 0.35) + verticalWave;
-
-        seg.position.set(segX, segY, segZ);
-
-        if (i === 0) {
-          const dx = segX;
-          const dy = segY - (headRef.current?.position.y ?? 0);
-          const dz = segZ;
-          seg.rotation.z = Math.atan2(dx, dz) * 0.7;
-          seg.rotation.x = Math.atan2(dy, dz) * 0.7 + Math.PI / 2;
-        } else {
-          const dx = segX - prevX;
-          const dy = segY - prevY;
-          const dz = segZ - prevZ;
-          seg.rotation.z = Math.atan2(dx, dz) * 0.85;
-          seg.rotation.x = Math.atan2(dy, dz) * 0.85 + Math.PI / 2;
-        }
-
-        prevX = segX;
-        prevY = segY;
-        prevZ = segZ;
+    const positions = tailGeo.getAttribute('position');
+    const amplitude = isSliding ? 0.16 : inAir ? 0.20 : 0.30;
+    for (let i = 0; i < TAIL_RINGS; i++) {
+      const t = i / (TAIL_RINGS - 1);
+      const x = (Math.sin(phase - t * 7) * amplitude - lx * 0.75) * t;
+      const y = headBob + Math.cos(phase - t * 6) * (isSliding ? 0.025 : 0.10) * t;
+      // The first ring is inside the head. Curvature and taper grow smoothly.
+      const z = 0.20 + TAIL_LENGTH * t;
+      const radius = 0.155 * (1 - t) ** 1.4 + 0.011;
+      for (let j = 0; j < TAIL_SIDES; j++) {
+        const theta = j * Math.PI * 2 / TAIL_SIDES;
+        positions.setXYZ(i * TAIL_SIDES + j, x + Math.cos(theta) * radius, y + Math.sin(theta) * radius, z);
       }
     }
+    positions.needsUpdate = true;
+    tailGeo.computeVertexNormals();
   });
 
   return (
     <group ref={groupRef} scale={scale * 0.82} frustumCulled={false} renderOrder={10}>
       <mesh geometry={outerGlowGeo} material={outerGlowMat} position={[0, 0.1, 0]} renderOrder={0} frustumCulled={false} />
-      <mesh geometry={innerGlowGeo} material={innerGlowMat} position={[0, 0.1, 0]} renderOrder={0} frustumCulled={false} />
 
       <group ref={bodyRef} position={[0, 0, 0]}>
         <mesh ref={headRef} geometry={headGeo} material={bodyMat} position={[0, 0.1, -0.05]} renderOrder={11} frustumCulled={false}>
           <mesh geometry={headOutlineGeo} material={outlineMat} scale={[1.08, 1.08, 1.08]} frustumCulled={false} />
-          <mesh geometry={nucleusGeo} material={nucleusMat} position={[0, 0.04, 0]} frustumCulled={false} />
 
-          <group position={[-0.19, 0.14, 0.38]}>
+          <group position={[-0.19, 0.14, 0.46]}>
             <mesh geometry={eyeGeo} material={eyeWhiteMat} frustumCulled={false}>
               <mesh geometry={pupilGeo} material={eyeBlackMat} position={[0.01, -0.01, 0.04]} frustumCulled={false} />
               <mesh geometry={hlGeo} material={eyeHlMat} position={[-0.02, 0.03, 0.07]} frustumCulled={false} />
             </mesh>
           </group>
 
-          <group position={[0.2, 0.15, 0.4]}>
+          <group position={[0.2, 0.15, 0.46]}>
             <mesh geometry={eyeGeo} material={eyeWhiteMat} frustumCulled={false}>
               <mesh geometry={pupilGeo} material={eyeBlackMat} position={[0.01, -0.015, 0.06]} frustumCulled={false} />
               <mesh geometry={hlGeo} material={eyeHlMat} position={[-0.025, 0.035, 0.08]} frustumCulled={false} />
             </mesh>
           </group>
         </mesh>
-      </group>
-
-      <group ref={tailGroupRef} position={[0, 0, 0]} renderOrder={12}>
-        {Array.from({ length: TAIL_COUNT }, (_, i) => (
-          <mesh
-            key={i}
-            ref={(el) => {
-              tailSegRefs.current[i] = el;
-            }}
-            geometry={tailGeos[i]}
-            material={tailMat}
-            frustumCulled={false}
-          >
-            <mesh geometry={tailGeos[i]} material={outlineMat} scale={[1.15, 1.15, 1.15]} frustumCulled={false} />
-          </mesh>
-        ))}
+        <mesh name="RunnerTail" geometry={tailGeo} material={tailMat} frustumCulled={false} />
       </group>
     </group>
   );

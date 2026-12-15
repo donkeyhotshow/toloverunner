@@ -61,7 +61,6 @@ export const WorldLevelManager: React.FC = React.memo(() => {
     // State & Distance Tracking
     const accumulatedScoreDistance = useRef(0);
     const accumulatedScoreDt = useRef(0); // accumulated time for increaseDistance sync
-    const lastStoreUpdate = useRef(0);
     const lastLoggedDistanceRef = useRef(0);
     // Fixed-timestep game loop (replaces manual timerAccumulator + while-loop)
     const gameLoopRef = useRef(new GameLoop());
@@ -103,7 +102,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
     useEffect(() => {
         if (!isPlaying) return;
 
-        const callback = (delta: number, time: number) => {
+        const callback = (delta: number) => {
             try {
                 const safeDelta = safeDeltaTime(delta, SAFETY_CONFIG.MAX_DELTA_TIME, 0.001);
                 // `speed` from the store already includes SPEED_BOOST_FACTOR via
@@ -140,15 +139,15 @@ export const WorldLevelManager: React.FC = React.memo(() => {
                     eventBus.emit('world:origin-reset', { offset });
                 }
 
-                // Sync Store (Throttled 0.2s for smoother speed/score updates)
-                if (time - lastStoreUpdate.current > 0.2) {
+                // Use simulation time: R3F resets its render clock when switching
+                // the frame loop between active rendering and pause.
+                if (accumulatedScoreDt.current >= 0.2) {
                     useStore.getState().increaseDistance(
                         accumulatedScoreDistance.current,
                         accumulatedScoreDt.current
                     );
                     accumulatedScoreDistance.current = 0;
                     accumulatedScoreDt.current = 0;
-                    lastStoreUpdate.current = time;
 
                     eventBus.emit('world:speed-changed', { speed: currentSpeed });
                 }

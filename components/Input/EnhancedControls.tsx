@@ -5,7 +5,7 @@
  * Enhanc Controls - Advanced Input System with Haptic Feedback
  */
 
-import React, { useEffect, useCallback } from 'react';
+import React, { useEffect, useCallback, useRef } from 'react';
 import { useStore } from '../../store';
 import { GameStatus } from '../../types';
 import { debugLog } from '../../utils/debug';
@@ -16,7 +16,7 @@ import { useCombatSystem } from '../Gameplay/Combat/useCombatSystem';
 interface InputState {
     keys: Set<string>;
     mouse: { x: number; y: number; buttons: number };
-    touch: { active: boolean; startX: number; startY: number; currentX: number; currentY: number };
+    touch: { active: boolean; id: number; startX: number; startY: number; currentX: number; currentY: number };
     gamepad: Gamepad | null;
 }
 
@@ -32,7 +32,7 @@ export class EnhancedInputManager {
     private inputState: InputState = {
         keys: new Set(),
         mouse: { x: 0, y: 0, buttons: 0 },
-        touch: { active: false, startX: 0, startY: 0, currentX: 0, currentY: 0 },
+        touch: { active: false, id: -1, startX: 0, startY: 0, currentX: 0, currentY: 0 },
         gamepad: null
     };
 
@@ -53,7 +53,7 @@ export class EnhancedInputManager {
         touchstart: (e: TouchEvent) => void;
         touchmove: (e: TouchEvent) => void;
         touchend: (e: TouchEvent) => void;
-        touchcancel: () => void;
+        touchcancel: (e: TouchEvent) => void;
         gamepadconnected: (e: GamepadEvent) => void;
         gamepaddisconnected: (e: GamepadEvent) => void;
     };
@@ -69,7 +69,9 @@ export class EnhancedInputManager {
             touchstart: this.handleTouchStart.bind(this),
             touchmove: this.handleTouchMove.bind(this),
             touchend: this.handleTouchEnd.bind(this),
-            touchcancel: () => { this.inputState.touch.active = false; },
+            touchcancel: (e) => {
+                if (Array.from(e.changedTouches).some(t => t.identifier === this.inputState.touch.id)) this.inputState.touch.active = false;
+            },
             gamepadconnected: this.handleGamepadConnected.bind(this),
             gamepaddisconnected: this.handleGamepadDisconnected.bind(this)
         };
@@ -119,6 +121,12 @@ export class EnhancedInputManager {
         });
     }
 
+    public resetInput() {
+        this.inputState.keys.clear();
+        this.inputState.touch.active = false;
+        this.inputBuffer.length = 0;
+    }
+
     // Обработчики клавиатуры
     private handleKeyDown(event: KeyboardEvent) {
         // Игнорируем автоповтор для игровых управляющих клавиш
@@ -128,6 +136,7 @@ export class EnhancedInputManager {
             return;
         }
 
+        if (useStore.getState().status !== GameStatus.PLAYING) return;
         this.inputState.keys.add(event.code);
         this.addToInputBuffer(event.code);
         this.triggerEvent('keydown', { code: event.code, key: event.key });
@@ -165,11 +174,12 @@ export class EnhancedInputManager {
     private handleTouchStart(event: TouchEvent) {
         if (useStore.getState().status !== GameStatus.PLAYING || this.inputState.touch.active ||
             (event.target instanceof Element && event.target.closest('button, a, input, select, textarea, [role="button"]'))) return;
-        event.preventDefault();
-        const touch = event.touches[0];
+        const touch = event.changedTouches[0];
         if (!touch) return;
+        event.preventDefault();
         this.inputState.touch = {
             active: true,
+            id: touch.identifier,
             startX: touch.clientX,
             startY: touch.clientY,
             currentX: touch.clientX,
@@ -180,10 +190,9 @@ export class EnhancedInputManager {
 
     private handleTouchMove(event: TouchEvent) {
         if (!this.inputState.touch.active) return;
-        event.preventDefault();
-
-        const touch = event.touches[0];
+        const touch = Array.from(event.changedTouches).find(t => t.identifier === this.inputState.touch.id);
         if (!touch) return;
+        event.preventDefault();
         this.inputState.touch.currentX = touch.clientX;
         this.inputState.touch.currentY = touch.clientY;
 
@@ -195,12 +204,16 @@ export class EnhancedInputManager {
 
     private handleTouchEnd(event: TouchEvent) {
         if (!this.inputState.touch.active) return;
+        const touch = Array.from(event.changedTouches).find(t => t.identifier === this.inputState.touch.id);
+        if (!touch) return;
+        this.inputState.touch.active = false;
+        if (useStore.getState().status !== GameStatus.PLAYING) return;
         event.preventDefault();
 
         const startX = this.inputState.touch.startX;
         const startY = this.inputState.touch.startY;
-        const currentX = this.inputState.touch.currentX;
-        const currentY = this.inputState.touch.currentY;
+        const currentX = touch.clientX;
+        const currentY = touch.clientY;
         const deltaX = currentX - startX;
         const deltaY = currentY - startY;
 
@@ -209,14 +222,13 @@ export class EnhancedInputManager {
         const tapThreshold = 10;
 
         if (Math.abs(deltaX) < tapThreshold && Math.abs(deltaY) < tapThreshold) {
-            this.triggerEvent('tap', { x: this.inputState.touch.currentX, y: this.inputState.touch.currentY });
+            this.triggerEvent('tap', { x: currentX, y: currentY });
         } else if (Math.abs(deltaX) > swipeThreshold || Math.abs(deltaY) > swipeThreshold) {
             const direction = this.getSwipeDirection(deltaX, deltaY);
             this.triggerEvent('swipe', { direction, deltaX, deltaY });
             this.playHaptic({ duration: 100, strongMagnitude: 0.5, weakMagnitude: 0.2 });
         }
 
-        this.inputState.touch.active = false;
         this.triggerEvent('touchend', { deltaX, deltaY });
     }
 
@@ -394,7 +406,16 @@ const inputManager = new EnhancedInputManager();
 export const EnhancedControls: React.FC = () => {
     const setLocalPlayerState = useStore(s => s.setLocalPlayerState);
     const dash = useStore(s => s.dash);
-    const { triggerAttack } = useCombatSystem(); // ⚔️ Combat Hook
+    const { triggerAttack } = useCombatSystem();
+    const jumpRelease = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const cancelJumpRelease = useCallback(() => clearTimeout(jumpRelease.current), []);
+    const pulseJump = useCallback((duration: number) => {
+        cancelJumpRelease();
+        useStore.getState().jump();
+        jumpRelease.current = setTimeout(() => {
+            if (useStore.getState().status === GameStatus.PLAYING) useStore.getState().stopJump();
+        }, duration);
+    }, [cancelJumpRelease]);
 
     // Define all callbacks at the top level
     const handleMovement = useCallback((data: { code: string }) => {
@@ -419,7 +440,8 @@ export const EnhancedControls: React.FC = () => {
         // isJumping:true in the store, which would cause requestJump() to fire again on
         // the next physics tick (double-consuming jumpsRemaining).
         if (data.code === 'Space' || data.code === 'ArrowUp' || data.code === 'KeyW') {
-            store.jump(); // Trigger physics jump via eventBus (single path)
+            cancelJumpRelease();
+            store.jump();
             triggerAttack('up'); // ⚔️ Trigger UP Attack
             inputManager.playHaptic({ duration: 100, strongMagnitude: 0.5, weakMagnitude: 0.2 });
             if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('player-jump'));
@@ -436,14 +458,13 @@ export const EnhancedControls: React.FC = () => {
         if (data.code === 'ShiftLeft' || data.code === 'ShiftRight') {
             dash();
         }
-    }, [setLocalPlayerState, triggerAttack, dash]);
+    }, [setLocalPlayerState, triggerAttack, dash, cancelJumpRelease]);
 
     const handleKeyUp = useCallback((data: { code: string }) => {
         // Allow key up to reset state even during countdown
         const store = useStore.getState();
         if (data.code === 'Space' || data.code === 'ArrowUp' || data.code === 'KeyW') {
-            store.setLocalPlayerState({ isJumping: false });
-            store.stopJump(); // Stop physics jump
+            store.stopJump();
         }
         if (data.code === 'ArrowDown' || data.code === 'KeyS') {
             store.setLocalPlayerState({ isSliding: false });
@@ -454,33 +475,24 @@ export const EnhancedControls: React.FC = () => {
     const handleSwipe = useCallback((data: { direction: string }) => {
         const store = useStore.getState();
         switch (data.direction) {
+            case 'left':
+                handleMovement({ code: 'ArrowLeft' });
+                break;
+            case 'right':
+                handleMovement({ code: 'ArrowRight' });
+                break;
             case 'up':
-                // B-02: route through eventBus only — no store.isJumping duplicate
-                store.jump();
+                pulseJump(200);
                 triggerAttack('up');
-                setTimeout(() => store.stopJump(), 200);
                 break;
             case 'down':
-                // If in air, trigger the "DOWN" part of Jump Attack
-                if (store.localPlayerState.isJumping) {
-                    triggerAttack('down');
-                } else {
-                    store.setLocalPlayerState({ isSliding: true });
-                    triggerAttack('down');
-                }
-                break;
-            case 'forward':
-                store.dash();
+                if (!store.localPlayerState.isJumping) store.setLocalPlayerState({ isSliding: true });
+                triggerAttack('down');
                 break;
         }
-    }, [triggerAttack]);
+    }, [handleMovement, pulseJump, triggerAttack]);
 
-    const handleTap = useCallback(() => {
-        const store = useStore.getState();
-        // B-02: single path through eventBus
-        store.jump();
-        setTimeout(() => store.stopJump(), 150);
-    }, []);
+    const handleTap = useCallback(() => pulseJump(150), [pulseJump]);
 
     const handleGamepadButton = useCallback((data: { index: number }) => {
         const store = useStore.getState();
@@ -506,8 +518,9 @@ export const EnhancedControls: React.FC = () => {
         const resetInputState = () => {
             const store = useStore.getState();
             // Flush InputManager's internal held-key set so no ghost presses survive
-            inputManager['inputState']?.keys.clear();
-            store.setLocalPlayerState({ isSliding: false, isJumping: false });
+            inputManager.resetInput();
+            cancelJumpRelease();
+            store.setLocalPlayerState({ isSliding: false });
             store.stopJump();
         };
 
@@ -516,14 +529,19 @@ export const EnhancedControls: React.FC = () => {
             if (document.hidden) resetInputState();
         };
 
+        const unsubscribe = useStore.subscribe((state, previous) => {
+            if (previous.status === GameStatus.PLAYING && state.status !== GameStatus.PLAYING) resetInputState();
+        });
         window.addEventListener('blur', resetInputState);
         document.addEventListener('visibilitychange', handleVisibilityChange);
 
         return () => {
+            unsubscribe();
+            cancelJumpRelease();
             window.removeEventListener('blur', resetInputState);
             document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
-    }, []);
+    }, [cancelJumpRelease]);
 
     // Register gamepad update in game loop
     useEffect(() => {
@@ -540,14 +558,7 @@ export const EnhancedControls: React.FC = () => {
     // Subscribe to one-shot input events
     useEffect(() => {
         const handleKeyDownInternal = (data: { code: string }) => {
-            // Allow jump/slide input even during countdown for responsive controls
-            const store = useStore.getState();
-            const isGameKey = data.code === 'Space' || data.code === 'ArrowUp' || data.code === 'KeyW' ||
-                data.code === 'ArrowDown' || data.code === 'KeyS' || data.code === 'ShiftLeft' || data.code === 'ShiftRight';
-
-            if (isGameKey || store.status === GameStatus.PLAYING) {
-                handleMovement(data);
-            }
+            if (useStore.getState().status === GameStatus.PLAYING) handleMovement(data);
         };
 
         const handleSwipeInternal = (data: { direction: string }) => {
@@ -572,40 +583,12 @@ export const EnhancedControls: React.FC = () => {
             inputManager.off('speed-combo', handleSpeedCombo);
 
             // Сбрасываем состояния при размонтировании
-            setLocalPlayerState({ isJumping: false, isSliding: false });
+            setLocalPlayerState({ isSliding: false });
         };
     }, [handleMovement, handleSwipe, handleTap, handleGamepadButton, handleSpeedCombo, handleKeyUp, setLocalPlayerState]);
 
-    // Robust Polling for "Is Down" states - moved to playerUpdate callback
-    // This ensures correct execution order relative to physics (Logic -> Physics -> Render)
-    useEffect(() => {
-        const playerUpdateCallback = () => {
-            const store = useStore.getState();
-            // Allow polling during countdown and playing for responsive controls
-            if (store.status !== GameStatus.PLAYING && store.status !== GameStatus.COUNTDOWN) return;
-
-            const isCurrentlySliding = inputManager.isKeyPressed('KeyS') || inputManager.isKeyPressed('ArrowDown');
-            const isCurrentlyJumping = inputManager.isKeyPressed('Space') || inputManager.isKeyPressed('KeyW') || inputManager.isKeyPressed('ArrowUp');
-
-            // Only update store if the logical state changed to avoid redundant set() calls
-            if (isCurrentlySliding !== store.localPlayerState.isSliding) {
-                store.setLocalPlayerState({ isSliding: isCurrentlySliding });
-            }
-
-            // For jumping, we also let stopJump() be handled by physics if needed, 
-            // but syncing the boolean here ensures visual consistency.
-            if (isCurrentlyJumping !== store.localPlayerState.isJumping) {
-                store.setLocalPlayerState({ isJumping: isCurrentlyJumping });
-                if (!isCurrentlyJumping) {
-                    store.stopJump();
-                }
-            }
-        };
-
-        registerGameLoopCallback('playerUpdate', playerUpdateCallback);
-        return () => unregisterGameLoopCallback('playerUpdate', playerUpdateCallback);
-    }, []);
-
+    // Physics publishes jump and slide state. Keyboard polling must never
+    // overwrite that state: doing so cancels touch and gamepad actions every frame.
     return null;
 };
 

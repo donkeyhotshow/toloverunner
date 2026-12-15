@@ -18,6 +18,7 @@ import { useRef } from 'react';
 import * as THREE from 'three';
 import { ToonSperm } from './ToonSperm';
 import { useStore } from '../../store';
+import { GameStatus } from '../../types';
 import { getPhysicsStabilizer } from '../../core/physics/PhysicsStabilizer';
 import { damp } from '../../utils/damp';
 
@@ -41,29 +42,31 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
   const animStateRef = useRef<AnimState>('run');
   const landSquashRef = useRef(0);
   const lateralTiltRef = useRef(0);
-  const isJumping = useStore(s => s.localPlayerState.isJumping);
+  const slidingRef = useRef(false);
+  const lastX = useRef<number | null>(null);
+  const lastGrounded = useRef(true);
+  const animationTime = useRef(0);
+  const groundOffset = useRef(MODEL_Y_OFFSET);
+  const frozen = useStore(s => s.status === GameStatus.PAUSED);
 
-  useFrame(({ clock }, delta) => {
+  useFrame((_, rawDelta) => {
+    if (frozen || !groupRef.current) return;
+    const delta = Math.min(rawDelta, 1 / 20);
+    animationTime.current += delta;
     const interpolated = getPhysicsStabilizer().getInterpolatedState();
     const storeState = useStore.getState().localPlayerState;
 
     const physX = interpolated ? interpolated.position.x : storeState.position[0];
     const physY = interpolated ? interpolated.position.y : storeState.position[1];
     const velY  = interpolated ? interpolated.velocity.y  : 0;
-    const velX  = interpolated ? interpolated.velocity.x  : 0;
+    const velX = lastX.current !== null && delta > 0 ? (physX - lastX.current) / delta : 0;
+    lastX.current = physX;
+    slidingRef.current = storeState.isSliding;
     const onGround = interpolated ? interpolated.isGrounded : !storeState.isJumping;
 
-    const prev = animStateRef.current;
-    let next: AnimState;
-    if (!onGround && velY > 0.5)       next = 'jump';
-    else if (!onGround && velY < -0.5) next = 'fall';
-    else                               next = 'run';
-
-    if (prev === 'fall' && onGround) {
-      next = 'land';
-      landSquashRef.current = 1.0;
-    }
-    animStateRef.current = next;
+    if (onGround && !lastGrounded.current) landSquashRef.current = 1;
+    lastGrounded.current = onGround;
+    animStateRef.current = onGround ? 'run' : velY >= 0 ? 'jump' : 'fall';
 
     if (landSquashRef.current > 0) {
       landSquashRef.current = Math.max(0, landSquashRef.current - delta * 6.5);
@@ -72,29 +75,26 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
     const targetTilt = THREE.MathUtils.clamp(velX / 12.0, -1, 1);
     lateralTiltRef.current = damp(lateralTiltRef.current, targetTilt, 10, delta);
 
-    if (!groupRef.current) return;
-    const visualAlpha = 1 - Math.exp(-16 * Math.min(delta, 1 / 20));
-    groupRef.current.position.x = THREE.MathUtils.lerp(groupRef.current.position.x, physX, visualAlpha);
-
-    const bob = onGround
-      ? Math.sin(clock.elapsedTime * BOB_SPEED) * BOB_AMPLITUDE
+    const bob = onGround && !slidingRef.current
+      ? Math.sin(animationTime.current * BOB_SPEED) * BOB_AMPLITUDE
       : 0;
 
-    groupRef.current.position.y = THREE.MathUtils.lerp(
-      groupRef.current.position.y,
-      physY + MODEL_Y_OFFSET + bob,
-      visualAlpha
-    );
+    // Physics already supplies interpolated coordinates. Do not smooth them a
+    // second time, or the visible avatar trails its actual collision position.
+    groupRef.current.position.x = physX;
+    groundOffset.current = damp(groundOffset.current, slidingRef.current ? 0.27 : MODEL_Y_OFFSET, 24, delta);
+    groupRef.current.position.y = physY + groundOffset.current + bob;
   });
 
   if (!visible) return null;
 
   return (
-    <group ref={groupRef} name="PlayerController" frustumCulled={false}>
+    <group ref={groupRef} name="PlayerController" position={[0, MODEL_Y_OFFSET, 0]} frustumCulled={false}>
       <ToonSperm
         speed={speed}
         scale={1}
-        isJumping={isJumping}
+        sliding={slidingRef}
+        frozen={frozen}
         animState={animStateRef}
         landSquash={landSquashRef}
         lateralTilt={lateralTiltRef}
