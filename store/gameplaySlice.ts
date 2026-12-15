@@ -104,6 +104,7 @@ export const createGameplaySlice: StateCreator<GameState, [], [], GameplaySlice>
             set((s) => ({
                 score: Math.min(GAMEPLAY_CONFIG.MAX_SCORE, s.score + 500),
                 genesCollected: s.genesCollected + 1,
+                runGenes: s.runGenes + 1,
                 gems: s.gems + 1,
                 momentum: Math.min(2.0, s.momentum + 0.1)
             }));

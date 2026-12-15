@@ -1,6 +1,6 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React from 'react';
 import { useStore } from '../../../store';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { FEATURE_FLAGS } from '../../../constants';
 
 export const ComicTopBar: React.FC = () => {
@@ -8,35 +8,8 @@ export const ComicTopBar: React.FC = () => {
     const lives = useStore(s => typeof s.lives === 'number' ? s.lives : 0);
     const maxLives = useStore(s => (typeof s.maxLives === 'number' && s.maxLives > 0) ? s.maxLives : 3);
     const distance = useStore(s => typeof s.distance === 'number' ? s.distance : 0);
-    const sessionStartTime = useStore(s => s.sessionStartTime);
-    const [timeDisplay, setTimeDisplay] = useState('00:00');
-
-    // Score popup
-    const [scorePopup, setScorePopup] = useState<{ value: number; key: number } | null>(null);
-    const prevScore = useRef(score);
-
-    useEffect(() => {
-        if (!sessionStartTime) return undefined;
-        const interval = setInterval(() => {
-            const elapsed = Math.floor((Date.now() - sessionStartTime) / 1000);
-            const m = Math.floor(elapsed / 60).toString().padStart(2, '0');
-            const s = (elapsed % 60).toString().padStart(2, '0');
-            setTimeDisplay(`${m}:${s}`);
-        }, 1000);
-        return () => clearInterval(interval);
-    }, [sessionStartTime]);
-
-    useEffect(() => {
-        if (score > prevScore.current && score > 0) {
-            const inc = score - prevScore.current;
-            setScorePopup({ value: inc, key: Date.now() });
-            const t = setTimeout(() => setScorePopup(null), 1000);
-            prevScore.current = score;
-            return () => clearTimeout(t);
-        }
-        prevScore.current = score;
-        return undefined;
-    }, [score]);
+    const elapsed = useStore(s => Math.floor(s.gameClock));
+    const timeDisplay = `${Math.floor(elapsed / 60).toString().padStart(2, '0')}:${(elapsed % 60).toString().padStart(2, '0')}`;
 
     const handlePause = () => {
         window.dispatchEvent(new Event('toggle-pause'));
@@ -53,12 +26,12 @@ export const ComicTopBar: React.FC = () => {
                     <motion.div 
                         initial={{ opacity: 0, y: -20 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="relative min-w-[132px] bg-slate-950/80 backdrop-blur-xl border border-cyan-200/20 px-4 py-3 flex items-center gap-3 rounded-2xl shadow-2xl ring-1 ring-white/10"
+                        className="relative min-w-0 sm:min-w-[132px] bg-slate-950/80 backdrop-blur-xl border border-cyan-200/20 px-2 py-2 sm:px-4 sm:py-3 flex items-center gap-3 rounded-2xl shadow-2xl ring-1 ring-white/10"
                     >
-                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-300/15 text-xs font-black tracking-tight text-cyan-200">PTS</span>
+                        <span className="hidden sm:flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-300/15 text-xs font-black tracking-tight text-cyan-200">PTS</span>
                         <div className="flex flex-col">
-                            <span className="text-[10px] font-bold text-white/60 uppercase tracking-widest leading-none">SCORE</span>
-                            <motion.span 
+                            <span className="text-[10px] font-bold text-white/60 uppercase tracking-widest leading-none">ОЧКИ</span>
+                            <motion.span data-testid="score"
                                 key={score}
                                 initial={{ scale: 1.2, color: '#fff' }}
                                 animate={{ scale: 1, color: '#e2e8f0' }}
@@ -68,19 +41,6 @@ export const ComicTopBar: React.FC = () => {
                                 {score.toLocaleString()}
                             </motion.span>
                         </div>
-                        {/* Score increment popup */}
-                        <AnimatePresence>
-                            {scorePopup && (
-                                <motion.span
-                                    initial={{ scale: 0, y: 10, opacity: 0 }}
-                                    animate={{ scale: 1, y: 0, opacity: 1 }}
-                                    exit={{ scale: 0, y: -10, opacity: 0 }}
-                                    className="absolute -bottom-2 left-1/2 -translate-x-1/2 text-sm font-bold text-cyan-300 drop-shadow-md pointer-events-none whitespace-nowrap z-20"
-                                >
-                                    +{scorePopup.value}
-                                </motion.span>
-                            )}
-                        </AnimatePresence>
                     </motion.div>
                     
                     {/* Distance Panel */}
@@ -90,8 +50,9 @@ export const ComicTopBar: React.FC = () => {
                         transition={{ delay: 0.1 }}
                         className="relative bg-slate-950/65 backdrop-blur-xl border border-white/10 px-4 py-2 flex items-center gap-3 rounded-xl shadow-xl self-start"
                     >
-                        <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-200/70">DIST</span>
+                        <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-200/70">МЕТРИ</span>
                         <motion.span 
+                            data-testid="distance"
                             key={Math.floor(distance / 10)}
                             className="text-lg font-medium text-white tabular-nums tracking-wider"
                         >
@@ -105,7 +66,9 @@ export const ComicTopBar: React.FC = () => {
                     initial={{ opacity: 0, y: -20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.2 }}
-                    className="flex items-center gap-2 bg-slate-950/80 backdrop-blur-xl border border-rose-200/20 px-4 py-2 rounded-2xl shadow-2xl"
+                    data-testid="health"
+                    aria-label={`Життя: ${lives} з ${maxLives}`}
+                    className="flex items-center gap-1 sm:gap-2 bg-slate-950/80 backdrop-blur-xl border border-rose-200/20 px-4 py-2 rounded-2xl shadow-2xl"
                 >
                     {Array.from({ length: Math.max(1, Math.min(10, maxLives)) }).map((_, i) => (
                         <motion.div
@@ -128,10 +91,10 @@ export const ComicTopBar: React.FC = () => {
                         initial={{ opacity: 0, x: 20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: 0.15 }}
-                        className="relative bg-black/20 backdrop-blur-md border border-white/20 px-5 py-2 flex items-center gap-3 rounded-xl shadow-lg ring-1 ring-white/10"
+                        className="relative bg-black/20 backdrop-blur-md border border-white/20 px-2 sm:px-5 py-2 flex items-center gap-2 rounded-xl shadow-lg ring-1 ring-white/10"
                     >
-                        <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-200/70">TIME</span>
-                        <span className="text-xl font-medium text-white tabular-nums min-w-[60px] text-center">
+                        <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-200/70">ЧАС</span>
+                        <span className="text-xl font-medium text-white tabular-nums min-w-[42px] sm:min-w-[60px] text-center">
                             {timeDisplay}
                         </span>
                     </motion.div>
@@ -144,6 +107,8 @@ export const ComicTopBar: React.FC = () => {
                         whileHover={{ scale: 1.05, backgroundColor: 'rgba(255,255,255,0.3)' }}
                         whileTap={{ scale: 0.95 }}
                         onClick={handlePause}
+                        data-testid="pause-button"
+                        aria-label="Пауза"
                         className="bg-black/20 backdrop-blur-md border border-white/20 w-12 h-12 flex items-center justify-center text-white rounded-xl shadow-lg transition-colors pointer-events-auto cursor-pointer"
                     >
                         <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" className="drop-shadow-md">

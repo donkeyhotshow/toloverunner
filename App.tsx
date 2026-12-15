@@ -197,7 +197,7 @@ const AppContent: React.FC = () => {
 
           <Suspense fallback={null}>
             <Canvas
-              data-testid="game-canvas"
+              data-testid="game-viewport"
               shadows={false}
               // Cap DPR to keep frame pacing stable on high-density displays.
               dpr={[1, 1.5]}
@@ -240,6 +240,7 @@ const AppContent: React.FC = () => {
                   debugLog('WebGL context restored');
                 };
                 if (canvas) {
+                  canvas.dataset.testid = 'game-canvas';
                   canvas.addEventListener('webglcontextlost', handleContextLost, false);
                   canvas.addEventListener('webglcontextrestored', handleContextRestored, false);
                 }

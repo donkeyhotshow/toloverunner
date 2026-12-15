@@ -45,7 +45,11 @@ const DOWN_ATTACK_EFFECTIVE: string[] = ['BACTERIA_LOW', 'BACTERIA_MID', 'BACTER
 
 export const useCombatSystem = () => {
     const combatScoreRef = useRef<number>(0);
-    const { setAttack, incrementCombo, resetCombo, activateSpeedBoost, setLocalPlayerState } = useStore();
+    const setAttack = useStore(s => s.setAttack);
+    const incrementCombo = useStore(s => s.incrementCombo);
+    const resetCombo = useStore(s => s.resetCombo);
+    const activateSpeedBoost = useStore(s => s.activateSpeedBoost);
+    const setLocalPlayerState = useStore(s => s.setLocalPlayerState);
 
     // Trigger attack - called from swipe input
     const triggerAttack = useCallback((direction: 'up' | 'down') => {

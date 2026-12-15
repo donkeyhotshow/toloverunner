@@ -68,7 +68,7 @@ export const HUD: React.FC = React.memo(() => {
 
                 <TutorialHint />
 
-                {'ontouchstart' in window && <MobileControls />}
+                {status === GameStatus.PLAYING && <MobileControls />}
             </div>
 
             <div

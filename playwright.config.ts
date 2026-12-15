@@ -2,6 +2,10 @@ process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY = '1';
 
 import { defineConfig, devices } from '@playwright/test';
 
+const port = Number(process.env.E2E_PORT || 3000);
+const origin = `http://127.0.0.1:${port}`;
+const browserPath = process.env.E2E_CHROMIUM_PATH;
+
 export default defineConfig({
   testDir: './tests/e2e',
   timeout: 120 * 1000,
@@ -14,14 +18,18 @@ export default defineConfig({
   workers: 1,
   reporter: [['list']],
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL: origin,
+    launchOptions: {
+      ...(browserPath ? { executablePath: browserPath } : {}),
+      args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', ...(browserPath ? ['--no-zygote', '--in-process-gpu', '--use-gl=angle', '--ignore-gpu-blocklist'] : [])],
+    },
     trace: 'on-first-retry',
     video: 'retain-on-failure',
     screenshot: 'on',
   },
   webServer: {
-    command: process.env.CI ? 'npm run build && npx vite preview --port 3000' : 'npm run dev',
-    url: 'http://localhost:3000',
+    command: process.env.E2E_USE_DIST || process.env.CI ? `npx vite preview --host 127.0.0.1 --strictPort --port ${port}` : `npx vite --host 127.0.0.1 --strictPort --port ${port}`,
+    url: origin,
     reuseExistingServer: !process.env.CI,
     timeout: (process.env.CI ? 120 : 60) * 1000,
   },

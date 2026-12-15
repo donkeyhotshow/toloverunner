@@ -206,7 +206,7 @@ export const MainMenuScreen: React.FC = () => {
                         }}
                     >
                         <Trophy size={18} />
-                        МАГАЗИН
+                        ЛАБОРАТОРІЯ
                     </button>
 
                     <button

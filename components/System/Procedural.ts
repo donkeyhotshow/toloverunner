@@ -156,6 +156,7 @@ export class ProceduralSystem {
         };
 
         // Current generation pointer within this batch (integer steps for stability)
+        const laneLimit = Math.max(0, Math.floor((laneCount - 1) / 2));
         let currentZ = Math.round(startZ / 2) * 2; // snap to 2-unit grid for stability
         const targetZ = currentZ - BATCH_LENGTH;
 
@@ -169,7 +170,7 @@ export class ProceduralSystem {
 
             if (!pattern || pattern.items.length === 0) {
                 const fillerType = TYPE_MAP_KEYS.GENE;
-                pushObj(fillerType, (this.generator.random() - 0.5) * 8, 0.5, currentZ - 5, '#444444', 0.5, 0.5);
+                pushObj(fillerType, (Math.floor(this.generator.random() * (laneLimit * 2 + 1)) - laneLimit) * LANE_WIDTH, 0.5, currentZ - 5, '#444444', 0.5, 0.5);
                 
                 currentZ -= 20;
                 currentZ = Math.floor(currentZ);
@@ -178,7 +179,9 @@ export class ProceduralSystem {
 
             pattern.items.forEach(item => {
                 const typeId = TYPE_MAP_KEYS[item.type] || 0;
-                const lane = Math.max(-2, Math.min(2, item.lane));
+                // Drop former outer-lane entries rather than piling them on the inner lanes.
+                if (Math.abs(item.lane) > laneLimit) return;
+                const lane = item.lane;
                 
                 const z = currentZ - item.zOffset;
                 

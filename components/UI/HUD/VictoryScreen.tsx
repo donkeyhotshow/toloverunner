@@ -11,7 +11,8 @@ export const VictoryScreen: React.FC = () => {
     const restartGame = useStore(s => s.restartGame);
     const score = useStore(s => (typeof s.score === 'number' ? s.score : 0));
     const distance = useStore(s => (typeof s.distance === 'number' ? s.distance : 0));
-    const genesCollected = useStore(s => (typeof s.genesCollected === 'number' ? s.genesCollected : 0));
+    const genesCollected = useStore(s => (typeof s.runGenes === 'number' ? s.runGenes : 0));
+    const timePlayed = useStore(s => s.timePlayed);
     const endGameSession = useStore(s => s.endGameSession);
 
     // Record the session exactly once when the victory screen appears.
@@ -21,11 +22,12 @@ export const VictoryScreen: React.FC = () => {
     useEffect(() => {
         if (hasRecordedRef.current) return;
         hasRecordedRef.current = true;
-        endGameSession(Number(score), 0);
-    }, [score, endGameSession]);
+        endGameSession(Number(score), Math.round(timePlayed * 1000));
+    }, [score, timePlayed, endGameSession]);
 
     return (
         <div
+            data-testid="victory-screen"
             className="absolute inset-0 flex items-center justify-center p-4 pointer-events-auto select-none"
             style={{
                 zIndex: UI_LAYERS.MODAL_CONTENT,
@@ -50,7 +52,7 @@ export const VictoryScreen: React.FC = () => {
                 transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                 className="relative z-10 w-full max-w-sm"
             >
-                <ComicPanel variant="gradient" glow className="p-8 pb-10 overflow-visible">
+                <ComicPanel variant="gradient" glow className="p-5 sm:p-8 overflow-visible">
                     {/* Comic shine effect */}
                     <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-yellow-400/20 via-transparent to-yellow-600/20 pointer-events-none rounded-[inherit]" />
                     
@@ -74,13 +76,13 @@ export const VictoryScreen: React.FC = () => {
                     </motion.div>
 
                     {/* Title */}
-                    <h1 className="text-center font-bangers text-7xl text-stroke-black text-[#ffd700] mb-2 transform -rotate-1 drop-shadow-[6px_6px_0_#000] mt-4 relative z-10">
-                        VICTORY!
+                    <h1 className="text-center font-bangers text-4xl sm:text-6xl text-stroke-black text-[#ffd700] mb-2 transform -rotate-1 drop-shadow-[6px_6px_0_#000] mt-4 relative z-10">
+                        ПЕРЕМОГА!
                     </h1>
                     
                     <p className="text-center text-sm font-black text-black/50 uppercase tracking-widest mb-8 flex items-center justify-center gap-2">
                         <Sparkles className="w-4 h-4 text-[#ffd700]" />
-                        You survived the gauntlet!
+                        Ціль досягнуто
                         <Sparkles className="w-4 h-4 text-[#ffd700]" />
                     </p>
 
@@ -94,7 +96,7 @@ export const VictoryScreen: React.FC = () => {
                         <div className="absolute inset-0 bg-halftone-white opacity-10" />
                         <div className="relative z-10">
                             <div className="text-[10px] font-black text-yellow-400/70 uppercase tracking-widest mb-1 flex items-center justify-center gap-1">
-                                <Trophy className="w-3 h-3" /> FINAL SCORE
+                                <Trophy className="w-3 h-3" /> ПІДСУМКОВІ ОЧКИ
                             </div>
                             <div className="font-bangers text-6xl text-[#ffd700] text-stroke-black drop-shadow-[2px_2px_0_#000] leading-none">
                                 {Math.floor(Number(score)).toLocaleString()}
@@ -103,7 +105,7 @@ export const VictoryScreen: React.FC = () => {
                     </motion.div>
 
                     {/* Stats grid */}
-                    <div className="grid grid-cols-2 gap-3 mb-8">
+                    <div className="grid grid-cols-2 gap-2 mb-4">
                         <motion.div 
                             initial={{ scale: 0.8, opacity: 0, x: -20 }}
                             animate={{ scale: 1, opacity: 1, x: 0 }}
@@ -112,7 +114,7 @@ export const VictoryScreen: React.FC = () => {
                         >
                             <div className="absolute inset-0 bg-halftone opacity-10" />
                             <div className="relative z-10">
-                                <div className="text-[10px] font-black uppercase mb-1 tracking-tighter opacity-70">DISTANCE</div>
+                                <div className="text-[10px] font-black uppercase mb-1 tracking-tighter opacity-70">ДИСТАНЦІЯ</div>
                                 <div className="font-bangers text-2xl leading-none">{Math.floor(Number(distance))}m</div>
                             </div>
                         </motion.div>
@@ -124,7 +126,7 @@ export const VictoryScreen: React.FC = () => {
                         >
                             <div className="absolute inset-0 bg-halftone opacity-10" />
                             <div className="relative z-10">
-                                <div className="text-[10px] font-black uppercase mb-1 tracking-tighter opacity-70">GENES</div>
+                                <div className="text-[10px] font-black uppercase mb-1 tracking-tighter opacity-70">ГЕНИ</div>
                                 <div className="font-bangers text-2xl leading-none">{Number(genesCollected)}</div>
                             </div>
                         </motion.div>
@@ -140,7 +142,7 @@ export const VictoryScreen: React.FC = () => {
                             glow
                             className="w-full text-3xl h-20"
                         >
-                            <RotateCcw className="w-6 h-6" /> ONE MORE!
+                            <RotateCcw className="w-6 h-6" /> ЩЕ ОДИН ЗАБІГ
                         </ComicButton>
 
                         <ComicButton
@@ -149,7 +151,7 @@ export const VictoryScreen: React.FC = () => {
                             size="md"
                             className="w-full border-black/50 text-black/70 hover:bg-black/5 hover:text-black"
                         >
-                            <Home className="w-5 h-5" /> EXIT MENU
+                            <Home className="w-5 h-5" /> ДО МЕНЮ
                         </ComicButton>
                     </div>
 

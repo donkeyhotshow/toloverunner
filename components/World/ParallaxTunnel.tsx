@@ -10,7 +10,7 @@ import { eventBus } from '../../utils/eventBus';
 
 const PATTERN_LENGTH = 200.0;
 
-export const ParallaxTunnel: React.FC<{ totalDistance?: number }> = ({ totalDistance: _totalDistance = 0 }) => {
+export const ParallaxTunnel: React.FC = () => {
   const tunnelRef = useRef<THREE.Mesh>(null);
   const scrollAccumRef = useRef(0);
 

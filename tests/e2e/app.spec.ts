@@ -1,19 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { openRunner, gameCanvas } from './support';
 
-test.describe('App E2E smoke', () => {
-  test('loads and shows UI after init', async ({ page }) => {
-    await page.goto('http://localhost:5173', { waitUntil: 'domcontentloaded' });
-    // Wait for loading screen then for UI to appear
-    await expect(page.locator('text=LOADING...')).toBeVisible();
-    // Wait up to 5s for app init
-    await page.waitForTimeout(500);
-    // Check canvas presence and HUD after some time
-    await page.waitForSelector('canvas', { timeout: 5000 });
-    await expect(page.locator('canvas')).toBeVisible();
-    // HUD may be present after init
-    const hud = page.locator('[data-testid="hud"]');
-    await expect(hud).toHaveCount(1).catch(() => {}); // optional
-  });
+test('startup: localized menu, initialized renderer, no uncaught errors', async ({page}) => {
+  const errors: string[] = [];
+  page.on('pageerror', err => errors.push(err.message));
+  await openRunner(page);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
+  await expect(page.getByTestId('start-button')).toHaveText('ПОЧАТИ ГРУ');
+  await expect(gameCanvas(page)).toBeVisible();
+  expect(errors).toEqual([]);
 });
-
-

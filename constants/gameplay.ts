@@ -18,7 +18,10 @@ export const RUN_SPEED_BASE = 10.0;
 export const SPAWN_DISTANCE = 200;
 export const REMOVE_DISTANCE = 20;
 export const WIN_DISTANCE = 3000;
-export const INITIAL_LIVES = 1;
+export const INITIAL_LIVES = 3;
+export const STARTING_LANES = 3;
+export const DASH_DISTANCE_FACTOR = 2;
+export const SHOP_BALANCE = { lifeCost: 8, magnetCost: 5, maxLives: 5, maxMagnetLevel: 3, magnetRadiusPerLevel: 3 } as const;
 export const MIN_ACTIVE_DISTANCE = 100;
 
 export const ACCELERATION = 0.8;

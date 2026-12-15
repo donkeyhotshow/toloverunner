@@ -11,9 +11,10 @@ export const GameOverScreen: React.FC = () => {
     const resetGame = useStore(s => s.resetGame);
     const distance = useStore(s => (typeof s.distance === 'number' ? s.distance : 0));
     const score = useStore(s => (typeof s.score === 'number' ? s.score : 0));
-    const genesCollected = useStore(s => (typeof s.genesCollected === 'number' ? s.genesCollected : 0));
+    const genesCollected = useStore(s => (typeof s.runGenes === 'number' ? s.runGenes : 0));
     const maxCombo = useStore(s => (typeof s.maxCombo === 'number' ? s.maxCombo : 0));
     const stats = useStore(s => s.stats);
+    const timePlayed = useStore(s => s.timePlayed);
     const endGameSession = useStore(s => s.endGameSession);
     const gems = useStore(s => (typeof s.gems === 'number' ? s.gems : 0));
     const revive = useStore(s => s.revive);
@@ -34,8 +35,8 @@ export const GameOverScreen: React.FC = () => {
     useEffect(() => {
         if (hasRecordedRef.current) return;
         hasRecordedRef.current = true;
-        endGameSession(Number(score), 0);
-    }, [score, endGameSession]);
+        endGameSession(Number(score), Math.round(timePlayed * 1000));
+    }, [score, timePlayed, endGameSession]);
 
     return (
         <div
@@ -65,7 +66,7 @@ export const GameOverScreen: React.FC = () => {
                 transition={{ duration: 0.5, type: 'spring', bounce: 0.5 }}
                 className="relative z-10 w-full max-w-sm"
             >
-                <ComicPanel variant="gradient" className="p-8 overflow-visible">
+                <ComicPanel variant="gradient" className="p-5 sm:p-8 overflow-visible">
                     {/* Comic shine */}
                     <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-red-500/10 via-transparent to-black/20 pointer-events-none rounded-[inherit]" />
                     
@@ -79,12 +80,12 @@ export const GameOverScreen: React.FC = () => {
                         <span className="text-6xl relative z-10">💀</span>
                     </motion.div>
 
-                    <h1 className="text-center font-bangers text-7xl text-stroke-black text-[#ff1744] mb-2 transform -rotate-1 drop-shadow-[6px_6px_0_#000] relative z-10">
-                        WASTED!
+                    <h1 className="text-center font-bangers text-4xl sm:text-6xl text-stroke-black text-[#ff1744] mb-2 transform -rotate-1 drop-shadow-[6px_6px_0_#000] relative z-10">
+                        ЗАБІГ ЗАВЕРШЕНО
                     </h1>
                     
                     {/* Subtitle */}
-                    <p className="text-center font-black text-xs uppercase tracking-[0.3em] text-black/40 mb-6">Game Over</p>
+                    <p className="text-center font-black text-xs uppercase tracking-[0.3em] text-black/40 mb-6">Спробуй покращити результат</p>
 
                     {isNewBestScore && (
                         <motion.div
@@ -94,13 +95,13 @@ export const GameOverScreen: React.FC = () => {
                         >
                             <div className="absolute inset-0 bg-halftone opacity-10" />
                             <span className="relative z-10 text-2xl font-black font-bangers text-black flex items-center justify-center gap-2">
-                                🏆 NEW RECORD!
+                                🏆 НОВИЙ РЕКОРД!
                             </span>
                         </motion.div>
                     )}
 
                     {/* Stats grid */}
-                    <div className="grid grid-cols-2 gap-3 mb-8">
+                    <div className="grid grid-cols-2 gap-2 mb-4">
                         <motion.div 
                             initial={{ scale: 0.8, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
@@ -109,7 +110,7 @@ export const GameOverScreen: React.FC = () => {
                         >
                             <div className="absolute inset-0 bg-halftone opacity-10" />
                             <div className="relative z-10">
-                                <div className="text-[10px] font-black uppercase mb-1 tracking-tighter opacity-70">SCORE</div>
+                                <div className="text-[10px] font-black uppercase mb-1 tracking-tighter opacity-70">ОЧКИ</div>
                                 <div className="font-bangers text-3xl leading-none">{Math.floor(Number(score)).toLocaleString()}</div>
                             </div>
                         </motion.div>
@@ -121,7 +122,7 @@ export const GameOverScreen: React.FC = () => {
                         >
                             <div className="absolute inset-0 bg-halftone opacity-10" />
                             <div className="relative z-10">
-                                <div className="text-[10px] font-black uppercase mb-1 tracking-tighter opacity-70">DISTANCE</div>
+                                <div className="text-[10px] font-black uppercase mb-1 tracking-tighter opacity-70">ДИСТАНЦІЯ</div>
                                 <div className="font-bangers text-3xl leading-none">{Math.floor(Number(distance))}m</div>
                             </div>
                         </motion.div>
@@ -133,7 +134,7 @@ export const GameOverScreen: React.FC = () => {
                         >
                             <div className="absolute inset-0 bg-halftone opacity-10" />
                             <div className="relative z-10">
-                                <div className="text-[10px] font-black uppercase mb-1 tracking-tighter opacity-70">GENES</div>
+                                <div className="text-[10px] font-black uppercase mb-1 tracking-tighter opacity-70">ГЕНИ</div>
                                 <div className="font-bangers text-3xl leading-none">{Number(genesCollected)}</div>
                             </div>
                         </motion.div>
@@ -145,7 +146,7 @@ export const GameOverScreen: React.FC = () => {
                         >
                             <div className="absolute inset-0 bg-halftone-white opacity-10" />
                             <div className="relative z-10">
-                                <div className="text-[10px] font-black uppercase mb-1 tracking-tighter opacity-70">COMBO</div>
+                                <div className="text-[10px] font-black uppercase mb-1 tracking-tighter opacity-70">КОМБО</div>
                                 <div className="font-bangers text-3xl leading-none">{Number(maxCombo)}</div>
                             </div>
                         </motion.div>
@@ -161,7 +162,7 @@ export const GameOverScreen: React.FC = () => {
                                 animated
                                 className="w-full text-2xl"
                             >
-                                REVIVE (💎 1)
+                                ВІДНОВИТИСЬ (1 💎)
                             </ComicButton>
                         )}
 
@@ -174,7 +175,7 @@ export const GameOverScreen: React.FC = () => {
                             glow
                             className="w-full text-3xl py-6"
                         >
-                            <RotateCcw className="w-8 h-8" /> TRY AGAIN
+                            <RotateCcw className="w-8 h-8" /> ЩЕ РАЗ
                         </ComicButton>
 
                         <ComicButton
@@ -183,7 +184,7 @@ export const GameOverScreen: React.FC = () => {
                             size="md"
                             className="w-full border-black/50 text-black/70 hover:bg-black/5 hover:text-black"
                         >
-                            <Home className="w-5 h-5" /> MENU
+                            <Home className="w-5 h-5" /> ДО МЕНЮ
                         </ComicButton>
                     </div>
                 </ComicPanel>

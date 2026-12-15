@@ -2,9 +2,8 @@ import React, { useMemo, useEffect, useRef } from 'react';
 import { Vector3 } from 'three';
 import PhysicsEngine from '../../../core/physics/PhysicsEngine';
 import { getPhysicsStabilizer } from '../../../core/physics/PhysicsStabilizer';
-import type { CollisionResult } from '../../../core/physics/CollisionSystem';
 import { useStore } from '../../../store';
-import { LANE_WIDTH, SAFETY_CONFIG, PLAYER_PHYSICS } from '../../../constants';
+import { LANE_WIDTH, SAFETY_CONFIG, PLAYER_PHYSICS, SHOP_BALANCE } from '../../../constants';
 import { safeDeltaTime } from '../../../utils/safeMath';
 import { validateLane } from '../../../utils/laneUtils';
 import { GameObject, ObjectType, VirusTypes, WormTypes, BacteriumTypes, ImmuneTypes, MembraneTypes } from '../../../types';
@@ -30,6 +29,7 @@ export const useGamePhysics = () => {
 
     useEffect(() => {
         // Listen for jump input via eventBus (single event system — no window events)
+        getPhysicsStabilizer().resetAccumulator();
         const handleJumpInput = () => {
             physicsEngine.jump();
         };
@@ -53,7 +53,9 @@ export const useGamePhysics = () => {
         objects: GameObject[],
         totalDistanceRef: React.MutableRefObject<number>,
         _accumulatedScoreDistance: React.MutableRefObject<number>,
-        lastLoggedDistanceRef: React.MutableRefObject<number>
+        lastLoggedDistanceRef: React.MutableRefObject<number>,
+        effectiveSpeed: number,
+        isDashing: boolean
     ) => {
         // ... (existing collecting timers logic)
         for (let i = 0; i < objects.length; i++) {
@@ -93,18 +95,11 @@ export const useGamePhysics = () => {
         }
 
         const stabilizer = getPhysicsStabilizer();
-        let lastCollision: CollisionResult | null = null;
+        const touchedPickups = new Set<GameObject>();
+        const touchedObstacles = new Set<GameObject>();
 
         const safeDelta = safeDeltaTime(delta, SAFETY_CONFIG.MAX_DELTA_TIME, 0.001);
         if (safeDelta > 0.001) {
-            const currentSpeed = store.speed || 30;
-            // `speed` from the store already includes SPEED_BOOST_FACTOR via
-            // computeEffectiveSpeed — do NOT multiply by boost again here.
-            const isDashing = store.isDashing;
-
-            const dashBoost = isDashing ? 2.0 : 1.0;
-            const effectiveSpeed = currentSpeed * dashBoost;
-
             let currentPhysicsDist = totalDistanceRef.current - (safeDelta * effectiveSpeed);
 
             stabilizer.update(safeDelta, (dt: number) => {
@@ -170,11 +165,9 @@ export const useGamePhysics = () => {
                    lastLoggedDistanceRef.current = currentPhysicsDist;
                 }
 
-                if (collision && collision.hit) {
-                    lastCollision = collision;
-                } else if (collision && collision.graze) {
-                    store.graze();
-                }
+                collision?.pickupObjects?.forEach(obj => touchedPickups.add(obj));
+                if (collision?.obstacleObject) touchedObstacles.add(collision.obstacleObject);
+                if (collision?.graze && !collision.obstacleObject) store.graze();
 
                 // Trampoline and jump-over results come with hit=false, so handle them here,
                 // inside the substep, rather than after it from lastCollision.
@@ -198,7 +191,7 @@ export const useGamePhysics = () => {
 
                 // 2. Magnetic Pull Physics
                 if (store.magnetActive) {
-                    const magnetRadius = 15;
+                    const magnetRadius = 15 + Math.max(0, Math.min(SHOP_BALANCE.maxMagnetLevel, store.magnetLevel)) * SHOP_BALANCE.magnetRadiusPerLevel;
                     const pullStrength = 50;
                     const px = p.position.x;
                     const py = p.position.y;
@@ -310,25 +303,9 @@ export const useGamePhysics = () => {
         fearWasCloseRef.current = enemyIsClose;
 
         // Handle Collisions
-        const collision = lastCollision as CollisionResult | null;
-        if (collision && collision.hit && collision.object && collision.object.active) {
-            const obj = collision.object;
-            // All biological enemy families (Worm, Bacterium, Immune, Membrane, Virus) are
-            // obstacles that deal damage — they must NOT fall through to the pickup branch.
-            // Using the same pre-built Sets as the fear mechanic and magnet exclusion ensures
-            // that any new type added to types.ts arrays is automatically covered here too.
-            const isObstacleType =
-                obj.type === ObjectType.OBSTACLE ||
-                obj.type === ObjectType.OBSTACLE_JUMP ||
-                obj.type === ObjectType.OBSTACLE_SLIDE ||
-                obj.type === ObjectType.OBSTACLE_DODGE ||
-                // GDD: всі типи Вірусів — смертельні перешкоди
-                VIRUS_TYPE_SET.has(obj.type) ||
-                // All remaining biological enemy families:
-                WORM_TYPE_SET_GP.has(obj.type) ||
-                BACTERIUM_TYPE_SET_GP.has(obj.type) ||
-                IMMUNE_TYPE_SET_GP.has(obj.type) ||
-                MEMBRANE_TYPE_SET_GP.has(obj.type);
+        for (const obj of [...touchedPickups, ...touchedObstacles]) {
+            if (!obj.active || obj.collecting) continue;
+            const isObstacleType = touchedObstacles.has(obj);
 
             if (isObstacleType) {
                 const {
@@ -336,7 +313,7 @@ export const useGamePhysics = () => {
                     isImmortalityActive,
                     isInvincible,
                     lives
-                } = store;
+                } = useStore.getState();
 
                 // GDD: VirusTypes bypass shield → always deal fatal damage.
                 // Even if shieldActive, viruses still kill → visual feedback must still play.
@@ -346,7 +323,6 @@ export const useGamePhysics = () => {
 
                 // Всегда убираем препятствие при столкновении
                 obj.active = false;
-                gameObjectPool.release(obj);
 
                 if (obj.type === ObjectType.IMMUNE_PATROL && !willTakeDamage) {
                     // Імунна клітина сповільнює, навіть якщо урон не проходит
@@ -387,6 +363,7 @@ export const useGamePhysics = () => {
                         });
                     eventBus.emit('system:play-sound', { sound: 'shield', volume: 0.9 });
                 }
+                gameObjectPool.release(obj);
             } else {
                 // 🎯 SPEC: Don't release immediately, start suck-in
                 obj.collecting = 0.35;

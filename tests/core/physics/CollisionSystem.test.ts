@@ -129,3 +129,13 @@ describe('CollisionSystem', () => {
     expect(system.checkSimple(0, 0, [barrier], 0, 0, false, false).hit).toBe(true);
   });
 });
+
+it('retains a pickup and a hazard that overlap in one CCD step in either item order', () => {
+  const coin: GameObject = { id: 'coin', type: ObjectType.COIN, position: [0, 0, -2], active: true };
+  const blocker: GameObject = { id: 'blocker', type: ObjectType.OBSTACLE, position: [0, 0, -2], active: true };
+  for (const objects of [[coin, blocker], [blocker, coin]]) {
+    const hit = CollisionSystem.checkWithCCD(0, 0, 0, 0, 30, objects, 2, 0);
+    expect(hit.obstacleObject?.id).toBe('blocker');
+    expect(hit.pickupObjects?.map(x => x.id)).toEqual(['coin']);
+  }
+});

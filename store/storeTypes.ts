@@ -58,6 +58,7 @@ export interface SessionSlice {
 
   // Session Stats
   sessionStartTime: number;
+  runGenes: number;
   timePlayed: number;
   /** Wall-clock-free game time in seconds. Incremented by fixed dt each tick. Used instead of
    *  performance.now() for all gameplay timing (combo windows, graze debounce, dash chains). */

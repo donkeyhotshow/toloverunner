@@ -161,9 +161,9 @@ export const useChunkSystem = (
 
     const checkChunkGeneration = useCallback((currentTotalDistance: number) => {
         const threshold = lastChunkDistance.current - CHUNK_REQUEST_MARGIN;
-        if (currentTotalDistance <= threshold || isProcessingChunk.current) return;
+        if (currentTotalDistance <= threshold || isProcessingChunk.current || initialBatchesRemaining.current > 0) return;
         isProcessingChunk.current = true;
-        const startZ = -lastChunkDistance.current - (CHUNKS_PER_REQUEST * CHUNK_SIZE);
+        const startZ = -lastChunkDistance.current;
         if (procGen) {
             performance.mark('tolove:chunk-requested');
             procGen.requestChunk(startZ, CHUNKS_PER_REQUEST, laneCount, biome);
@@ -189,6 +189,7 @@ export const useChunkSystem = (
         obstaclesRef.current = [];
         pickupsRef.current = [];
         lastChunkDistance.current = 0;
+        isProcessingChunk.current = true;
         initialBatchesRemaining.current = 4;
 
         const requestNextInitialBatch = () => {

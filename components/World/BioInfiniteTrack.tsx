@@ -27,6 +27,7 @@ export interface BioInfiniteTrackProps {
   speed?: number;
   /** Road width */
   width?: number;
+  laneCount?: number;
   /** Single segment length */
   segmentLength?: number;
   /** Number of segments in pool */
@@ -64,7 +65,8 @@ export const BioInfiniteTrack: React.FC<BioInfiniteTrackProps> = React.memo(
   ({
     playerZ,
     speed = 10,
-    width = 10,
+    width = 6,
+    laneCount = 3,
     segmentLength = 120,
     segmentCount = 10,
     enableWalls = true,
@@ -110,6 +112,7 @@ export const BioInfiniteTrack: React.FC<BioInfiniteTrackProps> = React.memo(
             uBioCyan: { value: new THREE.Color('#FF6FB5') },
             uPulseSpeed: { value: 1.5 },
             uStripeFreq: { value: 20.0 },
+            uLanes: { value: laneCount },
             uCellScale: { value: 10.0 },
             uGlossiness: { value: 0.6 },
             uFresnelPower: { value: 3.0 },
@@ -123,7 +126,7 @@ export const BioInfiniteTrack: React.FC<BioInfiniteTrackProps> = React.memo(
           polygonOffsetFactor: 1,
           polygonOffsetUnits: 1,
         }),
-      []
+      [laneCount]
     );
 
     const wallMaterial = useMemo(
