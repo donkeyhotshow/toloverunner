@@ -15,9 +15,9 @@ import { COIN_MIN_SPACING, coinTrailLane, entersSafeLane } from './SafeCourse';
 import { INTRO_END, INTRO_LESSONS } from './IntroCourse';
 import { calculateEndlessDifficulty } from '../../core/endless/EndlessDifficultyDirector';
 
-// At the maximum effective speed (45 m/s) this gives ~0.93 s before
-// the next wave, longer than the initial jump or a full keyboard slide.
-export const MIN_WAVE_GAP = 42;
+// At the maximum effective speed (45 m/s), 38m leaves ~0.84s between
+// obstacle waves while allowing the harder patterns to demand faster actions.
+export const MIN_WAVE_GAP = 38;
 const LATER_MICROBES = ['OBSTACLE_JUMP', 'BACTERIA_HAPPY', 'OBSTACLE_SLIDE', 'OBSTACLE_DODGE'] as const;
 const PROFILE = {
     OBSTACLE_JUMP: RUNNER_HAZARDS.jump,
@@ -119,9 +119,9 @@ export class ProceduralSystem {
          // В начале: easy=1, med=0, hard=0
          // К 1000м: easy≈0.1, med≈0.4, hard≈0.5 (как в старой таблице)
          const eventPressure = this.getObstacleWaveIntensityAt(dist) * 0.25;
-         const hardBase = Math.min(0.72, 0.50 * ease + eventPressure * 0.55);
-         const insaneBase = 0.18 * ease;
-         const easyBase = Math.max(0.05, 1.0 - 0.82 * ease - eventPressure * 0.65);
+         const hardBase = Math.min(0.62, 0.42 * ease + eventPressure * 0.55);
+         const insaneBase = 0.16 * ease;
+         const easyBase = Math.max(0.05, 1.0 - 0.78 * ease - eventPressure * 0.65);
          let medBase = 1.0 - easyBase - hardBase - insaneBase;
          if (medBase < 0) medBase = 0;
 
