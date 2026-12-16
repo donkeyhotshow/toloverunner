@@ -5,6 +5,7 @@
 
 import { GameStatus, GameMode, CharacterType, PlayerState, BiomeType, SnapshotPacket } from '../types';
 import { ProceduralSystem } from '../components/System/Procedural';
+import type { UpgradeId, UpgradeLevels } from '../core/endless/UpgradeCatalog';
 
 // --- UI SLICE ---
 export interface UISlice {
@@ -253,6 +254,8 @@ export interface PlayerStats {
 
 export interface PersistenceSlice {
   stats: PlayerStats;
+  endlessUpgrades: UpgradeLevels;
+  buyEndlessUpgrade: (id: UpgradeId) => boolean;
   playerColor: string;
 
   loadData: () => void;

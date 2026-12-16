@@ -15,6 +15,9 @@ import { safeDeltaTime, isValidNumber } from '../../utils/safeMath';
 import { debugError, debugLog } from '../../utils/debug';
 import { eventBus } from '../../utils/eventBus';
 import { GameLoop } from '../../core/gameLoop';
+import { EndlessRunDiagnostics } from '../../core/endless/EndlessRunDiagnostics';
+import { dailyChallengeTracker } from '../../core/endless/DailyChallengeTracker';
+import { achievementTracker } from '../../core/endless/AchievementTracker';
 
 const ORIGIN_RESET_THRESHOLD = 5000;
 const _GRID_SNAP = 1000; // Snap recycled positions to 0.001 precision (1/1000)
@@ -68,6 +71,9 @@ export const WorldLevelManager: React.FC = React.memo(() => {
     const lastLoggedDistanceRef = useRef(0);
     // Fixed-timestep game loop (replaces manual timerAccumulator + while-loop)
     const gameLoopRef = useRef(new GameLoop());
+    const diagnosticsRef = useRef(new EndlessRunDiagnostics());
+    const lastDiagnosticDistanceRef = useRef(0);
+    const diagnosticsFinishedRef = useRef(false);
 
     // Hooks
     const trackSystem = useTrackSystem();
@@ -79,6 +85,23 @@ export const WorldLevelManager: React.FC = React.memo(() => {
         pickupsRef
     );
 
+    useEffect(() => {
+        const award = (metric: 'slideKills' | 'combo', amount: number) => {
+            const challengeReward = dailyChallengeTracker.record(metric, amount);
+            const achievementReward = achievementTracker.record(metric, amount).rewardGenes;
+            if (challengeReward + achievementReward > 0) useStore.getState().rewardGenes(challengeReward + achievementReward);
+        };
+        const offSlide = eventBus.on('player:slide-knockout', () => award('slideKills', 1));
+        const offCombo = eventBus.on('combat:combo_milestone', ({ combo }) => award('combo', combo));
+        const offDeath = eventBus.on('player:death', () => {
+            if (diagnosticsFinishedRef.current) return;
+            diagnosticsFinishedRef.current = true;
+            const state = useStore.getState();
+            diagnosticsRef.current.finish({ distance: state.distance, score: state.score, reason: 'game_over' });
+        });
+        return () => { offSlide(); offCombo(); offDeath(); };
+    }, []);
+
     // Reset Track System on play
     useEffect(() => {
         if (hasStarted) {
@@ -89,6 +112,9 @@ export const WorldLevelManager: React.FC = React.memo(() => {
             accumulatedScoreDistance.current = 0;
             accumulatedScoreDt.current = 0;
             gameLoopRef.current.reset();
+            diagnosticsRef.current.begin(useStore.getState().seed);
+            lastDiagnosticDistanceRef.current = 0;
+            diagnosticsFinishedRef.current = false;
         }
     }, [hasStarted, trackSystem]);
 
@@ -246,6 +272,17 @@ export const WorldLevelManager: React.FC = React.memo(() => {
                 // 5. Physics & Collision
                 updatePhysics(safeDelta, objects, totalDistanceRef, accumulatedScoreDistance, lastLoggedDistanceRef, state.isDashing);
 
+                const diagnosticState = useStore.getState();
+                if (diagnosticState.distance - lastDiagnosticDistanceRef.current >= 100) {
+                    diagnosticsRef.current.record({
+                        distance: diagnosticState.distance,
+                        speed: currentSpeed,
+                        activeObjects: objects.length,
+                        fps: diagnosticState.metrics.fps,
+                    });
+                    lastDiagnosticDistanceRef.current = diagnosticState.distance;
+                }
+
                 // 6. Win Condition
                 const alive = useStore.getState().lives > 0;
                 const reachedClassicFinish = reachesDistanceFinish(state.gameMode, totalDistanceRef.current, WIN_DISTANCE);
@@ -254,6 +291,11 @@ export const WorldLevelManager: React.FC = React.memo(() => {
                     store.increaseDistance(accumulatedScoreDistance.current, accumulatedScoreDt.current);
                     accumulatedScoreDistance.current = 0;
                     accumulatedScoreDt.current = 0;
+                    if (!diagnosticsFinishedRef.current) {
+                        diagnosticsFinishedRef.current = true;
+                        const finalState = useStore.getState();
+                        diagnosticsRef.current.finish({ distance: finalState.distance, score: finalState.score, reason: alive ? 'classic_finish' : 'game_over' });
+                    }
                     if (alive && reachedClassicFinish) {
                         store.rewardGenes(10);
                         store.setStatus(GameStatus.FINISHING);

@@ -9,27 +9,22 @@ export const LevelProgressBar: React.FC = React.memo(() => {
     const fillRef = React.useRef<HTMLDivElement>(null);
 
     React.useEffect(() => {
-        // Subscribe to state changes
-        const unsubscribe = useStore.subscribe(
-            (state) => {
-                const distance = state.distance;
-                const endless = state.gameMode === GameMode.ENDLESS;
-                if (distanceRef.current) {
-                    distanceRef.current.innerText = `${Math.floor(distance)}m`;
-                }
-                if (goalRef.current) {
-                    const remaining = Math.max(0, WIN_DISTANCE - distance);
-                    goalRef.current.innerText = endless ? `${Math.floor(distance)}m endless` : remaining > 0 ? `${Math.floor(remaining)}m to goal` : 'Goal reached!';
-                }
-                if (fillRef.current) {
-                    const progress = endless
-                        ? Math.min(100, Math.max(0, (distance / 1000) * 100))
-                        : Math.min(100, Math.max(0, (distance / WIN_DISTANCE) * 100));
-                    fillRef.current.style.width = `${progress}%`;
-                }
+        const update = (state: ReturnType<typeof useStore.getState>) => {
+            const distance = state.distance;
+            const endless = state.gameMode === GameMode.ENDLESS;
+            const goal = endless ? 1000 : WIN_DISTANCE;
+            const progressDistance = endless ? distance % goal : Math.min(distance, goal);
+            if (distanceRef.current) distanceRef.current.innerText = `${Math.floor(distance)}m`;
+            if (goalRef.current) {
+                const remaining = endless ? (goal - (distance % goal)) % goal || goal : Math.max(0, goal - distance);
+                goalRef.current.innerText = endless
+                    ? `${Math.floor(remaining)}m to next milestone`
+                    : remaining > 0 ? `${Math.floor(remaining)}m to goal` : 'Goal reached!';
             }
-        );
-        return unsubscribe;
+            if (fillRef.current) fillRef.current.style.width = `${Math.min(100, Math.max(0, progressDistance / goal * 100))}%`;
+        };
+        update(useStore.getState());
+        return useStore.subscribe(update);
     }, []);
 
     return (

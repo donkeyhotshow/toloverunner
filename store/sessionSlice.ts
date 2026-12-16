@@ -6,11 +6,13 @@ import { StateCreator } from 'zustand';
 import { GameState, SessionSlice } from './storeTypes';
 import { GameStatus, GameMode, BiomeType } from '../types';
 import { ProceduralSystem } from '../components/System/Procedural';
-import { RUN_SPEED_BASE, GAMEPLAY_CONFIG, INITIAL_LIVES, STARTING_LANES } from '../constants';
+import { RUN_SPEED_BASE, GAMEPLAY_CONFIG, INITIAL_LIVES, STARTING_LANES, SPEED_BOOST_FACTOR } from '../constants';
 import { unifiedAudio } from '../core/audio/UnifiedAudioManager';
 import { debugLog } from '../utils/debug';
 import { safeClamp, safeNumber } from '../utils/safeMath';
 import { computeEffectiveSpeed } from './gameplay/speedActions';
+import { dailyChallengeTracker } from '../core/endless/DailyChallengeTracker';
+import { achievementTracker } from '../core/endless/AchievementTracker';
 
 export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> = (set, get) => {
     const initialSeed = Math.random().toString(36).substring(2, 15);
@@ -89,6 +91,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
             const newSeed = Math.random().toString(36).substring(2, 15);
 
             get().procGen.init(newSeed);
+            get().procGen.setPowerupSpawnBonus(get().endlessUpgrades?.powerupSpawn ? get().endlessUpgrades.powerupSpawn * 0.005 : 0);
 
             // Use state callback so `maxLives` and `characterType` are read from the same
             // snapshot as the write — prevents stale values if a shop upgrade fires between
@@ -227,9 +230,9 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
 
                 // SPERN RUNNER 2.2.0: x2 score multiplier after ~90 seconds
                 const timeMultiplier = timePlayed >= 90 ? 2 : 1;
-                const earnedPoints = safeDelta * timeMultiplier;
+                const earnedPoints = safeDelta * timeMultiplier * (1 + state.endlessUpgrades.scoreMultiplier * 0.1);
 
-                const progress = Math.min(1.0, (state.distance + safeDelta) / 5000);
+                const progress = 1 - Math.exp(-Math.max(0, state.distance + safeDelta) / 9000);
                 const expProgress = Math.pow(progress, 1.5);
                 const obstacleCurve = Math.pow(progress, 2.0);
                 const spawnRate = 1 + expProgress * 2.0;
@@ -241,11 +244,14 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                     score: safeClamp(state.score + Math.floor(earnedPoints), 0, GAMEPLAY_CONFIG.MAX_SCORE, state.score),
                     baseSpeed: newBaseSpeed,
                     // Recompute derived speed, preserving any active powerup modifiers
-                    speed: computeEffectiveSpeed(newBaseSpeed, state.speedBoostActive, state.slowEffects),
+                    speed: computeEffectiveSpeed(newBaseSpeed, state.speedBoostActive, state.slowEffects, SPEED_BOOST_FACTOR + state.endlessUpgrades.nitroPower * 0.1),
                     timePlayed,
                     difficultyMultiplier
                 };
             });
+            const challengeReward = dailyChallengeTracker.record('distance', safeDelta);
+            const achievementReward = achievementTracker.record('distance', safeDelta).rewardGenes;
+            if (challengeReward + achievementReward > 0) get().rewardGenes(challengeReward + achievementReward);
         },
 
         setDistance: (dist) => set((s) => ({ distance: safeClamp(safeNumber(dist, 0), 0, Number.MAX_SAFE_INTEGER, s.distance) })),
@@ -286,7 +292,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
 
         getDifficulty: () => {
             const state = get();
-            const progress = Math.min(1.0, state.distance / 5000);
+            const progress = 1 - Math.exp(-Math.max(0, state.distance) / 9000);
             const exponentialProgress = Math.pow(progress, 1.5);
             const obstacleDensityCurve = Math.pow(progress, 2.0);
             return {

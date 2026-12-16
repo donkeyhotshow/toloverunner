@@ -213,7 +213,39 @@ export const PATTERNS: PatternDef[] = [
             { type: 'OBSTACLE_JUMP', lane: -1, zOffset: 25 },
             { type: 'OBSTACLE_JUMP', lane: 1, zOffset: 25 }
         ]
-    }
+    },
+    {
+        id: 'insane_all_lane_jump_slide',
+        difficulty: PatternDifficulty.INSANE,
+        length: 132,
+        items: [
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_JUMP' as const, lane, zOffset: 14 })),
+            { type: 'COIN', lane: 0, zOffset: 14, yOffset: 1.65 },
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_SLIDE' as const, lane, zOffset: 60 })),
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_JUMP' as const, lane, zOffset: 106 })),
+        ],
+    },
+    {
+        id: 'insane_all_lane_slide_jump',
+        difficulty: PatternDifficulty.INSANE,
+        length: 132,
+        items: [
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_SLIDE' as const, lane, zOffset: 14 })),
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_JUMP' as const, lane, zOffset: 60 })),
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_SLIDE' as const, lane, zOffset: 106 })),
+        ],
+    },
+    {
+        id: 'insane_jump_slide_jump',
+        difficulty: PatternDifficulty.INSANE,
+        length: 142,
+        items: [
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_JUMP' as const, lane, zOffset: 14 })),
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_SLIDE' as const, lane, zOffset: 62 })),
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_JUMP' as const, lane, zOffset: 110 })),
+            { type: 'GENE', lane: 0, zOffset: 132 },
+        ],
+    },
 ];
 
 export const POWERUP_POOL = [

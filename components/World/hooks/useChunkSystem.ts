@@ -8,6 +8,7 @@ import { gameObjectPool } from '../SharedPool';
 import { Color } from 'three';
 import { WEAK_BACTERIUM } from '../../../core/physics/slideKnockout';
 import { CHUNK_SIZE } from '../../../core/track/TrackSystem';
+import { eventBus } from '../../../utils/eventBus';
 
 /** Дистанція впереди игрока, которую держим сгенерированной */
 const CHUNK_REQUEST_MARGIN = 110;
@@ -45,6 +46,13 @@ export const useChunkSystem = (
     const lastChunkDistance = useRef(0);
     const isProcessingChunk = useRef(false);
     const objectSequence = useRef(0);
+
+    // Rebase the refill cursor together with the world and procedural generator.
+    useEffect(() => eventBus.on('world:origin-reset', ({ offset }) => {
+        if (!Number.isFinite(offset) || offset <= 0) return;
+        lastChunkDistance.current = Math.max(0, lastChunkDistance.current - offset);
+        procGen.shiftOrigin(offset);
+    }), [procGen]);
 
     const handleChunkGenerated = useCallback((data: Float32Array) => {
         performance.mark('tolove:obstacles-spawned');

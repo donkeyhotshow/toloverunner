@@ -18,7 +18,7 @@ export function createPowerupActions(set: Set, get: Get) {
             set({
                 isImmortalityActive: true,
                 shieldActive: true,
-                shieldTimer: 10
+                shieldTimer: 10 + get().endlessUpgrades.shieldDuration * 1.5
             });
             eventBus.emit('player:collect', { type: 'shield', points: 0 });
         },
@@ -26,7 +26,7 @@ export function createPowerupActions(set: Set, get: Get) {
         activateMagnet: () => {
             set({
                 magnetActive: true,
-                magnetTimer: 10
+                magnetTimer: 10 + get().endlessUpgrades.magnetDuration * 1.5
             });
             eventBus.emit('player:collect', { type: 'magnet', points: 0 });
         },

@@ -9,10 +9,12 @@ import { PLAYER_COLORS, SHOP_BALANCE, WIN_DISTANCE } from '../constants';
 import { GameMode, GameStatus } from '../types';
 import { saveManager } from '../core/persistence/SaveManager';
 import { debugLog, debugWarn } from '../utils/debug';
+import { EMPTY_UPGRADE_LEVELS, endlessUpgradeStore, getUpgradeCost } from '../core/endless/UpgradeCatalog';
 
 export const createPersistenceSlice: StateCreator<GameState, [], [], PersistenceSlice> = (set, get) => {
     let recorded: { id: number; score: number; duration: number; won: boolean } | undefined;
     return {
+        endlessUpgrades: endlessUpgradeStore.read(),
         stats: {
             wins: 0,
             losses: 0,
@@ -144,6 +146,12 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
         },
 
         clearData: () => {
+            endlessUpgradeStore.write({ ...EMPTY_UPGRADE_LEVELS });
+            try {
+                globalThis.localStorage?.removeItem('tlr_daily_challenge_progress_v1');
+                globalThis.localStorage?.removeItem('tlr_achievements_v1');
+                globalThis.localStorage?.removeItem('tlr_endless_diagnostics_v1');
+            } catch { /* Ignore unavailable storage during explicit reset. */ }
             saveManager.clear();
             window.location.reload();
         },
@@ -151,6 +159,33 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
         setPlayerColor: (color) => {
             set({ playerColor: color });
             saveManager.updatePreferences({ playerColor: color });
+        },
+
+        buyEndlessUpgrade: (id) => {
+            let bought = false;
+            set(s => {
+                const level = s.endlessUpgrades[id];
+                const cost = getUpgradeCost(id, level);
+                if (cost <= 0 || s.genesCollected < cost) return {};
+                if (id === 'extraHeart' && s.maxLives >= 5) return {};
+                const nextLevels = { ...s.endlessUpgrades, [id]: level + 1 };
+                const updates: Partial<GameState> = {
+                    genesCollected: s.genesCollected - cost,
+                    endlessUpgrades: nextLevels,
+                };
+                if (id === 'extraHeart') {
+                    const nextMaxLives = Math.min(5, s.maxLives + 1);
+                    updates.maxLives = nextMaxLives;
+                    updates.lives = Math.min(nextMaxLives, s.lives + 1);
+                }
+                bought = true;
+                return updates;
+            });
+            if (!bought) return false;
+            const updated = get();
+            endlessUpgradeStore.write(updated.endlessUpgrades);
+            updated.saveData(true);
+            return true;
         },
 
         buyItem: (id, cost) => {
