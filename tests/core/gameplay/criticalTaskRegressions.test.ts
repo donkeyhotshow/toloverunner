@@ -109,7 +109,7 @@ describe('critical task regressions', () => {
         useStore.setState({ nitroCooldownTimer: 0, speedBoostActive: false, speedBoostTimer: 0 });
         useStore.getState().activateSpeedBoost();
         expect(useStore.getState().nitroCooldownTimer).toBe(30);
-        useStore.getState().updateSpeedBoostTimer(5);
+        useStore.getState().updateGameTimer(5);
         expect(useStore.getState().nitroCooldownTimer).toBe(25);
         const timerBeforeBlockedPickup = useStore.getState().speedBoostTimer;
         useStore.getState().activateSpeedBoost();
