@@ -102,6 +102,31 @@ describe('critical task regressions', () => {
         expect(useStore.getState().isImmortalityActive).toBe(false);
     });
 
+    it('preserves upgraded Nitro power when collecting a coin', () => {
+        useStore.setState({
+            baseSpeed: 10,
+            speed: 10,
+            speedBoostActive: false,
+            isSpeedBoostActive: false,
+            speedBoostTimer: 0,
+            endlessUpgrades: { ...useStore.getState().endlessUpgrades, nitroPower: 3 },
+            slowEffects: [],
+            gameClock: 10,
+            lastCollectTime: 0,
+            combo: 0,
+            score: 0,
+        });
+
+        useStore.getState().activateSpeedBoost();
+        const boostedBeforePickup = useStore.getState().speed;
+        expect(boostedBeforePickup).toBeCloseTo(18);
+
+        useStore.getState().collectCoin(5);
+        const afterPickup = useStore.getState();
+        expect(afterPickup.speed).toBeCloseTo(afterPickup.baseSpeed * 1.8);
+        expect(afterPickup.speed).toBeGreaterThan(boostedBeforePickup);
+    });
+
     it('does not treat Nitro as blanket invulnerability', () => {
         expect(activeHitProtection('spike', {
             isImmortalityActive: true,
