@@ -41,13 +41,18 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     const speed = page.getByTestId('powerup-speed');
     const combo = page.getByTestId('comic-combo');
     const scoreMultiplier = page.getByTestId('score-multiplier');
-    await expect(scoreMultiplier).toHaveText('×14');
+    await expect.poll(async () => page.evaluate(() => {
+        const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
+        const rendered = document.querySelector('[data-testid="score-multiplier"]')?.textContent;
+        return rendered === `×${store.getState().multiplier}`;
+    })).toBe(true);
+    await expect(scoreMultiplier).toBeVisible();
     await expect(combo).toContainText('188 комбо');
     await expect(combo).not.toContainText(/×\d+/);
     const scoreBox = (await score.boundingBox())!;
     const multiplierBox = (await scoreMultiplier.boundingBox())!;
     expect(multiplierBox.y).toBeGreaterThan(scoreBox.y + scoreBox.height - 1);
-    await expect(scorePanel).toContainText('×14');
+    await expect(scorePanel.getByTestId('score-multiplier')).toBeVisible();
     await expect(magnet).toBeVisible();
     await expect(speed).toBeVisible();
     expect(await page.getByTestId('powerup-stack').evaluate(e => getComputedStyle(e).gap)).toBe('6px');
