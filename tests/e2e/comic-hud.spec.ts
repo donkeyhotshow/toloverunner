@@ -1,5 +1,6 @@
 import { devices, expect, test } from '@playwright/test';
 import type { GameState } from '../../store/storeTypes';
+import { GameStatus } from '../../types';
 import { openRunner, startRun, state } from './support';
 
 type QAWindow = Window & { __TOLOVERUNNER_STORE__: { getState: () => GameState } };
@@ -30,7 +31,11 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
         game.activateShield();
         game.activateMagnet();
         game.activateSpeedBoost();
-        (store as unknown as { setState: (state: Partial<GameState>) => void }).setState({ combo: 188, multiplier: 14 });
+        (store as unknown as { setState: (state: Partial<GameState>) => void }).setState({
+            status: GameStatus.PAUSED,
+            combo: 188,
+            multiplier: 14,
+        });
     });
     const shield = page.getByTestId('powerup-shield');
     const magnet = page.getByTestId('powerup-magnet');
@@ -54,6 +59,10 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     await expect(page.getByText(/МАГНІТ/)).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('hud-320.png') });
     const dash = page.getByTestId('dash-button');
+    await page.evaluate(() => {
+        const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
+        (store as unknown as { setState: (state: Partial<GameState>) => void }).setState({ status: GameStatus.PLAYING });
+    });
     await dash.tap();
     await expect(dash).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('comic-quip')).toHaveText(/Турбо|обмеження швидкості|Вчасно/);
