@@ -7,6 +7,8 @@ import { GameStatus } from '../../types';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
 import { getGeometryPool } from '../../infrastructure/rendering/GeometryPool';
 import { safeDispose } from '../../utils/errorHandler';
+import { eventBus } from '../../utils/eventBus';
+import { createSeededRng, seedFromString } from '../../utils/seededRng';
 
 interface GameEvent {
     id: string;
@@ -68,19 +70,21 @@ export const DynamicEvents: React.FC = () => {
             combo_multiplier: combo > 3 ? 0.3 : 0.1
         };
 
-        const random = Math.random();
+        const sequence = eventCounter.current++;
+        const runSeed = useStore.getState().seed;
+        const rng = createSeededRng(seedFromString(`${runSeed}:dynamic-event:${sequence}`));
+        const random = rng();
         let cumulativeProbability = 0;
 
         for (const [eventType, probability] of Object.entries(eventProbabilities)) {
             cumulativeProbability += probability;
             if (random <= cumulativeProbability) {
-                eventCounter.current++;
-                const id = `event_${eventCounter.current}`;
+                const id = `event_${sequence + 1}`;
                 return {
                     id,
                     type: eventType as GameEvent['type'],
-                    duration: 5000 + Math.random() * 5000,
-                    intensity: 0.5 + Math.random() * 0.5,
+                    duration: 5000 + rng() * 5000,
+                    intensity: 0.5 + rng() * 0.5,
                     startTime: currentTime,
                     active: true
                 };
@@ -105,6 +109,7 @@ export const DynamicEvents: React.FC = () => {
             if (newEvent) {
                 activeEventsRef.current.push(newEvent);
                 lastEventTime.current = currentTime;
+                eventBus.emit('game:dynamic-event', { ...newEvent, distance: game.distance });
                 triggerEventEffects(newEvent);
             }
 
@@ -129,6 +134,7 @@ export const DynamicEvents: React.FC = () => {
                     else if (mainEvent.type === 'coin_rain') targetColor = '#ffdd00';
                     else if (mainEvent.type === 'perfect_zone') targetColor = '#ff00ff';
                     else if (mainEvent.type === 'obstacle_wave') targetColor = '#2e7d32';
+                    else if (mainEvent.type === 'combo_multiplier') targetColor = '#ff8a32';
                 }
 
                 mat.color.lerp(blendedColor.set(targetColor), delta * 4);

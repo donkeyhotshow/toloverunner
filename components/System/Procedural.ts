@@ -121,16 +121,34 @@ export class ProceduralSystem {
         if (this.recentPatternIds.length > 8) this.recentPatternIds.shift();
     }
 
-    private chooseWithoutRecent<T extends { id: string }>(candidates: T[]): T | undefined {
+    private chooseWithoutRecent<T extends { id: string }>(candidates: T[], biome?: BiomeType): T | undefined {
         if (candidates.length === 0) return undefined;
         const fresh = candidates.filter(pattern => !this.recentPatternIds.includes(pattern.id));
         const pool = fresh.length > 0 ? fresh : candidates;
-        const selected = pool[Math.floor(this.generator.random() * pool.length)];
+        const affinity: Record<BiomeType, string[]> = {
+            [BiomeType.FALLOPIAN_TUBE]: ['tunnel', 'vertical', 'slide'],
+            [BiomeType.BIO_JUNGLE]: ['zigzag', 'wave', 'slalom'],
+            [BiomeType.VEIN_TUNNEL]: ['dodge', 'gauntlet', 'tunnel'],
+            [BiomeType.EGG_ZONE]: ['coin', 'open', 'reward'],
+            [BiomeType.SPERM_DUCT]: ['jump', 'staircase', 'speed'],
+            [BiomeType.OVARY_CORRIDOR]: ['split', 'choice', 'zigzag'],
+            [BiomeType.FALLOPIAN_EXPRESS]: ['hard', 'gauntlet', 'wave'],
+            [BiomeType.IMMUNE_SYSTEM]: ['dodge', 'slide', 'hard'],
+        };
+        const preferred = affinity[biome ?? BiomeType.FALLOPIAN_TUBE] ?? [];
+        const weights = pool.map(pattern => preferred.some(keyword => pattern.id.includes(keyword)) ? 2.5 : 1);
+        const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+        let roll = this.generator.random() * totalWeight;
+        let selected = pool[pool.length - 1];
+        for (let i = 0; i < pool.length; i++) {
+            roll -= weights[i] ?? 1;
+            if (roll <= 0) { selected = pool[i]; break; }
+        }
         if (selected) this.rememberPattern(selected.id);
         return selected;
     }
 
-    private selectPattern(distance: number): PatternDef {
+    private selectPattern(distance: number, biome: BiomeType): PatternDef {
         const probs = this.getDifficultyProbabilities(distance);
         const r = this.generator.random();
 
@@ -155,12 +173,12 @@ export class ProceduralSystem {
         const fallback = targetDifficulty === PatternDifficulty.INSANE
             ? PATTERNS.filter(p => p.difficulty === PatternDifficulty.HARD && p.id !== 'proto_run_intro')
             : PATTERNS.filter(p => p.difficulty === PatternDifficulty.EASY && p.id !== 'proto_run_intro');
-        const selected = this.chooseWithoutRecent(available.length > 0 ? available : fallback);
+        const selected = this.chooseWithoutRecent(available.length > 0 ? available : fallback, biome);
         return selected ?? { id: 'fallback-default', difficulty: PatternDifficulty.EASY, length: 20, items: [] };
     }
 
     /** Выбор целого куска дороги (как в Subway Surfers) — один сегмент целиком */
-    private selectRoadChunk(distance: number): PatternDef | null {
+    private selectRoadChunk(distance: number, biome: BiomeType): PatternDef | null {
         const probs = this.getDifficultyProbabilities(distance);
         const r = this.generator.random();
 
@@ -172,10 +190,10 @@ export class ProceduralSystem {
         const available = ROAD_CHUNKS.filter(c => c.difficulty === targetDifficulty);
         if (available.length === 0) return null;
 
-        return this.chooseWithoutRecent(available) ?? null;
+        return this.chooseWithoutRecent(available, biome) ?? null;
     }
 
-    requestChunk(startZ: number, count: number, laneCount: number, _biome: BiomeType) {
+    requestChunk(startZ: number, count: number, laneCount: number, biome: BiomeType) {
         // Each logical "chunk" is CHUNK_UNIT_SIZE world-units long.
         // count is the number of chunks requested by the caller (e.g. 45 on first load, 15 on refill).
         // We generate content to cover count × CHUNK_UNIT_SIZE world units.
@@ -214,7 +232,7 @@ export class ProceduralSystem {
             const useChunk = this.generator.random() < USE_CHUNK_PROB && ROAD_CHUNKS.length > 0;
             const distance = Math.max(0, -currentZ + this.distanceOffset);
             const isIntro = distance < INTRO_END;
-            const pattern = isIntro ? PATTERNS[0] : useChunk ? this.selectRoadChunk(distance) : this.selectPattern(distance);
+            const pattern = isIntro ? PATTERNS[0] : useChunk ? this.selectRoadChunk(distance, biome) : this.selectPattern(distance, biome);
 
             if (!pattern || pattern.items.length === 0) {
                 const fillerType = TYPE_MAP_KEYS.GENE;

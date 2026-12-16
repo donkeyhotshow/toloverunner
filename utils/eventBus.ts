@@ -50,6 +50,7 @@ type GameEvents = {
     'game:start': void;
     'game:pause': void;
     'game:resume': void;
+    'game:dynamic-event': { id: string; type: 'speed_boost' | 'coin_rain' | 'obstacle_wave' | 'perfect_zone' | 'combo_multiplier'; duration: number; intensity: number; distance: number };
 
     // Combat system events
     'combat:attack_up': void;
