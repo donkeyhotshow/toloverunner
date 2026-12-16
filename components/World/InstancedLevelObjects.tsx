@@ -96,6 +96,20 @@ export const InstancedLevelObjects: React.FC<{
         return mat;
     }, []);
 
+    // Instanced meshes are updated by the shared game-loop callback, not by React.
+    // Make that contract explicit so pooled power-ups cannot inherit a stale hidden
+    // flag or skip the first matrix/material upload on iOS/WebGL.
+    useEffect(() => {
+        [coinMeshRef, geneMeshRef, shieldMeshRef, boostMeshRef, magnetMeshRef].forEach(ref => {
+            const mesh = ref.current;
+            if (!mesh) return;
+            mesh.visible = true;
+            mesh.matrixAutoUpdate = false;
+            const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+            materials.forEach(material => { material.needsUpdate = true; });
+        });
+    }, []);
+
     useEffect(() => {
         return () => {
             [coinGeo, shieldGeo, boostGeo, magnetGeo, geneGeo].forEach(g => g.dispose());

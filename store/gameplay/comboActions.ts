@@ -92,6 +92,7 @@ export function createComboActions(set: Set, get: Get) {
                 };
             });
             if (didComboExpire) {
+                get().rewardGenes(1);
                 eventBus.emit('combat:combo_reset', undefined);
             }
         },

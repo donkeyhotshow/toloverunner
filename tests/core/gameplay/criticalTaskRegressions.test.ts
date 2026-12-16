@@ -1,0 +1,69 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { useStore } from '../../../store';
+import { GameStatus } from '../../../types';
+import { activeHitProtection } from '../../../core/physics/runnerProtection';
+
+describe('critical task regressions', () => {
+    beforeEach(() => {
+        useStore.setState({
+            status: GameStatus.MENU,
+            maxLives: 3,
+            lives: 0,
+            gems: 3,
+            runRevives: 0,
+            maxRevives: 1,
+            combo: 12,
+            comboTimer: 4,
+            multiplier: 4,
+            shieldActive: true,
+            shieldTimer: 8,
+            magnetActive: true,
+            magnetTimer: 8,
+            speedBoostActive: true,
+            speedBoostTimer: 5,
+            isSpeedBoostActive: true,
+            isImmortalityActive: true,
+            isInvincible: true,
+            invincibilityTimer: 2,
+            deathTimer: 1,
+            isDashing: false,
+            dashCooldown: 0,
+        });
+    });
+
+    it('clears transient HUD and power-up state before countdown', () => {
+        useStore.getState().startGame();
+        const state = useStore.getState();
+        expect(state.status).toBe(GameStatus.COUNTDOWN);
+        expect(state.combo).toBe(0);
+        expect(state.comboTimer).toBe(0);
+        expect(state.multiplier).toBe(1);
+        expect(state.shieldActive).toBe(false);
+        expect(state.magnetActive).toBe(false);
+        expect(state.speedBoostActive).toBe(false);
+        expect(state.isImmortalityActive).toBe(false);
+        expect(state.deathTimer).toBe(0);
+        expect(state.runRevives).toBe(0);
+    });
+
+    it('allows exactly one crystal revive per run and prevents a second spend', () => {
+        useStore.setState({ status: GameStatus.GAME_OVER, gems: 2, runRevives: 0, maxRevives: 1 });
+        expect(useStore.getState().revive()).toBe(true);
+        expect(useStore.getState().gems).toBe(1);
+        expect(useStore.getState().runRevives).toBe(1);
+
+        useStore.setState({ status: GameStatus.GAME_OVER });
+        expect(useStore.getState().revive()).toBe(false);
+        expect(useStore.getState().gems).toBe(1);
+        expect(useStore.getState().runRevives).toBe(1);
+    });
+
+    it('does not treat Nitro as blanket invulnerability', () => {
+        expect(activeHitProtection('spike', {
+            isImmortalityActive: true,
+            isInvincible: true,
+            invincibilityTimer: 0,
+            isDashing: true,
+        })).toBe(false);
+    });
+});

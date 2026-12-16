@@ -122,6 +122,14 @@ class UnifiedAudioManager {
     private recoverAudio = () => {
         if (document.visibilityState === 'visible' && this.ctx) void this.resumeIfNeeded(this.ctx);
     };
+    /** iOS may reject resume() from pageshow/visibilitychange until the next user gesture. */
+    private recoverAudioFromGesture = () => {
+        if (this.ctx) {
+            void this.resumeIfNeeded(this.ctx).then((running) => {
+                if (running) this.restoreRunMix();
+            });
+        }
+    };
     private beforeUnloadBound: (() => void) | null = null;
 
     private constructor() {
@@ -168,6 +176,8 @@ class UnifiedAudioManager {
                 window.addEventListener('beforeunload', this.beforeUnloadBound);
                 window.addEventListener('pageshow', this.recoverAudio);
                 document.addEventListener('visibilitychange', this.recoverAudio);
+                window.addEventListener('pointerdown', this.recoverAudioFromGesture, { passive: true });
+                window.addEventListener('touchstart', this.recoverAudioFromGesture, { passive: true });
             }
             if (import.meta.env.DEV) {
                 console.log('🎵 Unified Audio Manager initialized');
@@ -301,6 +311,8 @@ class UnifiedAudioManager {
             window.removeEventListener('beforeunload', this.beforeUnloadBound);
             window.removeEventListener('pageshow', this.recoverAudio);
             document.removeEventListener('visibilitychange', this.recoverAudio);
+            window.removeEventListener('pointerdown', this.recoverAudioFromGesture);
+            window.removeEventListener('touchstart', this.recoverAudioFromGesture);
             this.beforeUnloadBound = null;
         }
         if (this.dynamicAudioManager) {

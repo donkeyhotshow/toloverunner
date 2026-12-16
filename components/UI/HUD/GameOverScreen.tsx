@@ -14,6 +14,8 @@ export function GameOverScreen() {
     const timePlayed = useStore(s => s.timePlayed);
     const endGameSession = useStore(s => s.endGameSession);
     const gems = useStore(s => s.gems ?? 0);
+    const runRevives = useStore(s => s.runRevives ?? 0);
+    const maxRevives = useStore(s => s.maxRevives ?? 1);
     const revive = useStore(s => s.revive);
     const hasRecorded = useRef(false);
 
@@ -28,8 +30,9 @@ export function GameOverScreen() {
         <RunMenuStats items={[['Рахунок', score], ['Дистанція', distance, ' м'], ['Гени', genes], ['Найкраще комбо', maxCombo]]} />
         <BestDistance />
         <div className="run-menu-actions">
-            {gems > 0 && <button type="button" className="run-menu-button" data-tone="gold" data-testid="revive-button" onClick={() => revive()}>
-                <Gem size={18} aria-hidden="true" /> Відновитись · 1 кристал
+            {(gems > 0 || runRevives >= maxRevives) && <button type="button" className="run-menu-button" data-tone="gold" data-testid="revive-button"
+                disabled={gems < 1 || runRevives >= maxRevives} onClick={() => revive()}>
+                <Gem size={18} aria-hidden="true" /> {runRevives >= maxRevives ? 'Відновлення використано' : 'Відновитись · 1 кристал'}
             </button>}
             <button type="button" className="run-menu-button" data-tone="primary" data-testid="retry-button" onClick={restartGame}>
                 <RotateCcw size={18} aria-hidden="true" /> Ще один забіг

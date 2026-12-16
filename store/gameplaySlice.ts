@@ -111,6 +111,16 @@ export const createGameplaySlice: StateCreator<GameState, [], [], GameplaySlice>
             get().saveData();
         },
 
+        rewardGenes: (amount: number) => {
+            const safeAmount = Math.max(0, Math.floor(Number.isFinite(amount) ? amount : 0));
+            if (safeAmount <= 0) return;
+            set(s => ({
+                genesCollected: s.genesCollected + safeAmount,
+                runGenes: s.runGenes + safeAmount,
+            }));
+            get().saveData();
+        },
+
         // ── DNA Card Collection v2.4.0 ─────────────────────────────────────────────
         collectDNACard: (card: { id: string; name: string; rarity: string; color: string; effect: { type: string; value: number }; starLevel: number }) => {
             const normalized: DNACard = {

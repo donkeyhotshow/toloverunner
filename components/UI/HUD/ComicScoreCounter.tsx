@@ -16,6 +16,7 @@ export const ComicScoreCounter: React.FC = () => {
     const [showScorePopup, setShowScorePopup] = useState(false);
     const [scoreIncrement, setScoreIncrement] = useState(0);
     const prevScore = useRef(score);
+    const displayScore = Math.floor(Number.isFinite(score) ? score : 0);
 
     // Listen for HUD pulse events via eventBus (single event system)
     useEffect(() => {
@@ -59,8 +60,8 @@ export const ComicScoreCounter: React.FC = () => {
                     <ComicText variant="label" className="tracking-widest opacity-80 mb-[-4px] comic-text-stroke-sm">
                         SCORE
                     </ComicText>
-                    <ComicText variant="value" outline="lg" className="text-3xl comic-text-stroke-lg text-black">
-                        {score.toLocaleString()}
+                    <ComicText variant="value" outline="lg" className="comic-score-value text-3xl comic-text-stroke-lg text-black">
+                        {displayScore.toLocaleString()}
                     </ComicText>
                 </div>
             </ComicPanel>
@@ -69,7 +70,7 @@ export const ComicScoreCounter: React.FC = () => {
             {showScorePopup && scoreIncrement > 0 && (
                 <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 animate-score-popup pointer-events-none z-20">
                     <div className="bg-[#00FF7F] text-black font-black text-lg px-3 py-1 rounded-full border-[3px] border-black shadow-comic comic-text-stroke-sm">
-                        +{scoreIncrement.toLocaleString()}
+                        +{Math.floor(scoreIncrement).toLocaleString()}
                     </div>
                 </div>
             )}
@@ -84,6 +85,7 @@ export const ComicScoreCounter: React.FC = () => {
                 .animate-score-popup {
                     animation: score-popup 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
                 }
+                .comic-score-value { font-variant-numeric: tabular-nums; min-width: 7ch; text-align: center; flex-shrink: 0; }
             `}</style>
         </div>
     );

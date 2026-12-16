@@ -315,6 +315,7 @@ export const useGamePhysics = () => {
                     const points = 50;
                     store.incrementCombo();
                     store.addScore(points);
+                    store.rewardGenes(2);
                     const direction = x === 0 ? (pos.x <= 0 ? 1 : -1) : Math.sign(x);
                     eventBus.emit('player:slide-knockout', { position: [x, y, z + totalDistanceRef.current], direction, points });
                     if (!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {

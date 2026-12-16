@@ -60,6 +60,10 @@ export interface SessionSlice {
   sessionStartTime: number;
   previousBestRunDistance: number;
   runGenes: number;
+  /** Number of crystal revives already used in the current run. */
+  runRevives: number;
+  /** Hard per-run cap; intentionally kept explicit for UI and persistence guards. */
+  maxRevives: number;
   timePlayed: number;
   /** Wall-clock-free game time in seconds. Incremented by fixed dt each tick. Used instead of
    *  performance.now() for all gameplay timing (combo windows, graze debounce, dash chains). */
@@ -170,6 +174,7 @@ export interface GameplaySlice {
   // Mechanics Actions
   collectCoin: (points: number) => void;
   collectGene: () => void;
+  rewardGenes: (amount: number) => void;
   graze: () => void;
   takeDamage: (obj?: { type?: string | number; fatal?: boolean }) => void;
   slowDown: (factor?: number, duration?: number) => void;

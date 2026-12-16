@@ -1,7 +1,8 @@
 import React, { useRef } from 'react';
-import { Group } from 'three';
+import { Group, Mesh } from 'three';
 import { useFrame } from '@react-three/fiber';
 import { ToonSperm } from '../player/ToonSperm';
+import { useStore } from '../../store';
 
 export interface PlayerProps {
   totalDistance?: number;
@@ -15,18 +16,50 @@ export const Player: React.FC<PlayerProps> = ({
   isJumping = false 
 }) => {
   const meshRef = useRef<Group>(null);
+  const auraRef = useRef<Group>(null);
+  const shieldTimer = useStore(s => s.shieldActive ? s.shieldTimer : 0);
+  const magnetTimer = useStore(s => s.magnetActive ? s.magnetTimer : 0);
+  const nitroTimer = useStore(s => s.speedBoostActive ? s.speedBoostTimer : 0);
 
-  useFrame(() => {
+  useFrame(({ clock }) => {
     if (meshRef.current) {
       // Deterministic Y lock and rotation wobble
       meshRef.current.position.y = playerY;
       meshRef.current.rotation.z = Math.sin(totalDistance * 0.05) * 0.05;
+    }
+    if (auraRef.current) {
+      const timers = [shieldTimer, magnetTimer, nitroTimer].filter(value => value > 0);
+      const remaining = timers.length ? Math.min(...timers) : 0;
+      const warningPulse = remaining > 0 && remaining <= 2
+        ? 0.35 + (Math.sin(clock.elapsedTime * 18) * 0.5 + 0.5) * 0.65
+        : 1;
+      auraRef.current.visible = remaining > 0;
+      auraRef.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 4) * 0.04);
+      auraRef.current.children.forEach(child => {
+        if (!(child instanceof Mesh)) return;
+        const material = child.material;
+        if (!Array.isArray(material)) material.opacity = warningPulse;
+      });
     }
   });
 
   return (
     <group ref={meshRef}>
       <ToonSperm scale={1} isJumping={isJumping} />
+      <group ref={auraRef} visible={false}>
+        {shieldTimer > 0 && <mesh scale={1.18}>
+          <sphereGeometry args={[0.62, 20, 14]} />
+          <meshBasicMaterial color="#5bd7ff" transparent opacity={0.28} depthWrite={false} wireframe />
+        </mesh>}
+        {magnetTimer > 0 && <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.72, 0.045, 8, 28]} />
+          <meshBasicMaterial color="#d27aff" transparent opacity={0.85} depthWrite={false} />
+        </mesh>}
+        {nitroTimer > 0 && <mesh rotation={[0, 0, Math.PI / 2]}>
+          <torusGeometry args={[0.79, 0.055, 8, 28]} />
+          <meshBasicMaterial color="#ffb52e" transparent opacity={0.9} depthWrite={false} />
+        </mesh>}
+      </group>
     </group>
   );
 };

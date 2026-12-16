@@ -253,6 +253,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
                     accumulatedScoreDistance.current = 0;
                     accumulatedScoreDt.current = 0;
                     if (alive) {
+                        store.rewardGenes(10);
                         store.setStatus(GameStatus.FINISHING);
                         // Save the finish even if the player closes the page during the shot.
                         const finished = useStore.getState();

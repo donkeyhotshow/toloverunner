@@ -14,6 +14,7 @@ html[data-render-ready="true"] .comic-cover-art > svg:first-child { visibility:h
 .comic-cover button:active { transform:translate(2px,2px); box-shadow:1px 2px #241222; }
 .comic-cover button.comic-cover-play { width:100%; min-height:51px; font-size:17px; text-transform:uppercase; letter-spacing:.055em; background:#ffbd62; }
 .comic-cover-secondary { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; font-size:13px; }
+.comic-cover-secondary button { min-width:0; width:100%; flex-shrink:0; font-variant-numeric:tabular-nums; }
 .comic-cover-secondary button[aria-pressed="true"] { background:#a0e8d3; }
 .comic-cover-best { margin:11px 0 0; font-size:12px; font-weight:800; }
 @media(min-width:650px) and (min-aspect-ratio:1/1) { .comic-cover { grid-template-columns:1.5fr 1fr; } .comic-cover-art { border-bottom:0;border-right:4px solid #241222;height:clamp(300px,63vh,420px); } .comic-cover-deck { display:flex; flex-direction:column; justify-content:center; padding:22px; } }
