@@ -105,7 +105,7 @@ export const createGameplaySlice: StateCreator<GameState, [], [], GameplaySlice>
             // Single atomic set — was addScore (set #1) + separate set (set #2).
             const collectedGenes = 1 + get().endlessUpgrades.geneBonus;
             set((s) => ({
-                score: Math.min(GAMEPLAY_CONFIG.MAX_SCORE, s.score + 500),
+                score: Math.min(GAMEPLAY_CONFIG.MAX_SCORE, s.score + Math.round(500 * (s.comboEventTimer > 0 ? s.comboEventMultiplier : 1))),
                 genesCollected: s.genesCollected + collectedGenes,
                 runGenes: s.runGenes + collectedGenes,
                 gems: s.gems + 1,
