@@ -21,7 +21,7 @@ export function calculateEndlessDifficulty(
     performance?: EndlessPerformanceSample,
 ): EndlessDifficultyState {
     const safeDistance = Number.isFinite(distance) ? Math.max(0, distance) : 0;
-    const distanceIntensity = 1 - Math.exp(-safeDistance / 9000);
+    const distanceIntensity = 1 - Math.exp(-safeDistance / 6000);
     const passed = Math.max(0, performance?.obstaclesPassed ?? 0);
     const hitRate = passed > 0 ? clamp((performance?.hitsTaken ?? 0) / passed, 0, 1) : 0;
     const perfectRate = passed > 0 ? clamp((performance?.perfectActions ?? 0) / passed, 0, 1) : 0;
@@ -30,7 +30,7 @@ export function calculateEndlessDifficulty(
     const tier: EndlessDifficultyState['tier'] =
         intensity < 0.20 ? 0 : intensity < 0.48 ? 1 : intensity < 0.78 ? 2 : 3;
     const obstacleDensity = clamp(0.22 + intensity * 0.52, 0.22, 0.78);
-    const minimumWaveGap = clamp(48 - intensity * 13, 34, 48);
+    const minimumWaveGap = clamp(44 - intensity * 6, 38, 44);
     const recoveryFactor = clamp(0.22 - intensity * 0.08, 0.10, 0.22);
     return { intensity, tier, obstacleDensity, minimumWaveGap, recoveryFactor };
 }
