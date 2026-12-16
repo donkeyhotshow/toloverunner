@@ -88,3 +88,10 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     // The visual deadline is 1.2s; removal can wait for a busy main thread.
     expect(result.endsHidden).toBe(true);
 });
+
+test('zen mode toggle has an accessible name matching its visible label', async ({ page }) => {
+    await openRunner(page);
+    const toggle = page.getByRole('button', { name: 'Без інтерфейсу' });
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toContainText('Без інтерфейсу');
+});
