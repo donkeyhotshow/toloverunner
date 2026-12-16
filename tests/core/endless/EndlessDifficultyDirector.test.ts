@@ -15,6 +15,15 @@ describe('EndlessDifficultyDirector', () => {
         expect(struggling.intensity).toBeLessThan(baseline.intensity);
     });
 
+    it('ramps challenge earlier and keeps obstacle waves within the revised reaction window', () => {
+        expect(calculateEndlessDifficulty(1000).intensity).toBeGreaterThan(0.15);
+        const early = calculateEndlessDifficulty(1000);
+        const late = calculateEndlessDifficulty(12000);
+        expect(late.intensity).toBeGreaterThan(early.intensity);
+        expect(early.minimumWaveGap).toBeLessThanOrEqual(44);
+        expect(early.minimumWaveGap).toBeGreaterThanOrEqual(38);
+    });
+
     it('keeps density and wave spacing within playable bounds', () => {
         const state = calculateEndlessDifficulty(Number.MAX_SAFE_INTEGER, { obstaclesPassed: 1, hitsTaken: 0, perfectActions: 1 });
         expect(state.obstacleDensity).toBeLessThanOrEqual(0.78);
