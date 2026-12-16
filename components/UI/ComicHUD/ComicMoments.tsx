@@ -73,7 +73,7 @@ export function ComicMoments() {
 
         const nextLine = (lines: readonly string[]) => lines[sequence.current % lines.length] ?? lines[0] ?? '';
         const show = (kind: Kind, text: string) => {
-            if (current && priority[kind] < priority[current]) return false;
+            if (current && priority[kind] <= priority[current]) return false;
             current = kind;
             setItem({ key: ++sequence.current, kind, text });
             if (timer) clearTimeout(timer);
