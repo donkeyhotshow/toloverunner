@@ -40,6 +40,10 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
         gameClock: 0,
         nearestEnemyDistance: 999,
         difficultyMultiplier: 1,
+        perfectZoneTimer: 0,
+        perfectZoneBonus: 0,
+        comboEventTimer: 0,
+        comboEventMultiplier: 1,
 
         // 🆕 TDI
         tdi: 0,
@@ -79,6 +83,10 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                 deathTimer: 0,
                 isDashing: false,
                 dashCooldown: 0,
+                perfectZoneTimer: 0,
+                perfectZoneBonus: 0,
+                comboEventTimer: 0,
+                comboEventMultiplier: 1,
             }));
         },
 
@@ -132,6 +140,10 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                 lastGrazeTime: 0,
                 lastDashTime: undefined,
                 perfectTimingBonus: 0,
+                perfectZoneTimer: 0,
+                perfectZoneBonus: 0,
+                comboEventTimer: 0,
+                comboEventMultiplier: 1,
                 combo: 0,
                 multiplier: 1,
                 dashCooldown: 0,
@@ -241,7 +253,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
 
                 return {
                     distance: safeClamp(state.distance + safeDelta, 0, Number.MAX_SAFE_INTEGER, state.distance),
-                    score: safeClamp(state.score + Math.floor(earnedPoints), 0, GAMEPLAY_CONFIG.MAX_SCORE, state.score),
+                    score: safeClamp(state.score + Math.floor(earnedPoints * (state.comboEventTimer > 0 ? state.comboEventMultiplier : 1)), 0, GAMEPLAY_CONFIG.MAX_SCORE, state.score),
                     baseSpeed: newBaseSpeed,
                     // Recompute derived speed, preserving any active powerup modifiers
                     speed: computeEffectiveSpeed(newBaseSpeed, state.speedBoostActive, state.slowEffects, SPEED_BOOST_FACTOR + state.endlessUpgrades.nitroPower * 0.1),
@@ -257,17 +269,40 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
         setDistance: (dist) => set((s) => ({ distance: safeClamp(safeNumber(dist, 0), 0, Number.MAX_SAFE_INTEGER, s.distance) })),
 
         updateGameTimer: (dt) => {
-            // Momentum decays toward 0 over time, clamped to [0, 2.0]
-            // gameClock accumulates fixed-dt ticks — used as game-clock for all gameplay timing.
-            set(s => ({
-                momentum: safeClamp(s.momentum - dt * 0.05, 0, 2.0, 1.0),
-                gameClock: s.gameClock + dt,
-            }));
+            // All event durations use the deterministic game clock, never wall-clock timers.
+            const safeDt = Math.max(0, safeNumber(dt, 0));
+            set(s => {
+                const perfectZoneTimer = Math.max(0, s.perfectZoneTimer - safeDt);
+                const comboEventTimer = Math.max(0, s.comboEventTimer - safeDt);
+                return {
+                    momentum: safeClamp(s.momentum - safeDt * 0.05, 0, 2.0, 1.0),
+                    gameClock: s.gameClock + safeDt,
+                    perfectZoneTimer,
+                    perfectZoneBonus: perfectZoneTimer > 0 ? s.perfectZoneBonus : 0,
+                    comboEventTimer,
+                    comboEventMultiplier: comboEventTimer > 0 ? s.comboEventMultiplier : 1,
+                };
+            });
         },
 
-        addScore: (amount) => set(s => ({
-            score: safeClamp(s.score + safeNumber(amount, 0), 0, GAMEPLAY_CONFIG.MAX_SCORE, s.score)
-        })),
+        addScore: (amount) => set(s => {
+            const eventMultiplier = s.comboEventTimer > 0 ? s.comboEventMultiplier : 1;
+            return { score: safeClamp(s.score + safeNumber(amount, 0) * eventMultiplier, 0, GAMEPLAY_CONFIG.MAX_SCORE, s.score) };
+        }),
+
+        activatePerfectZone: (durationSeconds, intensity) => {
+            const duration = Math.max(0, safeNumber(durationSeconds, 0));
+            const safeIntensity = safeClamp(safeNumber(intensity, 0), 0, 1, 0);
+            if (duration <= 0) return;
+            set(s => ({ perfectZoneTimer: Math.max(s.perfectZoneTimer, duration), perfectZoneBonus: Math.max(s.perfectZoneBonus, 50 + Math.round(50 * safeIntensity)) }));
+        },
+
+        activateComboMultiplier: (durationSeconds, intensity) => {
+            const duration = Math.max(0, safeNumber(durationSeconds, 0));
+            const safeIntensity = safeClamp(safeNumber(intensity, 0), 0, 1, 0);
+            if (duration <= 0) return;
+            set(s => ({ comboEventTimer: Math.max(s.comboEventTimer, duration), comboEventMultiplier: Math.max(s.comboEventMultiplier, Math.min(2.5, 1.5 + safeIntensity)) }));
+        },
 
         useLife: () => set(s => ({ lives: safeClamp(s.lives - 1, 0, s.maxLives, 0) })),
 
