@@ -57,7 +57,7 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
             const safeMeters = safeNumber(meters, 0);
             set(s => ({
                 distance: safeClamp(s.distance + safeMeters, 0, Number.MAX_SAFE_INTEGER, s.distance),
-                score: safeClamp(s.score + Math.floor(safeMeters), 0, GAMEPLAY_CONFIG.MAX_SCORE, s.score)
+                score: safeClamp(s.score + Math.floor(safeMeters * (s.comboEventTimer > 0 ? s.comboEventMultiplier : 1)), 0, GAMEPLAY_CONFIG.MAX_SCORE, s.score)
             }));
         },
 
