@@ -70,7 +70,12 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     });
     await dash.tap();
     await expect(dash).toHaveAttribute('aria-disabled', 'true');
-    await expect(page.getByTestId('comic-quip')).toHaveText(/Турбо|обмеження швидкості|Вчасно/);
+    await expect(page.getByTestId('comic-context-panel')).toBeVisible();
+    await expect(page.getByTestId('comic-quip')).toHaveText(/Турбо|обмеження швидкості|форсаж|Гальма|біохімічний/);
+    const comicPanelBox = (await page.getByTestId('comic-context-panel').boundingBox())!;
+    expect(comicPanelBox.width).toBeGreaterThan(200);
+    expect(comicPanelBox.x).toBeGreaterThanOrEqual(0);
+    expect(comicPanelBox.x + comicPanelBox.width).toBeLessThanOrEqual(320);
 
     const result = await page.evaluate(() => new Promise<{ content: string; duration: string; endsHidden: boolean }>((resolve, reject) => {
         const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
@@ -98,8 +103,8 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
         store.getState().takeDamage();
     }));
     expect(result.content).toBe('Бац! −1 життя');
-    expect(result.duration).toBe('1.2s');
-    // The visual deadline is 1.2s; removal can wait for a busy main thread.
+    expect(result.duration).toBe('2.2s');
+    // The visual deadline is 2.2s; removal can wait for a busy main thread.
     expect(result.endsHidden).toBe(true);
 });
 
