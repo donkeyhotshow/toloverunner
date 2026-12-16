@@ -201,6 +201,7 @@ export interface GameplaySlice {
   updateDashCooldown: (delta: number) => void;
   activateShield: () => void;
   activateSpeedBoost: () => void;
+  activateNitroPickup: () => boolean;
   activateMagnet: () => void;
   updateShieldTimer: (delta: number) => void;
   updateMagnetTimer: (delta: number) => void;
