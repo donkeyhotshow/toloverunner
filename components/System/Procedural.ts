@@ -54,6 +54,7 @@ export class ProceduralSystem {
     private generator: SimpleRNG;
     private routeOffset = 0;
     private lastWaveDistance = -Infinity;
+    private distanceOffset = 0;
     private callback: ((data: Float32Array) => void) | null = null;
 
     // Track distance to adjust difficulty
@@ -65,6 +66,7 @@ export class ProceduralSystem {
 
     init(seed: string) {
         this.lastWaveDistance = -Infinity;
+        this.distanceOffset = 0;
         this.generator = new SimpleRNG(seed);
         this.routeOffset = Math.floor(this.generator.random() * 4);
     }
@@ -73,19 +75,25 @@ export class ProceduralSystem {
         this.callback = cb;
     }
 
+    /** Rebase local coordinates without resetting run-wide procedural progression. */
+    shiftOrigin(offset: number): void {
+        if (Number.isFinite(offset) && offset > 0) this.distanceOffset += offset;
+    }
+
     /**
      * Определяет плавные вероятности сложностей по пройденной дистанции.
      * Easy → Medium → Hard нарастают непрерывно, без резких скачков.
      */
      private getDifficultyProbabilities(dist: number) {
-         const t = Math.max(0, Math.min(1, dist / 1400)); // 0..1 on first ~1400 m (gentler ramp)
+         const t = 1 - Math.exp(-Math.max(0, dist) / 5200); // keeps evolving during long runs (gentler ramp)
          const ease = t * t * (3 - 2 * t); // smoothstep
 
          // В начале: easy=1, med=0, hard=0
          // К 1000м: easy≈0.1, med≈0.4, hard≈0.5 (как в старой таблице)
-         const hardBase = 0.5 * ease;
-         const easyBase = 1.0 - 0.9 * ease;
-         let medBase = 1.0 - easyBase - hardBase;
+         const hardBase = 0.50 * ease;
+         const insaneBase = 0.18 * ease;
+         const easyBase = 1.0 - 0.82 * ease;
+         let medBase = 1.0 - easyBase - hardBase - insaneBase;
          if (medBase < 0) medBase = 0;
 
          // Alternate intense and recovery stretches. A common multiplier
@@ -93,10 +101,11 @@ export class ProceduralSystem {
          const wave = Math.sin((2 * Math.PI * dist) / 540) * 0.22 * ease;
          const easy = Math.max(0.001, easyBase + wave);
          const med = Math.max(0.001, medBase - wave * 0.25);
-         const hard = Math.max(0.001, hardBase - wave * 0.75);
+         const hard = Math.max(0.001, hardBase - wave * 0.55);
+         const insane = Math.max(0.001, insaneBase - wave * 0.20);
 
-         const sum = easy + med + hard;
-         return { easy: easy / sum, med: med / sum, hard: hard / sum };
+         const sum = easy + med + hard + insane;
+         return { easy: easy / sum, med: med / sum, hard: hard / sum, insane: insane / sum };
      }
 
     /** Mirroring keeps the authored lesson visible without blocking the reserved lane. */
@@ -111,7 +120,8 @@ export class ProceduralSystem {
         let targetDifficulty = PatternDifficulty.EASY;
         if (r < probs.easy) targetDifficulty = PatternDifficulty.EASY;
         else if (r < probs.easy + probs.med) targetDifficulty = PatternDifficulty.MEDIUM;
-        else targetDifficulty = PatternDifficulty.HARD;
+        else if (r < probs.easy + probs.med + probs.hard) targetDifficulty = PatternDifficulty.HARD;
+        else targetDifficulty = PatternDifficulty.INSANE;
 
         // Filter patterns by difficulty
         const available = PATTERNS.filter(p => p.difficulty === targetDifficulty && p.id !== 'proto_run_intro');
@@ -184,7 +194,7 @@ export class ProceduralSystem {
 
         while (currentZ > targetZ) {
             const useChunk = this.generator.random() < USE_CHUNK_PROB && ROAD_CHUNKS.length > 0;
-            const distance = Math.max(0, -currentZ);
+            const distance = Math.max(0, -currentZ + this.distanceOffset);
             const isIntro = distance < INTRO_END;
             const pattern = isIntro ? PATTERNS[0] : useChunk ? this.selectRoadChunk(distance) : this.selectPattern(distance);
 
@@ -219,7 +229,7 @@ export class ProceduralSystem {
                     if (isIntro) lane = this.introLessonLane(-z, lane, width, laneLimit);
                     if (entersSafeLane(lane, width, -z, laneLimit, this.routeOffset)) return;
                     if (!isIntro) {
-                        const at = -z;
+                        const at = -z + this.distanceOffset;
                         const gap = at - this.lastWaveDistance;
                         if (gap !== 0 && gap < MIN_WAVE_GAP) return;
                         this.lastWaveDistance = at;
