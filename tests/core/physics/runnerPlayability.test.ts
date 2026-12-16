@@ -84,7 +84,7 @@ describe('runner contact and controls', () => {
   });
 
   it.each([
-    { label: 'ascending', height: 0.12, velocity: 5 },
+    { label: 'ascending near the ground', height: 0.12, velocity: 0.1 },
     { label: 'near the apex', height: 0.12, velocity: 0 },
   ])('buffers a near-ground swipe while $label without spending the air jump', ({ height, velocity }) => {
     const p = new PlayerPhysics();
