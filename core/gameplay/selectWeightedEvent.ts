@@ -9,8 +9,10 @@ export function selectWeightedEvent<T extends string>(
 ): T | null {
     if (!Number.isFinite(roll)) return null;
 
+    const eventTypes = Object.keys(weights) as T[];
     let total = 0;
-    for (const weight of Object.values(weights)) {
+    for (const eventType of eventTypes) {
+        const weight = weights[eventType];
         if (Number.isFinite(weight) && weight > 0) total += weight;
     }
     if (total <= 0) return null;
@@ -19,7 +21,8 @@ export function selectWeightedEvent<T extends string>(
     const threshold = normalizedRoll * Math.max(1, total);
     let cumulative = 0;
 
-    for (const [eventType, weight] of Object.entries(weights) as [T, number][]) {
+    for (const eventType of eventTypes) {
+        const weight = weights[eventType];
         if (!Number.isFinite(weight) || weight <= 0) continue;
         cumulative += weight;
         if (threshold < cumulative) return eventType;
