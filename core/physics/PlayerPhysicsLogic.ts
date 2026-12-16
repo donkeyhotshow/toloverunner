@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { LANE_WIDTH } from '../../constants';
-import { GRAVITY_Y, JUMP_FORCE_Y, DOUBLE_JUMP_FORCE } from '../../constants/physicsConfig';
+import { GRAVITY_Y, JUMP_FORCE_Y, DOUBLE_JUMP_FORCE, ASCENT_GRAVITY_MULTIPLIER, FALL_GRAVITY_MULTIPLIER } from '../../constants/physicsConfig';
 import { safeDeltaTime } from '../../utils/safeMath';
 import { validateLane } from '../../utils/laneUtils';
 import { logger } from '../../utils/logger';
@@ -64,10 +64,11 @@ export class PlayerPhysics {
     }
 
     reset() {
-        this.position.set(0, 0, 0);
+        const groundY = Number.isFinite(this.config.groundY) ? this.config.groundY : 0;
+        this.position.set(0, groundY, 0);
         this.velocity.set(0, 0, 0);
-        this.previousPosition.set(0, 0, 0);
-        this.renderPosition.set(0, 0, 0);
+        this.previousPosition.set(0, groundY, 0);
+        this.renderPosition.set(0, groundY, 0);
         this.targetLane = 0;
         this.currentLanePos = 0;
         this.laneVelocity = 0;
@@ -101,13 +102,32 @@ export class PlayerPhysics {
     }
 
     requestJump(fromSwipe = false): void {
-        // Near the floor, an upward swipe is a landing jump, not an accidental double jump.
-        const descent = -this.velocity.y;
-        const height = Math.max(0, this.position.y);
-        // Stable quadratic root for distance covered under the same falling gravity used by the simulation.
-        const closingSpeed = Math.sqrt(descent * descent + 4 * this.config.gravity * height);
-        const landingSeconds = descent > 0 ? 2 * height / (descent + closingSpeed) : Infinity;
-        this.jumpOnLanding = fromSwipe && !this.isGrounded && landingSeconds <= this.config.jumpBuffer;
+        // A near-ground swipe is buffered for landing instead of consuming the
+        // remaining air jump. Solve the ballistic ground-contact time for both
+        // ascent and descent; the live simulation uses 1.15g while rising and
+        // 2g while falling.
+        const groundY = Number.isFinite(this.config.groundY) ? this.config.groundY : 0;
+        const height = Math.max(0, this.position.y - groundY);
+        const gravity = this.config.gravity;
+        let landingSeconds = Infinity;
+        if (Number.isFinite(gravity) && gravity > 0 && Number.isFinite(this.velocity.y)) {
+            if (this.velocity.y >= 0) {
+                const ascentGravity = gravity * ASCENT_GRAVITY_MULTIPLIER;
+                const timeToApex = this.velocity.y / ascentGravity;
+                const apexHeight = height + this.velocity.y ** 2 / (2 * ascentGravity);
+                // The simulation switches to 2g after the apex, so use the
+                // exact fall time under that acceleration rather than one
+                // constant-gravity approximation for the entire arc.
+                landingSeconds = timeToApex + Math.sqrt(apexHeight / gravity);
+            } else {
+                const fallGravity = gravity * FALL_GRAVITY_MULTIPLIER;
+                const discriminant = this.velocity.y ** 2 + 2 * fallGravity * height;
+                landingSeconds = (this.velocity.y + Math.sqrt(discriminant)) / fallGravity;
+            }
+        }
+        this.jumpOnLanding = fromSwipe && !this.isGrounded &&
+            Number.isFinite(landingSeconds) && landingSeconds >= 0 &&
+            landingSeconds <= this.config.jumpBuffer;
         this.diveQueued = false;
         this.slideBuffer = 0;
         this.jumpBufferTimer = this.config.jumpBuffer;
@@ -258,7 +278,7 @@ export class PlayerPhysics {
 
         if (!this.isGrounded) {
             const isFalling = this.velocity.y < 0;
-            const gravityMult = isFalling ? 2.0 : 1.15;
+            const gravityMult = isFalling ? FALL_GRAVITY_MULTIPLIER : ASCENT_GRAVITY_MULTIPLIER;
             this.velocity.y -= (this.config.gravity * gravityMult) * safeDt;
             this.velocity.y = Math.max(this.velocity.y, -55);
         }
@@ -269,7 +289,7 @@ export class PlayerPhysics {
             logger.log(`[STABILITY] Dist: ${this.position.z.toFixed(2)} | PlayerY: ${this.position.y.toFixed(6)} | Grounded: ${this.isGrounded}`);
         }
 
-        const currentGroundY = 0.0;
+        const currentGroundY = Number.isFinite(this.config.groundY) ? this.config.groundY : 0;
         const TOLERANCE = 0.01;
 
         if (this.position.y <= currentGroundY + TOLERANCE) {

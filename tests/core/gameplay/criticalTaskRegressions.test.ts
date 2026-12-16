@@ -3,6 +3,7 @@ import { useStore } from '../../../store';
 import { GameMode, GameStatus } from '../../../types';
 import { activeHitProtection } from '../../../core/physics/runnerProtection';
 import { reachesDistanceFinish } from '../../../core/gameplay/runMode';
+import { computeUpgradedBoostFactor } from '../../../store/gameplay/speedActions';
 
 describe('critical task regressions', () => {
     beforeEach(() => {
@@ -65,6 +66,77 @@ describe('critical task regressions', () => {
         expect(useStore.getState().revive()).toBe(false);
         expect(useStore.getState().gems).toBe(1);
         expect(useStore.getState().runRevives).toBe(1);
+    });
+
+    it('keeps overlapping shield and speed-boost protection active until both expire', () => {
+        const state = useStore.getState();
+        useStore.setState({
+            ...state,
+            status: GameStatus.PLAYING,
+            shieldActive: false,
+            shieldTimer: 0,
+            speedBoostActive: false,
+            speedBoostTimer: 0,
+            isImmortalityActive: false,
+        });
+
+        useStore.getState().activateShield();
+        useStore.getState().activateSpeedBoost();
+        expect(useStore.getState().isImmortalityActive).toBe(true);
+
+        useStore.getState().updateShieldTimer(60);
+        expect(useStore.getState().shieldActive).toBe(false);
+        expect(useStore.getState().isImmortalityActive).toBe(true);
+
+        useStore.getState().updateSpeedBoostTimer(60);
+        expect(useStore.getState().speedBoostActive).toBe(false);
+        expect(useStore.getState().isImmortalityActive).toBe(false);
+
+        useStore.getState().activateShield();
+        useStore.getState().activateSpeedBoost();
+        useStore.getState().updateSpeedBoostTimer(60);
+        expect(useStore.getState().speedBoostActive).toBe(false);
+        expect(useStore.getState().isImmortalityActive).toBe(true);
+
+        useStore.getState().updateShieldTimer(60);
+        expect(useStore.getState().shieldActive).toBe(false);
+        expect(useStore.getState().isImmortalityActive).toBe(false);
+    });
+
+    it('uses the configured base boost factor for invalid Nitro upgrade levels', () => {
+        const baseFactor = computeUpgradedBoostFactor(0);
+        expect(computeUpgradedBoostFactor(3)).toBeCloseTo(baseFactor + 0.3);
+        expect(computeUpgradedBoostFactor(undefined)).toBeCloseTo(baseFactor);
+        expect(computeUpgradedBoostFactor(Number.NaN)).toBeCloseTo(baseFactor);
+        expect(computeUpgradedBoostFactor(Number.POSITIVE_INFINITY)).toBeCloseTo(baseFactor);
+    });
+
+    it('preserves upgraded Nitro power when collecting a coin', () => {
+        useStore.setState({
+            baseSpeed: 10,
+            speed: 10,
+            speedBoostActive: false,
+            isSpeedBoostActive: false,
+            speedBoostTimer: 0,
+            endlessUpgrades: { ...useStore.getState().endlessUpgrades, nitroPower: 3 },
+            slowEffects: [],
+            gameClock: 10,
+            lastCollectTime: 0,
+            combo: 0,
+            score: 0,
+        });
+
+        useStore.getState().activateSpeedBoost();
+        const beforePickup = useStore.getState();
+        const boostedBeforePickup = beforePickup.speed;
+        const baseSpeedBeforePickup = beforePickup.baseSpeed;
+        expect(boostedBeforePickup).toBeGreaterThan(baseSpeedBeforePickup);
+
+        useStore.getState().collectCoin(5);
+        const afterPickup = useStore.getState();
+        const expectedBoostedSpeed = boostedBeforePickup * (afterPickup.baseSpeed / baseSpeedBeforePickup);
+        expect(afterPickup.speed).toBeCloseTo(expectedBoostedSpeed);
+        expect(afterPickup.speed).toBeGreaterThan(boostedBeforePickup);
     });
 
     it('does not treat Nitro as blanket invulnerability', () => {

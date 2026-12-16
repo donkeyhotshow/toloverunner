@@ -3,6 +3,7 @@ import { Group, Mesh } from 'three';
 import { useFrame } from '@react-three/fiber';
 import { ToonSperm } from '../player/ToonSperm';
 import { useStore } from '../../store';
+import { powerupAuraOpacity } from './powerupAura';
 
 export interface PlayerProps {
   totalDistance?: number;
@@ -28,17 +29,21 @@ export const Player: React.FC<PlayerProps> = ({
       meshRef.current.rotation.z = Math.sin(totalDistance * 0.05) * 0.05;
     }
     if (auraRef.current) {
-      const timers = [shieldTimer, magnetTimer, nitroTimer].filter(value => value > 0);
-      const remaining = timers.length ? Math.min(...timers) : 0;
-      const warningPulse = remaining > 0 && remaining <= 2
-        ? 0.35 + (Math.sin(clock.elapsedTime * 18) * 0.5 + 0.5) * 0.65
-        : 1;
-      auraRef.current.visible = remaining > 0;
+      auraRef.current.visible = shieldTimer > 0 || magnetTimer > 0 || nitroTimer > 0;
       auraRef.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 4) * 0.04);
       auraRef.current.children.forEach(child => {
         if (!(child instanceof Mesh)) return;
+        const remaining = child.userData.powerupType === 'shield' ? shieldTimer
+          : child.userData.powerupType === 'magnet' ? magnetTimer
+          : child.userData.powerupType === 'nitro' ? nitroTimer : 0;
         const material = child.material;
-        if (!Array.isArray(material)) material.opacity = warningPulse;
+        if (!Array.isArray(material)) {
+          const baseOpacity = typeof material.userData.powerupBaseOpacity === 'number'
+            ? material.userData.powerupBaseOpacity
+            : material.opacity;
+          material.userData.powerupBaseOpacity = baseOpacity;
+          material.opacity = powerupAuraOpacity(baseOpacity, remaining, clock.elapsedTime);
+        }
       });
     }
   });
@@ -47,15 +52,15 @@ export const Player: React.FC<PlayerProps> = ({
     <group ref={meshRef}>
       <ToonSperm scale={1} isJumping={isJumping} />
       <group ref={auraRef} visible={false}>
-        {shieldTimer > 0 && <mesh scale={1.18}>
+        {shieldTimer > 0 && <mesh scale={1.18} userData={{ powerupType: 'shield' }}>
           <sphereGeometry args={[0.62, 20, 14]} />
           <meshBasicMaterial color="#5bd7ff" transparent opacity={0.28} depthWrite={false} wireframe />
         </mesh>}
-        {magnetTimer > 0 && <mesh rotation={[Math.PI / 2, 0, 0]}>
+        {magnetTimer > 0 && <mesh rotation={[Math.PI / 2, 0, 0]} userData={{ powerupType: 'magnet' }}>
           <torusGeometry args={[0.72, 0.045, 8, 28]} />
           <meshBasicMaterial color="#d27aff" transparent opacity={0.85} depthWrite={false} />
         </mesh>}
-        {nitroTimer > 0 && <mesh rotation={[0, 0, Math.PI / 2]}>
+        {nitroTimer > 0 && <mesh rotation={[0, 0, Math.PI / 2]} userData={{ powerupType: 'nitro' }}>
           <torusGeometry args={[0.79, 0.055, 8, 28]} />
           <meshBasicMaterial color="#ffb52e" transparent opacity={0.9} depthWrite={false} />
         </mesh>}

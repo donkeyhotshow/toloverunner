@@ -11,6 +11,8 @@
 // Peak height ≈ force^2 / (2 * g * ascentMult). With g=38, force=18, ascentMult=1.15 ≈ ~3.7 units peak
 // before model offset — enough to clear JUMP obstacles (~1.0) with margin for timing.
 export const GRAVITY_Y = 38;
+export const ASCENT_GRAVITY_MULTIPLIER = 1.15;
+export const FALL_GRAVITY_MULTIPLIER = 2;
 export const JUMP_FORCE_Y = 18;
 export const DOUBLE_JUMP_FORCE = 16;
 

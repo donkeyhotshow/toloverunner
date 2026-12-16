@@ -27,6 +27,12 @@ type Get = Parameters<StateCreator<GameState>>[1];
 
 type RegisterTimeout = (id: ReturnType<typeof setTimeout>) => void;
 
+const NITRO_POWER_BOOST_PER_LEVEL = 0.1;
+
+export function computeUpgradedBoostFactor(nitroPower: unknown): number {
+    return SPEED_BOOST_FACTOR + safeNumber(nitroPower, 0) * NITRO_POWER_BOOST_PER_LEVEL;
+}
+
 /**
  * Compute the final `speed` from `baseSpeed` + active modifiers.
  *
@@ -76,7 +82,7 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
                 const next = [...active, { factor: safeFactor, remainingTime: safeDurationSec }];
                 return {
                     slowEffects: next,
-                    speed: computeEffectiveSpeed(s.baseSpeed, s.speedBoostActive, next, SPEED_BOOST_FACTOR + s.endlessUpgrades.nitroPower * 0.1),
+                    speed: computeEffectiveSpeed(s.baseSpeed, s.speedBoostActive, next, computeUpgradedBoostFactor(s.endlessUpgrades?.nitroPower)),
                 };
             });
         },
@@ -98,7 +104,7 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
                 if (active.length !== s.slowEffects.length) {
                     return {
                         slowEffects: active,
-                        speed: computeEffectiveSpeed(s.baseSpeed, s.speedBoostActive, active, SPEED_BOOST_FACTOR + s.endlessUpgrades.nitroPower * 0.1),
+                        speed: computeEffectiveSpeed(s.baseSpeed, s.speedBoostActive, active, computeUpgradedBoostFactor(s.endlessUpgrades?.nitroPower)),
                     };
                 }
                 // All still active — just update remainingTime values (no speed recompute needed)
@@ -116,7 +122,7 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
                 speedBoostActive: true,
                 speedBoostTimer: Math.min(6, 5 + s.endlessUpgrades.nitroDuration * 0.5),
                 isImmortalityActive: true,
-                speed: computeEffectiveSpeed(s.baseSpeed, true, s.slowEffects, SPEED_BOOST_FACTOR + s.endlessUpgrades.nitroPower * 0.1),
+                speed: computeEffectiveSpeed(s.baseSpeed, true, s.slowEffects, computeUpgradedBoostFactor(s.endlessUpgrades?.nitroPower)),
             }));
             eventBus.emit('player:boost', undefined);
         },
@@ -134,7 +140,7 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
                         speedBoostActive: false,
                         isSpeedBoostActive: false,
                         isImmortalityActive: s.shieldActive,
-                        speed: computeEffectiveSpeed(s.baseSpeed, false, s.slowEffects, SPEED_BOOST_FACTOR + s.endlessUpgrades.nitroPower * 0.1),
+                        speed: computeEffectiveSpeed(s.baseSpeed, false, s.slowEffects, computeUpgradedBoostFactor(s.endlessUpgrades?.nitroPower)),
                     };
                 }
                 return { speedBoostTimer: newTimer };
@@ -184,7 +190,7 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
                     lastCollectTime: gameClock,
                     perfectTimingBonus: perfectTiming ? bonus : 0,
                     baseSpeed: newBaseSpeed,
-                    speed: computeEffectiveSpeed(newBaseSpeed, s.speedBoostActive, s.slowEffects),
+                    speed: computeEffectiveSpeed(newBaseSpeed, s.speedBoostActive, s.slowEffects, computeUpgradedBoostFactor(s.endlessUpgrades?.nitroPower)),
                     momentum: newMomentum,
                 };
             });

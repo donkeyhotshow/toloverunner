@@ -38,6 +38,26 @@ describe('runner contact and controls', () => {
     expect(p.isSliding).toBe(false);
   });
 
+  it('resets all player position buffers to the configured ground plane', () => {
+    const p = new PlayerPhysics();
+    p.config.groundY = 2;
+    p.reset();
+    expect(p.position.y).toBe(2);
+    expect(p.previousPosition.y).toBe(2);
+    expect(p.renderPosition.y).toBe(2);
+    expect(p.isGrounded).toBe(true);
+  });
+
+  it('lands on the configured ground plane instead of a hard-coded zero height', () => {
+    const p = new PlayerPhysics();
+    p.config.groundY = 2;
+    p.position.y = 2;
+    p.jump(false);
+    for (let i = 0; i < 120 && !p.isGrounded; i++) p.update(tick);
+    expect(p.isGrounded).toBe(true);
+    expect(p.position.y).toBe(2);
+  });
+
   it('turns a short jump into a useful hop, not an animation-only input', () => {
     const p = new PlayerPhysics();
     p.jump(false);
@@ -81,6 +101,37 @@ describe('runner contact and controls', () => {
     for (let i = 0; i < 10 && p.velocity.y <= 0; i++) p.update(tick);
     expect(p.velocity.y).toBeGreaterThan(0);
     expect(p.jumpsRemaining).toBe(1);
+  });
+
+  it.each([
+    { label: 'ascending near the ground', height: 0.12, velocity: 0.1 },
+    { label: 'near the apex', height: 0.12, velocity: 0 },
+  ])('buffers a near-ground swipe while $label without spending the air jump', ({ height, velocity }) => {
+    const p = new PlayerPhysics();
+    p.isGrounded = false;
+    p.isJumping = true;
+    p.position.y = height;
+    p.velocity.y = velocity;
+    p.jumpsRemaining = 1;
+
+    p.requestJump(true);
+    p.update(tick);
+    expect(p.jumpsRemaining).toBe(1);
+
+    let sawDescent = false;
+    let landingJumpStarted = false;
+    for (let i = 0; i < 30; i++) {
+      p.update(tick);
+      if (p.velocity.y < 0) sawDescent = true;
+      if (sawDescent && p.velocity.y > 0) {
+        landingJumpStarted = true;
+        break;
+      }
+    }
+    expect(landingJumpStarted).toBe(true);
+    expect(p.isGrounded).toBe(false);
+    expect(p.jumpsRemaining).toBe(1);
+    expect(p.isJumping).toBe(true);
   });
 
   it('distinguishes the three silhouettes across a fast sweep', () => {
