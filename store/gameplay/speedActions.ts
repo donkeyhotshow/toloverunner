@@ -117,7 +117,9 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
          * When the boost expires, speed is restored to baseSpeed × slowFactor.
          */
         activateSpeedBoost: () => {
+            if (get().nitroCooldownTimer > 0) return;
             set(s => ({
+                nitroCooldownTimer: 30,
                 isSpeedBoostActive: true,
                 speedBoostActive: true,
                 speedBoostTimer: Math.min(6, 5 + s.endlessUpgrades.nitroDuration * 0.5),
@@ -128,14 +130,20 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
         },
 
         updateSpeedBoostTimer: (delta: number) => {
-            if (!get().speedBoostActive) return;
+            const safeDelta = Math.max(0, safeNumber(delta, 0));
+            if (!get().speedBoostActive) {
+                set(s => ({ nitroCooldownTimer: Math.max(0, s.nitroCooldownTimer - safeDelta) }));
+                return;
+            }
             // Compute newTimer inside set() so concurrent activateSpeedBoost() resets are
             // never overwritten by a stale value read before the set() call.
             set(s => {
-                if (!s.speedBoostActive) return {};
+                if (!s.speedBoostActive) return { nitroCooldownTimer: Math.max(0, s.nitroCooldownTimer - safeDelta) };
                 const newTimer = Math.max(0, s.speedBoostTimer - delta);
+                const nitroCooldownTimer = Math.max(0, s.nitroCooldownTimer - safeDelta);
                 if (newTimer === 0) {
                     return {
+                        nitroCooldownTimer,
                         speedBoostTimer: 0,
                         speedBoostActive: false,
                         isSpeedBoostActive: false,
@@ -143,7 +151,7 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
                         speed: computeEffectiveSpeed(s.baseSpeed, false, s.slowEffects, computeUpgradedBoostFactor(s.endlessUpgrades?.nitroPower)),
                     };
                 }
-                return { speedBoostTimer: newTimer };
+                return { speedBoostTimer: newTimer, nitroCooldownTimer };
             });
         },
 
