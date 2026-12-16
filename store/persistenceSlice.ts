@@ -147,6 +147,11 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
 
         clearData: () => {
             endlessUpgradeStore.write({ ...EMPTY_UPGRADE_LEVELS });
+            try {
+                globalThis.localStorage?.removeItem('tlr_daily_challenge_progress_v1');
+                globalThis.localStorage?.removeItem('tlr_achievements_v1');
+                globalThis.localStorage?.removeItem('tlr_endless_diagnostics_v1');
+            } catch { /* Ignore unavailable storage during explicit reset. */ }
             saveManager.clear();
             window.location.reload();
         },
