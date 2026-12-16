@@ -54,7 +54,7 @@ export interface BiomeVisuals {
 }
 
 export function useBiomeTransition() {
-    const storedBiome = useStore(state => state.biome as BiomeType);
+    const storedBiome = useRef(useStore.getState().biome as BiomeType).current;
     const initialBiome = BIOME_CONFIG[storedBiome] ? storedBiome : BiomeType.BIO_JUNGLE;
     const [targetBiome, setTargetBiome] = useState<BiomeType>(initialBiome);
     const targetBiomeRef = useRef<BiomeType>(initialBiome);
