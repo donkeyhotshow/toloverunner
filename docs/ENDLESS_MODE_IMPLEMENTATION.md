@@ -20,7 +20,7 @@
 - Dynamic event selection is seeded from the current run seed and attempt sequence.
 - Typed game:dynamic-event payloads expose event type, duration, intensity, ID and distance.
 - Existing speed-boost and coin-rain event effects remain connected to existing actions.
-- Obstacle wave, perfect zone and combo multiplier currently have the event contract only; dedicated gameplay modifiers remain a follow-up.
+- Obstacle wave temporarily biases future procedural chunks toward harder safe-lane-filtered patterns; perfect zone guarantees the perfect pickup bonus; combo multiplier temporarily scales score-producing actions. All timed modifiers use the deterministic game clock and reset between runs.
 
 ## Patch 4 — Meta progression
 
