@@ -31,9 +31,6 @@ export const Player: React.FC<PlayerProps> = ({
     if (auraRef.current) {
       const timers = [shieldTimer, magnetTimer, nitroTimer].filter(value => value > 0);
       const remaining = timers.length ? Math.min(...timers) : 0;
-      const warningPulse = remaining > 0 && remaining <= 2
-        ? 0.35 + (Math.sin(clock.elapsedTime * 18) * 0.5 + 0.5) * 0.65
-        : 1;
       auraRef.current.visible = remaining > 0;
       auraRef.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 4) * 0.04);
       auraRef.current.children.forEach(child => {
