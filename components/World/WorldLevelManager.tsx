@@ -47,6 +47,7 @@ import { getDynamicCullingManager } from '../../infrastructure/rendering/Dynamic
 import { EndlessRunDiagnostics } from '../../core/endless/EndlessRunDiagnostics';
 import { shouldFinishRunAtDistance } from '../../core/endless/RunModeRules';
 import { dailyChallengeTracker } from '../../core/endless/DailyChallengeTracker';
+import { achievementTracker } from '../../core/endless/AchievementTracker';
 
 export const WorldLevelManager: React.FC = React.memo(() => {
     const isPlaying = useIsPlaying();
@@ -86,8 +87,9 @@ export const WorldLevelManager: React.FC = React.memo(() => {
 
     useEffect(() => {
         const award = (metric: 'slideKills' | 'combo', amount: number) => {
-            const reward = dailyChallengeTracker.record(metric, amount);
-            if (reward > 0) useStore.getState().rewardGenes(reward);
+            const challengeReward = dailyChallengeTracker.record(metric, amount);
+            const achievementReward = achievementTracker.record(metric, amount).rewardGenes;
+            if (challengeReward + achievementReward > 0) useStore.getState().rewardGenes(challengeReward + achievementReward);
         };
         const offSlide = eventBus.on('player:slide-knockout', () => award('slideKills', 1));
         const offCombo = eventBus.on('combat:combo_milestone', ({ combo }) => award('combo', combo));

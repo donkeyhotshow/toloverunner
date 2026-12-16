@@ -4,14 +4,20 @@ import { GameStatus } from '../../../types';
 import { SHOP_BALANCE } from '../../../constants';
 import { UPGRADE_CATALOG, getUpgradeCost } from '../../../core/endless/UpgradeCatalog';
 import { dailyChallengeTracker } from '../../../core/endless/DailyChallengeTracker';
+import { achievementTracker } from '../../../core/endless/AchievementTracker';
 import { eventBus } from '../../../utils/eventBus';
 import { useEffect, useState } from 'react';
 import { RunMenuPanel } from './RunMenuPanel';
 
 export function ShopScreen() {
     const [, setChallengeRevision] = useState(0);
-    useEffect(() => eventBus.on('challenge:updated', () => setChallengeRevision(value => value + 1)), []);
+    useEffect(() => {
+        const offChallenge = eventBus.on('challenge:updated', () => setChallengeRevision(value => value + 1));
+        const offAchievement = eventBus.on('achievement:unlocked', () => setChallengeRevision(value => value + 1));
+        return () => { offChallenge(); offAchievement(); };
+    }, []);
     const dailyChallenges = dailyChallengeTracker.getSnapshot();
+    const achievements = achievementTracker.getSnapshot();
     const setStatus = useStore(s => s.setStatus);
     const funds = useStore(s => s.genesCollected);
     const maxLives = useStore(s => s.maxLives);
@@ -53,6 +59,15 @@ export function ShopScreen() {
                         <div style={{ width: `${Math.min(100, challenge.progress / challenge.target * 100)}%`, height: 6, background: '#80cdb7' }} />
                     </div>
                     {challenge.completed && <strong>Виконано</strong>}
+                </article>
+            ))}
+        </div>
+        <h2>Досягнення</h2>
+        <div className="run-menu-shop" data-testid="achievements">
+            {achievements.map(item => (
+                <article key={item.id} data-unlocked={item.unlocked}>
+                    <h3>{item.unlocked ? '✓ ' : '○ '}{item.title}</h3>
+                    <p>{item.unlocked ? 'Відкрито' : `Ціль: ${item.target}`}</p>
                 </article>
             ))}
         </div>

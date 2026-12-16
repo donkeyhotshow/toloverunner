@@ -12,6 +12,7 @@ import { debugLog } from '../utils/debug';
 import { safeClamp, safeNumber } from '../utils/safeMath';
 import { computeEffectiveSpeed } from './gameplay/speedActions';
 import { dailyChallengeTracker } from '../core/endless/DailyChallengeTracker';
+import { achievementTracker } from '../core/endless/AchievementTracker';
 
 export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> = (set, get) => {
     const initialSeed = Math.random().toString(36).substring(2, 15);
@@ -247,7 +248,8 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                 };
             });
             const challengeReward = dailyChallengeTracker.record('distance', safeDelta);
-            if (challengeReward > 0) get().rewardGenes(challengeReward);
+            const achievementReward = achievementTracker.record('distance', safeDelta).rewardGenes;
+            if (challengeReward + achievementReward > 0) get().rewardGenes(challengeReward + achievementReward);
         },
 
         setDistance: (dist) => set((s) => ({ distance: safeClamp(safeNumber(dist, 0), 0, Number.MAX_SAFE_INTEGER, s.distance) })),
