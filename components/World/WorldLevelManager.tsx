@@ -7,7 +7,7 @@
 
 import React, { useRef, useEffect } from 'react';
 import { useStore } from '../../store';
-import { GameStatus, GameObject, ObjectType, WormTypes, BacteriumTypes, VirusTypes, ImmuneTypes, MembraneTypes } from '../../types';
+import { GameStatus, GameMode, GameObject, ObjectType, WormTypes, BacteriumTypes, VirusTypes, ImmuneTypes, MembraneTypes } from '../../types';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
 import { useIsPlaying } from '../../hooks/useIsPlaying';
 import { DASH_DISTANCE_FACTOR, LANE_WIDTH, WIN_DISTANCE, SAFETY_CONFIG } from '../../constants';
@@ -247,12 +247,13 @@ export const WorldLevelManager: React.FC = React.memo(() => {
 
                 // 6. Win Condition
                 const alive = useStore.getState().lives > 0;
-                if (!alive || totalDistanceRef.current >= WIN_DISTANCE) {
+                if (!alive || (state.gameMode === GameMode.CLASSIC_3KM && totalDistanceRef.current >= WIN_DISTANCE)) {
                     // The result includes the last partial scoring interval.
                     store.increaseDistance(accumulatedScoreDistance.current, accumulatedScoreDt.current);
                     accumulatedScoreDistance.current = 0;
                     accumulatedScoreDt.current = 0;
                     if (alive) {
+                        store.rewardGenes(10);
                         store.setStatus(GameStatus.FINISHING);
                         // Save the finish even if the player closes the page during the shot.
                         const finished = useStore.getState();

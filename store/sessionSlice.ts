@@ -32,6 +32,8 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
         sessionStartTime: 0,
         previousBestRunDistance: 0,
         runGenes: 0,
+        runRevives: 0,
+        maxRevives: 1,
         timePlayed: 0,
         gameClock: 0,
         nearestEnemyDistance: 999,
@@ -45,7 +47,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
             get().loadData();
         },
 
-        startGame: (mode = GameMode.ENDLESS) => {
+        startGame: (mode = GameMode.CLASSIC_3KM) => {
             debugLog("Starting countdown sequence...");
             void unifiedAudio.init().then(ready => { if (ready) unifiedAudio.restoreRunMix(); });
             // Use state callback so `maxLives` is read from the same snapshot as the write —
@@ -56,6 +58,23 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                 lives: s.maxLives,
                 score: 0,
                 distance: 0,
+                runGenes: 0,
+                runRevives: 0,
+                combo: 0,
+                comboTimer: 0,
+                multiplier: 1,
+                maxCombo: 0,
+                shieldActive: false,
+                shieldTimer: 0,
+                magnetActive: false,
+                magnetTimer: 0,
+                speedBoostActive: false,
+                speedBoostTimer: 0,
+                isSpeedBoostActive: false,
+                isImmortalityActive: false,
+                isInvincible: false,
+                invincibilityTimer: 0,
+                deathTimer: 0,
                 isDashing: false,
                 dashCooldown: 0,
             }));
@@ -93,6 +112,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                     isJumping: false, isDoubleJumping: false, isSliding: false, isGrounded: true,
                 },
                 runGenes: 0,
+                runRevives: 0,
                 maxCombo: 0,
                 // Reset gameplay flags
                 isImmortalityActive: false,
@@ -144,19 +164,25 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
         },
 
         revive: () => {
+            const current = get();
+            const usedRevives = current.runRevives ?? 0;
+            const maxRevives = current.maxRevives ?? 1;
             // Fast pre-check to avoid entering set() unnecessarily.
-            if (get().status !== GameStatus.GAME_OVER || get().gems < 1) return false;
+            if (current.status !== GameStatus.GAME_OVER || current.gems < 1 || usedRevives >= maxRevives) return false;
 
             // Re-check inside set(s => ...) so a concurrent endGameSession() or another
             // revive() call in the same frame cannot double-spend the gem.
             let revived = false;
             set(s => {
-                if (s.status !== GameStatus.GAME_OVER || s.gems < 1) return {};
+                const safeUsedRevives = s.runRevives ?? 0;
+                const safeMaxRevives = s.maxRevives ?? 1;
+                if (s.status !== GameStatus.GAME_OVER || s.gems < 1 || safeUsedRevives >= safeMaxRevives) return {};
                 revived = true;
                 return {
                     status: GameStatus.PLAYING,
                     lives: 1,
                     gems: s.gems - 1,
+                    runRevives: safeUsedRevives + 1,
                     // Use the timer system — NOT a raw setTimeout — so updateInvincibilityTimer
                     // doesn't immediately cancel it on the next frame (when invincibilityTimer=0).
                     isInvincible: true,

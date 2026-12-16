@@ -6,7 +6,7 @@ import { useFrame } from '@react-three/fiber';
 import { Vector2, type Group } from 'three';
 import { visualDelta } from '../../utils/visualTime';
 import { WIN_DISTANCE } from '../../constants';
-import { GameStatus } from '../../types';
+import { GameMode, GameStatus } from '../../types';
 import { useStore } from '../../store';
 import { InkOutline } from './InkOutline';
 import { distantEggZ, eggApproach, EGG_HEIGHT, EGG_HORIZON_SCALE } from './organicCourse';
@@ -34,7 +34,11 @@ export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<numbe
     const matrix = useRef<Group>(null);
     useFrame((_, dt) => {
         const landmark = group.current;
-        const { status } = useStore.getState();
+        const { status, gameMode } = useStore.getState();
+        if (gameMode !== GameMode.CLASSIC_3KM) {
+            landmark.visible = false;
+            return;
+        }
         if (!landmark || document.hidden) return;
         const reduced = motion.matches;
         if (!reduced && (status === GameStatus.PLAYING || status === GameStatus.FINISHING)) t.current += visualDelta(dt, .05);

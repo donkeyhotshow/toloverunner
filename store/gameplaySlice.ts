@@ -42,7 +42,7 @@ export const createGameplaySlice: StateCreator<GameState, [], [], GameplaySlice>
 
     return {
         // ── Initial State ──────────────────────────────────────────────────────────
-        gameMode: GameMode.ENDLESS,
+        gameMode: GameMode.CLASSIC_3KM,
         timeLeft: 0,
         momentum: 1.0,
 
@@ -107,6 +107,16 @@ export const createGameplaySlice: StateCreator<GameState, [], [], GameplaySlice>
                 runGenes: s.runGenes + 1,
                 gems: s.gems + 1,
                 momentum: Math.min(2.0, s.momentum + 0.1)
+            }));
+            get().saveData();
+        },
+
+        rewardGenes: (amount: number) => {
+            const safeAmount = Math.max(0, Math.floor(Number.isFinite(amount) ? amount : 0));
+            if (safeAmount <= 0) return;
+            set(s => ({
+                genesCollected: s.genesCollected + safeAmount,
+                runGenes: s.runGenes + safeAmount,
             }));
             get().saveData();
         },
