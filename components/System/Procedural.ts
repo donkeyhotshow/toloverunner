@@ -13,7 +13,7 @@ import { CurveHelper } from '../../core/utils/CurveHelper';
 
 import { COIN_MIN_SPACING, coinTrailLane, entersSafeLane } from './SafeCourse';
 import { INTRO_END, INTRO_LESSONS } from './IntroCourse';
-import { calculateEndlessDifficulty } from '../../core/endless/EndlessDifficultyDirector';
+import { calculateEndlessDifficulty, calculatePatternDifficultyWeights } from '../../core/endless/EndlessDifficultyDirector';
 
 // At the maximum effective speed (45 m/s), 38m leaves ~0.84s between
 // obstacle waves while allowing the harder patterns to demand faster actions.
@@ -112,30 +112,11 @@ export class ProceduralSystem {
      * Определяет плавные вероятности сложностей по пройденной дистанции.
      * Easy → Medium → Hard нарастают непрерывно, без резких скачков.
      */
-     private getDifficultyProbabilities(dist: number) {
-         const t = Math.max(0, Math.min(1, calculateEndlessDifficulty(dist).intensity));
-         const ease = t * t * (3 - 2 * t); // smoothstep
-
-         // В начале: easy=1, med=0, hard=0
-         // К 1000м: easy≈0.1, med≈0.4, hard≈0.5 (как в старой таблице)
-         const eventPressure = this.getObstacleWaveIntensityAt(dist) * 0.25;
-         const hardBase = Math.min(0.62, 0.42 * ease + eventPressure * 0.55);
-         const insaneBase = 0.16 * ease;
-         const easyBase = Math.max(0.05, 1.0 - 0.78 * ease - eventPressure * 0.65);
-         let medBase = 1.0 - easyBase - hardBase - insaneBase;
-         if (medBase < 0) medBase = 0;
-
-         // Alternate intense and recovery stretches. A common multiplier
-         // would vanish during normalization and have no effect.
-         const wave = Math.sin((2 * Math.PI * dist) / 540) * 0.22 * ease;
-         const easy = Math.max(0.001, easyBase + wave);
-         const med = Math.max(0.001, medBase - wave * 0.25);
-         const hard = Math.max(0.001, hardBase - wave * 0.55);
-         const insane = Math.max(0.001, insaneBase - wave * 0.20);
-
-         const sum = easy + med + hard + insane;
-         return { easy: easy / sum, med: med / sum, hard: hard / sum, insane: insane / sum };
-     }
+    private getDifficultyProbabilities(dist: number) {
+        const state = calculateEndlessDifficulty(dist);
+        const eventPressure = this.getObstacleWaveIntensityAt(dist) * 0.25;
+        return calculatePatternDifficultyWeights(dist, state.intensity, eventPressure);
+    }
 
     /** Mirroring keeps the authored lesson visible without blocking the reserved lane. */
     introLessonLane(distance: number, preferred: number, width = 1.55, laneLimit = 1): number {
@@ -291,7 +272,8 @@ export class ProceduralSystem {
                     if (!isIntro) {
                         const at = -z + this.distanceOffset;
                         const gap = at - this.lastWaveDistance;
-                        if (gap !== 0 && gap < MIN_WAVE_GAP) return;
+                        const requiredGap = Math.max(MIN_WAVE_GAP, calculateEndlessDifficulty(at).minimumWaveGap);
+                        if (gap !== 0 && gap < requiredGap) return;
                         this.lastWaveDistance = at;
                     }
                 }
