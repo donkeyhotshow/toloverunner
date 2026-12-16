@@ -12,12 +12,16 @@ import { ComicHealthDisplay } from './ComicHealthDisplay';
 import { ComicPanel } from '../System/ComicPanel';
 import { ComicText } from '../System/ComicText';
 import { WIN_DISTANCE, UI_LAYERS } from '../../../constants';
+import { GameMode } from '../../../types';
 
 // Selectors
 const selectDistance = (s: GameState) => s.distance;
 
 export const TopPanel: React.FC = React.memo(() => {
     const distance = useStore(selectDistance);
+    const mode = useStore(s => s.gameMode);
+    const goal = mode === GameMode.ENDLESS ? 1000 : WIN_DISTANCE;
+    const progressDistance = mode === GameMode.ENDLESS ? distance % goal : Math.min(distance, goal);
     const { uiScale = 1.0, isMobile } = useResponsive();
 
     const handlePause = () => {
@@ -49,7 +53,7 @@ export const TopPanel: React.FC = React.memo(() => {
                             <div className="w-32 h-4 rounded-lg border-[3px] border-black overflow-hidden relative shadow-comic-sm bg-black/60">
                                 <div className="absolute inset-0 bg-ben-day opacity-20" />
                                 <div className="relative h-full w-full overflow-hidden">
-                                    <div className="h-full bg-[#FFFF00] transition-all duration-300 rounded-sm" style={{ width: `${Math.min((distance / WIN_DISTANCE) * 100, 100)}%` }} />
+                                    <div className="h-full bg-[#FFFF00] transition-all duration-300 rounded-sm" style={{ width: `${Math.min((progressDistance / goal) * 100, 100)}%` }} />
                                 </div>
                             </div>
                         )}

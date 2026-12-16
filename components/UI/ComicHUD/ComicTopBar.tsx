@@ -27,6 +27,8 @@ export const ComicTopBar: React.FC = () => {
     const distance = useStore(s => Math.max(0, Math.floor(s.distance)));
     const isEndless = mode === GameMode.ENDLESS;
     const remaining = Math.max(0, WIN_DISTANCE - distance);
+    const progressGoal = isEndless ? 1000 : WIN_DISTANCE;
+    const progressDistance = isEndless ? distance % progressGoal : Math.min(distance, progressGoal);
 
     return (
         <header className="strip-hud" aria-label="Перебіг забігу">
@@ -42,8 +44,8 @@ export const ComicTopBar: React.FC = () => {
                     <span data-testid="distance">{(isEndless ? distance : remaining).toLocaleString('uk-UA')} м</span>
                 </div>
                 <div className="strip-progress" role="progressbar" aria-label={isEndless ? 'Пройдена дистанція' : 'Дистанція до фінішу'}
-                    aria-valuetext={isEndless ? `Пройдено ${distance} м` : `Залишилося ${remaining} м`} aria-valuemin={0} aria-valuemax={isEndless ? undefined : WIN_DISTANCE} aria-valuenow={isEndless ? distance : Math.min(distance, WIN_DISTANCE)}>
-                    <span style={{ width: isEndless ? `${Math.min(100, distance / 1000 * 100)}%` : `${distance / WIN_DISTANCE * 100}%` }} />
+                    aria-valuetext={isEndless ? `Пройдено ${distance} м` : `Залишилося ${remaining} м`} aria-valuemin={0} aria-valuemax={progressGoal} aria-valuenow={progressDistance}>
+                    <span style={{ width: isEndless ? `${progressDistance / progressGoal * 100}%` : `${distance / WIN_DISTANCE * 100}%` }} />
                 </div>
                 <div data-testid="health" className="strip-hearts" role="img" aria-label={`Життя: ${lives} з ${maxLives}`}>
                     {Array.from({ length: Math.min(10, Math.max(1, maxLives)) }, (_, i) => (
