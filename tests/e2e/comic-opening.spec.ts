@@ -31,7 +31,7 @@ test('cover fits a narrow display and gameplay has no arrows or tutorial cards',
 
 test('hiding the HUD leaves gestures and the dash button usable', async ({ page, context }) => {
   await openRunner(page);
-  await page.getByRole('button', { name: 'Без панелі' }).tap();
+  await page.getByRole('button', { name: 'Без інтерфейсу' }).tap();
   await startRun(page);
   await expect(page.getByTestId('hud')).toBeHidden();
   const t = await setupTouches(page, context);

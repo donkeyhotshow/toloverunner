@@ -15,7 +15,7 @@ test('short landscape keeps the cover, shop and Zen pause usable', async ({ page
     await expect(shop.getByRole('heading', { name: 'Лабораторія' })).toBeFocused();
     await expect(shop.getByTestId('buy-MAX_LIFE')).toBeDisabled();
     await shop.getByTestId('shop-back').tap();
-    await page.getByRole('button', { name: 'Без панелі' }).tap();
+    await page.getByRole('button', { name: 'Без інтерфейсу' }).tap();
     await startRun(page);
     await expect(page.getByTestId('hud')).toBeHidden();
     await page.getByTestId('pause-button').tap();
