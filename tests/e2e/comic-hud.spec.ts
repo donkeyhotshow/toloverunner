@@ -31,7 +31,8 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
         game.activateMagnet();
         game.activateSpeedBoost();
         (store as unknown as { setState: (state: Partial<GameState>) => void }).setState({
-            status: 'PAUSED' as GameState['status'],
+            // COUNTDOWN keeps the HUD rendered while stopping normal run updates.
+            status: 'COUNTDOWN' as GameState['status'],
             combo: 188,
             multiplier: 14,
         });
