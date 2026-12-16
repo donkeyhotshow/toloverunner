@@ -10,4 +10,4 @@ The game:dynamic-event event is emitted with a deterministic per-run ID, type, d
 
 Supported event types: speed_boost, coin_rain, obstacle_wave, perfect_zone, combo_multiplier.
 
-Current effects remain intentionally conservative: speed boost activates the existing speed ability; coin rain activates the existing magnet. The other three are published for dedicated listeners and are not represented as fully implemented gameplay modifiers yet.
+Gameplay effects: speed boost activates the existing speed ability; coin rain activates the existing magnet; obstacle wave biases newly generated procedural chunks toward harder (but still safe-lane-filtered) patterns for a distance window; perfect zone guarantees the perfect-pickup bonus for its active duration; combo multiplier applies a temporary score multiplier to pickups, grazes, direct score awards and distance score. Timers use the deterministic game clock and reset at the start of each run.
