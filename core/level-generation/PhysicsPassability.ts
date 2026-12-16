@@ -9,23 +9,24 @@
 import { LevelObstacle } from './LevelObjectTypes';
 import { PassageConfig, PassageType } from './PassageTypes';
 import { SequenceResult } from './ObstacleSequences';
+import { GAMEPLAY_CONFIG, RUN_SPEED_BASE, JUMP_DURATION, JUMP_HEIGHT } from '../../constants/gameplay';
 
 // === КОНСТАНТИ ФІЗИКИ ===
 
 // Фізичні параметри гравця (повинні відповідати конфігу гри)
 export const PLAYER_PHYSICS = {
   LANE_CHANGE_TIME: 0.2,      // Час зміни смуги (сек)
-  JUMP_DURATION: 0.5,          // Тривалість прыжка
+  JUMP_DURATION,               // Shared with live runner physics
   SLIDE_DURATION: 0.4,         // Тривалість слайда
-  JUMP_HEIGHT: 2.2,           // Висота прыжка
+  JUMP_HEIGHT,                 // Shared with live runner physics
   PLAYER_WIDTH: 0.8,           // Ширина гравця
   PLAYER_HEIGHT: 1.5,          // Висота гравця стоячи
   PLAYER_HEIGHT_SLIDING: 0.6, // Висота гравця при слайді
   // Базові метрики бігу (з GDD)
-  BASE_SPEED: 8.0,             // Базова швидкість
-  RUN_SPEED: 8.0,              // Поточна швидкість (стартова)
-  MAX_SPEED: 14.0,             // Стандартна максимальна
-  MAX_HARDCORE_SPEED: 18.0,    // Максимальна для хардкору
+  BASE_SPEED: RUN_SPEED_BASE,
+  RUN_SPEED: RUN_SPEED_BASE,
+  MAX_SPEED: GAMEPLAY_CONFIG.MAX_SPEED,
+  MAX_HARDCORE_SPEED: GAMEPLAY_CONFIG.MAX_SPEED,
   SPEED_GROWTH_PER_30S: 0.15,  // Приріст швидкості
   
   // Реакційні бюджети (з GDD)
@@ -135,7 +136,7 @@ export class PhysicsPassabilityValidator {
     }
     
     // Аналіз проходу
-    const analysis = this.analyzePassage(passageConfig);
+    const analysis = this.analyzePassage(passageConfig, currentSpeed);
     issues.push(...analysis.issues);
     warnings.push(...analysis.warnings);
     requiredLaneChanges += analysis.requiredLaneChanges;
@@ -173,7 +174,7 @@ export class PhysicsPassabilityValidator {
   }
 
   // Аналіз проходу
-  private analyzePassage(config: PassageConfig): {
+  private analyzePassage(config: PassageConfig, currentSpeed: number): {
     issues: PassabilityIssue[];
     warnings: string[];
     requiredLaneChanges: number;
@@ -205,7 +206,7 @@ export class PhysicsPassabilityValidator {
     }
     
     // Перевірка зазорів
-    if (config.minGap < PLAYER_PHYSICS.REACTION_TIME * PLAYER_PHYSICS.RUN_SPEED) {
+    if (config.minGap < PLAYER_PHYSICS.REACTION_TIME * Math.max(PLAYER_PHYSICS.BASE_SPEED, currentSpeed)) {
       issues.push({
         type: 'error',
         message: `Мінімальний зазор ${config.minGap.toFixed(1)}m занадто малий для реакції`

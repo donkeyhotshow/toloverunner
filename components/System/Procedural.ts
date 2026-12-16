@@ -13,6 +13,7 @@ import { CurveHelper } from '../../core/utils/CurveHelper';
 
 import { COIN_MIN_SPACING, coinTrailLane, entersSafeLane } from './SafeCourse';
 import { INTRO_END, INTRO_LESSONS } from './IntroCourse';
+import { calculateEndlessDifficulty } from '../../core/endless/EndlessDifficultyDirector';
 
 // At the maximum effective speed (45 m/s) this gives ~0.93 s before
 // the next wave, longer than the initial jump or a full keyboard slide.
@@ -54,6 +55,9 @@ export class ProceduralSystem {
     private generator: SimpleRNG;
     private routeOffset = 0;
     private lastWaveDistance = -Infinity;
+    private distanceOffset = 0;
+    private recentPatternIds: string[] = [];
+    private powerupSpawnBonus = 0;
     private callback: ((data: Float32Array) => void) | null = null;
 
     // Track distance to adjust difficulty
@@ -65,6 +69,8 @@ export class ProceduralSystem {
 
     init(seed: string) {
         this.lastWaveDistance = -Infinity;
+        this.distanceOffset = 0;
+        this.recentPatternIds = [];
         this.generator = new SimpleRNG(seed);
         this.routeOffset = Math.floor(this.generator.random() * 4);
     }
@@ -73,19 +79,28 @@ export class ProceduralSystem {
         this.callback = cb;
     }
 
+    shiftOrigin(offset: number): void {
+        if (Number.isFinite(offset) && offset > 0) this.distanceOffset += offset;
+    }
+
+    setPowerupSpawnBonus(bonus: number): void {
+        this.powerupSpawnBonus = Number.isFinite(bonus) ? Math.max(0, Math.min(0.025, bonus)) : 0;
+    }
+
     /**
      * Определяет плавные вероятности сложностей по пройденной дистанции.
      * Easy → Medium → Hard нарастают непрерывно, без резких скачков.
      */
      private getDifficultyProbabilities(dist: number) {
-         const t = Math.max(0, Math.min(1, dist / 1400)); // 0..1 on first ~1400 m (gentler ramp)
+         const t = Math.max(0, Math.min(1, calculateEndlessDifficulty(dist).intensity));
          const ease = t * t * (3 - 2 * t); // smoothstep
 
          // В начале: easy=1, med=0, hard=0
          // К 1000м: easy≈0.1, med≈0.4, hard≈0.5 (как в старой таблице)
-         const hardBase = 0.5 * ease;
-         const easyBase = 1.0 - 0.9 * ease;
-         let medBase = 1.0 - easyBase - hardBase;
+         const hardBase = 0.50 * ease;
+         const insaneBase = 0.18 * ease;
+         const easyBase = 1.0 - 0.82 * ease;
+         let medBase = 1.0 - easyBase - hardBase - insaneBase;
          if (medBase < 0) medBase = 0;
 
          // Alternate intense and recovery stretches. A common multiplier
@@ -93,10 +108,11 @@ export class ProceduralSystem {
          const wave = Math.sin((2 * Math.PI * dist) / 540) * 0.22 * ease;
          const easy = Math.max(0.001, easyBase + wave);
          const med = Math.max(0.001, medBase - wave * 0.25);
-         const hard = Math.max(0.001, hardBase - wave * 0.75);
+         const hard = Math.max(0.001, hardBase - wave * 0.55);
+         const insane = Math.max(0.001, insaneBase - wave * 0.20);
 
-         const sum = easy + med + hard;
-         return { easy: easy / sum, med: med / sum, hard: hard / sum };
+         const sum = easy + med + hard + insane;
+         return { easy: easy / sum, med: med / sum, hard: hard / sum, insane: insane / sum };
      }
 
     /** Mirroring keeps the authored lesson visible without blocking the reserved lane. */
@@ -104,14 +120,47 @@ export class ProceduralSystem {
         return entersSafeLane(preferred, width, distance, laneLimit, this.routeOffset) ? -preferred : preferred;
     }
 
-    private selectPattern(distance: number): PatternDef {
+    private rememberPattern(id: string): void {
+        this.recentPatternIds.push(id);
+        if (this.recentPatternIds.length > 8) this.recentPatternIds.shift();
+    }
+
+    private chooseWithoutRecent<T extends { id: string }>(candidates: T[], biome?: BiomeType): T | undefined {
+        if (candidates.length === 0) return undefined;
+        const fresh = candidates.filter(pattern => !this.recentPatternIds.includes(pattern.id));
+        const pool = fresh.length > 0 ? fresh : candidates;
+        const affinity: Record<BiomeType, string[]> = {
+            [BiomeType.FALLOPIAN_TUBE]: ['tunnel', 'vertical', 'slide'],
+            [BiomeType.BIO_JUNGLE]: ['zigzag', 'wave', 'slalom'],
+            [BiomeType.VEIN_TUNNEL]: ['dodge', 'gauntlet', 'tunnel'],
+            [BiomeType.EGG_ZONE]: ['coin', 'open', 'reward'],
+            [BiomeType.SPERM_DUCT]: ['jump', 'staircase', 'speed'],
+            [BiomeType.OVARY_CORRIDOR]: ['split', 'choice', 'zigzag'],
+            [BiomeType.FALLOPIAN_EXPRESS]: ['hard', 'gauntlet', 'wave'],
+            [BiomeType.IMMUNE_SYSTEM]: ['dodge', 'slide', 'hard'],
+        };
+        const preferred = affinity[biome ?? BiomeType.FALLOPIAN_TUBE] ?? [];
+        const weights = pool.map(pattern => preferred.some(keyword => pattern.id.includes(keyword)) ? 2.5 : 1);
+        const total = weights.reduce((sum, weight) => sum + weight, 0);
+        let roll = this.generator.random() * total;
+        let selected = pool[pool.length - 1];
+        for (let i = 0; i < pool.length; i++) {
+            roll -= weights[i] ?? 1;
+            if (roll <= 0) { selected = pool[i]; break; }
+        }
+        if (selected) this.rememberPattern(selected.id);
+        return selected;
+    }
+
+    private selectPattern(distance: number, biome: BiomeType): PatternDef {
         const probs = this.getDifficultyProbabilities(distance);
         const r = this.generator.random();
 
         let targetDifficulty = PatternDifficulty.EASY;
         if (r < probs.easy) targetDifficulty = PatternDifficulty.EASY;
         else if (r < probs.easy + probs.med) targetDifficulty = PatternDifficulty.MEDIUM;
-        else targetDifficulty = PatternDifficulty.HARD;
+        else if (r < probs.easy + probs.med + probs.hard) targetDifficulty = PatternDifficulty.HARD;
+        else targetDifficulty = PatternDifficulty.INSANE;
 
         // Filter patterns by difficulty
         const available = PATTERNS.filter(p => p.difficulty === targetDifficulty && p.id !== 'proto_run_intro');
@@ -125,13 +174,13 @@ export class ProceduralSystem {
             return fallback;
         }
 
-        const idx = Math.floor(this.generator.random() * available.length);
-        const selected = available[idx];
-        return selected ?? available[0] ?? PATTERNS[0] ?? { id: 'fallback-default', difficulty: PatternDifficulty.EASY, length: 20, items: [] };
+        const fallback = targetDifficulty === PatternDifficulty.INSANE ? PATTERNS.filter(p => p.difficulty === PatternDifficulty.HARD) : PATTERNS.filter(p => p.difficulty === PatternDifficulty.EASY);
+        const selected = this.chooseWithoutRecent(available.length > 0 ? available : fallback, biome);
+        return selected ?? { id: 'fallback-default', difficulty: PatternDifficulty.EASY, length: 20, items: [] };
     }
 
     /** Выбор целого куска дороги (как в Subway Surfers) — один сегмент целиком */
-    private selectRoadChunk(distance: number): PatternDef | null {
+    private selectRoadChunk(distance: number, biome: BiomeType): PatternDef | null {
         const probs = this.getDifficultyProbabilities(distance);
         const r = this.generator.random();
 
@@ -143,11 +192,10 @@ export class ProceduralSystem {
         const available = ROAD_CHUNKS.filter(c => c.difficulty === targetDifficulty);
         if (available.length === 0) return null;
 
-        const idx = Math.floor(this.generator.random() * available.length);
-        return available[idx] ?? null;
+        return this.chooseWithoutRecent(available, biome) ?? null;
     }
 
-    requestChunk(startZ: number, count: number, laneCount: number, _biome: BiomeType) {
+    requestChunk(startZ: number, count: number, laneCount: number, biome: BiomeType) {
         // Each logical "chunk" is CHUNK_UNIT_SIZE world-units long.
         // count is the number of chunks requested by the caller (e.g. 45 on first load, 15 on refill).
         // We generate content to cover count × CHUNK_UNIT_SIZE world units.
@@ -184,7 +232,7 @@ export class ProceduralSystem {
 
         while (currentZ > targetZ) {
             const useChunk = this.generator.random() < USE_CHUNK_PROB && ROAD_CHUNKS.length > 0;
-            const distance = Math.max(0, -currentZ);
+            const distance = Math.max(0, -currentZ + this.distanceOffset);
             const isIntro = distance < INTRO_END;
             const pattern = isIntro ? PATTERNS[0] : useChunk ? this.selectRoadChunk(distance) : this.selectPattern(distance);
 
@@ -217,9 +265,9 @@ export class ProceduralSystem {
                 if (hazard) {
                     if (-z < 24) return;
                     if (isIntro) lane = this.introLessonLane(-z, lane, width, laneLimit);
-                    if (entersSafeLane(lane, width, -z, laneLimit, this.routeOffset)) return;
+                    if (pattern.difficulty !== PatternDifficulty.INSANE && entersSafeLane(lane, width, -z, laneLimit, this.routeOffset)) return;
                     if (!isIntro) {
-                        const at = -z;
+                        const at = -z + this.distanceOffset;
                         const gap = at - this.lastWaveDistance;
                         if (gap !== 0 && gap < MIN_WAVE_GAP) return;
                         this.lastWaveDistance = at;
@@ -245,7 +293,7 @@ export class ProceduralSystem {
                 const height = hazard?.height ?? item.height ?? 1;
                 const color = item.color;
 
-                if (!isIntro && item.type === 'COIN' && this.generator.random() < 0.02) {
+                if (!isIntro && item.type === 'COIN' && this.generator.random() < 0.02 + this.powerupSpawnBonus) {
                     const pRoll = this.generator.random();
                     let cumulative = 0;
                     for (const p of POWERUP_POOL) {
