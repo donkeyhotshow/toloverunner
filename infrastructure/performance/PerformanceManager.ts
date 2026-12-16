@@ -25,6 +25,7 @@
 
 import * as THREE from 'three';
 import { debugLog, debugWarn } from '../../utils/debug';
+import { shouldRunQualityAdaptation } from '../../core/performance/qualityAdaptationThrottle';
 import {
     registerDebugMetricsLog,
     registerDebugQuality,
@@ -296,7 +297,7 @@ export class PerformanceManager {
 
         // Throttle quality adaptation independently from the 100ms metrics sampler.
         if (!isMenu && this.qualitySwitchCooldown <= 0) {
-            if (now - this.lastQualityAdaptationTime >= 500) {
+            if (shouldRunQualityAdaptation(now, this.lastQualityAdaptationTime)) {
                 this.lastQualityAdaptationTime = now;
                 this.adaptQuality();
             }
