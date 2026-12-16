@@ -31,6 +31,13 @@ export const DynamicEvents: React.FC = () => {
     const overlayRef = useRef<Mesh>(null);
     const blendedColor = useMemo(() => new Color(), []);
 
+    const runSeed = useStore(state => state.seed);
+    useEffect(() => {
+        eventCounter.current = 0;
+        lastEventTime.current = 0;
+        activeEventsRef.current = [];
+    }, [runSeed]);
+
     const { status, distance, combo, score, activateSpeedBoost, activateMagnet } = useStore(selectDynamicEventsData);
 
     const geometry = useMemo(() => getGeometryPool().getPlaneGeometry(2, 2), []);
