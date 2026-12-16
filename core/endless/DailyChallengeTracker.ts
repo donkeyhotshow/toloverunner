@@ -55,6 +55,7 @@ export class DailyChallengeTracker {
 
         let reward = 0;
         let changed = false;
+        let shouldPersist = false;
         for (const challenge of getDailyChallenges(today)) {
             if (challenge.metric !== metric || this.state.claimed.includes(challenge.id)) continue;
             const current = this.state.progress[challenge.id] ?? 0;
@@ -62,12 +63,13 @@ export class DailyChallengeTracker {
             if (next <= current) continue;
             this.state.progress[challenge.id] = next;
             changed = true;
+            if (metric !== 'distance' || Math.floor(next) > Math.floor(current) || next >= challenge.target) shouldPersist = true;
             if (next >= challenge.target) {
                 this.state.claimed.push(challenge.id);
                 reward += challenge.rewardGenes;
             }
         }
-        if (changed) {
+        if (changed && shouldPersist) {
             try { globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(this.state)); } catch {
                 // Gameplay must continue when local storage is unavailable.
             }

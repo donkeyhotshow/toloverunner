@@ -1,12 +1,12 @@
 import { describe, expect, it, beforeEach } from 'vitest';
-import { dailyChallengeTracker } from '../../../core/endless/DailyChallengeTracker';
+import { DailyChallengeTracker } from '../../../core/endless/DailyChallengeTracker';
 import { getDailyChallenges } from '../../../core/endless/EndlessMetaObjectives';
 
 describe('DailyChallengeTracker', () => {
     beforeEach(() => localStorage.clear());
 
     it('returns a stable daily set and tracks additive progress', () => {
-        const tracker = dailyChallengeTracker;
+        const tracker = new DailyChallengeTracker();
         const challenge = getDailyChallenges().find(item => item.metric === 'genes');
         expect(tracker.getSnapshot()).toHaveLength(3);
         if (!challenge) return;

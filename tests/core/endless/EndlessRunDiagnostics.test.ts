@@ -12,7 +12,7 @@ describe('EndlessRunDiagnostics', () => {
         expect(summary.seed).toBe('replay-seed');
         expect(summary.samples).toHaveLength(128);
         expect(summary.samples[0]!.distance).toBeGreaterThan(0);
-        expect(summary.samples.at(-1)!.distance).toBe(29900);
+        expect(summary.samples[summary.samples.length - 1]!.distance).toBe(29900);
     });
 
     it('ignores invalid and out-of-order samples', () => {
