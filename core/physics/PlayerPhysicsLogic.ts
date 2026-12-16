@@ -287,7 +287,7 @@ export class PlayerPhysics {
             logger.log(`[STABILITY] Dist: ${this.position.z.toFixed(2)} | PlayerY: ${this.position.y.toFixed(6)} | Grounded: ${this.isGrounded}`);
         }
 
-        const currentGroundY = 0.0;
+        const currentGroundY = Number.isFinite(this.config.groundY) ? this.config.groundY : 0;
         const TOLERANCE = 0.01;
 
         if (this.position.y <= currentGroundY + TOLERANCE) {
