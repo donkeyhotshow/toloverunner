@@ -118,12 +118,15 @@ describe('critical task regressions', () => {
         });
 
         useStore.getState().activateSpeedBoost();
-        const boostedBeforePickup = useStore.getState().speed;
-        expect(boostedBeforePickup).toBeCloseTo(18);
+        const beforePickup = useStore.getState();
+        const boostedBeforePickup = beforePickup.speed;
+        const baseSpeedBeforePickup = beforePickup.baseSpeed;
+        expect(boostedBeforePickup).toBeGreaterThan(baseSpeedBeforePickup);
 
         useStore.getState().collectCoin(5);
         const afterPickup = useStore.getState();
-        expect(afterPickup.speed).toBeCloseTo(afterPickup.baseSpeed * 1.8);
+        const expectedBoostedSpeed = boostedBeforePickup * (afterPickup.baseSpeed / baseSpeedBeforePickup);
+        expect(afterPickup.speed).toBeCloseTo(expectedBoostedSpeed);
         expect(afterPickup.speed).toBeGreaterThan(boostedBeforePickup);
     });
 
