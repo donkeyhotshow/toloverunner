@@ -230,7 +230,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                 const timeMultiplier = timePlayed >= 90 ? 2 : 1;
                 const earnedPoints = safeDelta * timeMultiplier * (1 + state.endlessUpgrades.scoreMultiplier * 0.1);
 
-                const progress = Math.min(1.0, (state.distance + safeDelta) / 5000);
+                const progress = 1 - Math.exp(-Math.max(0, state.distance + safeDelta) / 9000);
                 const expProgress = Math.pow(progress, 1.5);
                 const obstacleCurve = Math.pow(progress, 2.0);
                 const spawnRate = 1 + expProgress * 2.0;
@@ -290,7 +290,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
 
         getDifficulty: () => {
             const state = get();
-            const progress = Math.min(1.0, state.distance / 5000);
+            const progress = 1 - Math.exp(-Math.max(0, state.distance) / 9000);
             const exponentialProgress = Math.pow(progress, 1.5);
             const obstacleDensityCurve = Math.pow(progress, 2.0);
             return {

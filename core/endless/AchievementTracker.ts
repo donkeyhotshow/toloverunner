@@ -28,18 +28,23 @@ export class AchievementTracker {
     record(metric: AchievementMetric, amount: number): { unlocked: string[]; rewardGenes: number } {
         const safeAmount = Number.isFinite(amount) ? Math.max(0, amount) : 0;
         if (safeAmount <= 0) return { unlocked: [], rewardGenes: 0 };
+        const previousValue = this.stats[metric];
         this.stats[metric] = metric === 'combo'
-            ? Math.max(this.stats[metric], safeAmount)
-            : this.stats[metric] + safeAmount;
+            ? Math.max(previousValue, safeAmount)
+            : previousValue + safeAmount;
         const newlyUnlocked = getNewAchievements(this.stats, this.unlocked);
-        if (newlyUnlocked.length === 0) return { unlocked: [], rewardGenes: 0 };
-        this.unlocked.push(...newlyUnlocked);
-        try {
-            globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify({ stats: this.stats, unlocked: this.unlocked }));
-        } catch {
-            // Achievement persistence is best-effort.
+        if (newlyUnlocked.length > 0) this.unlocked.push(...newlyUnlocked);
+        const shouldPersist = metric !== 'distance'
+            || Math.floor(this.stats.distance / 100) > Math.floor(previousValue / 100)
+            || newlyUnlocked.length > 0;
+        if (shouldPersist) {
+            try {
+                globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify({ stats: this.stats, unlocked: this.unlocked }));
+            } catch {
+                // Achievement persistence is best-effort.
+            }
         }
-        eventBus.emit('achievement:unlocked', { ids: newlyUnlocked });
+        if (newlyUnlocked.length > 0) eventBus.emit('achievement:unlocked', { ids: newlyUnlocked });
         return { unlocked: newlyUnlocked, rewardGenes: newlyUnlocked.length * 10 };
     }
 

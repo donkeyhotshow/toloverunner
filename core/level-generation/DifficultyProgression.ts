@@ -111,7 +111,7 @@ export class DifficultyProgression {
   // Розрахунок базової складності на основі дистанції
   private calculateBaseDifficulty(params: DistanceMetrics): number {
     // Нормалізація дистанції (0-1)
-    const normalizedDistance = Math.min(params.distance / this.MAX_DISTANCE, 1);
+    const normalizedDistance = 1 - Math.exp(-Math.max(0, params.distance) / this.DISTANCE_SCALE);
     
     // Крива складності - спочатку повільно, потім швидше
     // Використовуємо sigmoid-подібну функцію
