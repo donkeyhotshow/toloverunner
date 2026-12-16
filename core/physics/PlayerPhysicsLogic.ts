@@ -101,13 +101,19 @@ export class PlayerPhysics {
     }
 
     requestJump(fromSwipe = false): void {
-        // Near the floor, an upward swipe is a landing jump, not an accidental double jump.
-        const descent = -this.velocity.y;
-        const height = Math.max(0, this.position.y);
-        // Stable quadratic root for distance covered under the same falling gravity used by the simulation.
-        const closingSpeed = Math.sqrt(descent * descent + 4 * this.config.gravity * height);
-        const landingSeconds = descent > 0 ? 2 * height / (descent + closingSpeed) : Infinity;
-        this.jumpOnLanding = fromSwipe && !this.isGrounded && landingSeconds <= this.config.jumpBuffer;
+        // A near-ground swipe is buffered for landing instead of consuming the
+        // remaining air jump. Solve the ballistic ground-contact time for both
+        // ascent and descent; the live simulation uses 1.15g while rising and
+        // 2g while falling.
+        const height = Math.max(0, this.position.y - this.config.groundY);
+        const gravity = this.config.gravity * (this.velocity.y >= 0 ? 1.15 : 2);
+        const landingDiscriminant = this.velocity.y ** 2 + 2 * gravity * height;
+        const landingSeconds = gravity > 0 && Number.isFinite(landingDiscriminant)
+            ? (this.velocity.y + Math.sqrt(landingDiscriminant)) / gravity
+            : Infinity;
+        this.jumpOnLanding = fromSwipe && !this.isGrounded &&
+            Number.isFinite(landingSeconds) && landingSeconds >= 0 &&
+            landingSeconds <= this.config.jumpBuffer;
         this.diveQueued = false;
         this.slideBuffer = 0;
         this.jumpBufferTimer = this.config.jumpBuffer;
