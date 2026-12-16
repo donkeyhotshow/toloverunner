@@ -192,7 +192,7 @@ export const useGamePhysics = () => {
 
                 // 2. Magnetic Pull Physics
                 if (store.magnetActive) {
-                    const magnetRadius = 15 + Math.max(0, Math.min(SHOP_BALANCE.maxMagnetLevel, store.magnetLevel)) * SHOP_BALANCE.magnetRadiusPerLevel;
+                    const magnetRadius = 15 + Math.max(0, Math.min(SHOP_BALANCE.maxMagnetLevel, store.magnetLevel)) * SHOP_BALANCE.magnetRadiusPerLevel + store.endlessUpgrades.geneMagnet * 1.5;
                     const pullStrength = 50;
                     const px = p.position.x;
                     const py = p.position.y;

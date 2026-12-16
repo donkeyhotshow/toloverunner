@@ -103,8 +103,8 @@ export const createGameplaySlice: StateCreator<GameState, [], [], GameplaySlice>
             // Single atomic set — was addScore (set #1) + separate set (set #2).
             set((s) => ({
                 score: Math.min(GAMEPLAY_CONFIG.MAX_SCORE, s.score + 500),
-                genesCollected: s.genesCollected + 1,
-                runGenes: s.runGenes + 1,
+                genesCollected: s.genesCollected + 1 + s.endlessUpgrades.geneBonus,
+                runGenes: s.runGenes + 1 + s.endlessUpgrades.geneBonus,
                 gems: s.gems + 1,
                 momentum: Math.min(2.0, s.momentum + 0.1)
             }));

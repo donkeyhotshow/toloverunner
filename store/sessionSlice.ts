@@ -89,6 +89,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
             const newSeed = Math.random().toString(36).substring(2, 15);
 
             get().procGen.init(newSeed);
+            get().procGen.setPowerupSpawnBonus(get().endlessUpgrades.powerupSpawn * 0.005);
 
             // Use state callback so `maxLives` and `characterType` are read from the same
             // snapshot as the write — prevents stale values if a shop upgrade fires between
@@ -225,7 +226,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
 
                 // SPERN RUNNER 2.2.0: x2 score multiplier after ~90 seconds
                 const timeMultiplier = timePlayed >= 90 ? 2 : 1;
-                const earnedPoints = safeDelta * timeMultiplier;
+                const earnedPoints = safeDelta * timeMultiplier * (1 + state.endlessUpgrades.scoreMultiplier * 0.1);
 
                 const progress = Math.min(1.0, (state.distance + safeDelta) / 5000);
                 const expProgress = Math.pow(progress, 1.5);
@@ -239,7 +240,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                     score: safeClamp(state.score + Math.floor(earnedPoints), 0, GAMEPLAY_CONFIG.MAX_SCORE, state.score),
                     baseSpeed: newBaseSpeed,
                     // Recompute derived speed, preserving any active powerup modifiers
-                    speed: computeEffectiveSpeed(newBaseSpeed, state.speedBoostActive, state.slowEffects),
+                    speed: computeEffectiveSpeed(newBaseSpeed, state.speedBoostActive, state.slowEffects, 2.0 + state.endlessUpgrades.nitroPower * 0.1),
                     timePlayed,
                     difficultyMultiplier
                 };

@@ -57,6 +57,7 @@ export class ProceduralSystem {
     private lastWaveDistance = -Infinity;
     private distanceOffset = 0;
     private recentPatternIds: string[] = [];
+    private powerupSpawnBonus = 0;
     private callback: ((data: Float32Array) => void) | null = null;
 
     // Track distance to adjust difficulty
@@ -81,6 +82,10 @@ export class ProceduralSystem {
     /** Rebase local coordinates without resetting run-wide procedural progression. */
     shiftOrigin(offset: number): void {
         if (Number.isFinite(offset) && offset > 0) this.distanceOffset += offset;
+    }
+
+    setPowerupSpawnBonus(bonus: number): void {
+        this.powerupSpawnBonus = Number.isFinite(bonus) ? Math.max(0, Math.min(0.025, bonus)) : 0;
     }
 
     /**
@@ -291,7 +296,7 @@ export class ProceduralSystem {
                 const height = hazard?.height ?? item.height ?? 1;
                 const color = item.color;
 
-                if (!isIntro && item.type === 'COIN' && this.generator.random() < 0.02) {
+                if (!isIntro && item.type === 'COIN' && this.generator.random() < 0.02 + this.powerupSpawnBonus) {
                     const pRoll = this.generator.random();
                     let cumulative = 0;
                     for (const p of POWERUP_POOL) {
