@@ -1,6 +1,7 @@
 import React from 'react';
 import { useStore } from '../../../store';
 import { WIN_DISTANCE } from '../../../constants';
+import { GameMode } from '../../../types';
 
 export const LevelProgressBar: React.FC = React.memo(() => {
     const distanceRef = React.useRef<HTMLSpanElement>(null);
@@ -12,15 +13,18 @@ export const LevelProgressBar: React.FC = React.memo(() => {
         const unsubscribe = useStore.subscribe(
             (state) => {
                 const distance = state.distance;
+                const endless = state.gameMode === GameMode.ENDLESS;
                 if (distanceRef.current) {
                     distanceRef.current.innerText = `${Math.floor(distance)}m`;
                 }
                 if (goalRef.current) {
                     const remaining = Math.max(0, WIN_DISTANCE - distance);
-                    goalRef.current.innerText = remaining > 0 ? `${Math.floor(remaining)}m to goal` : 'Goal reached!';
+                    goalRef.current.innerText = endless ? `${Math.floor(distance)}m endless` : remaining > 0 ? `${Math.floor(remaining)}m to goal` : 'Goal reached!';
                 }
                 if (fillRef.current) {
-                    const progress = Math.min(100, Math.max(0, (distance / WIN_DISTANCE) * 100));
+                    const progress = endless
+                        ? Math.min(100, Math.max(0, (distance / 1000) * 100))
+                        : Math.min(100, Math.max(0, (distance / WIN_DISTANCE) * 100));
                     fillRef.current.style.width = `${progress}%`;
                 }
             }

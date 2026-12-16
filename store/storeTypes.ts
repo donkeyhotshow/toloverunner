@@ -242,6 +242,13 @@ export interface PlayerStats {
   bestRunDistance: number;
   totalScore: number;
   totalPlayTime: number; // ms
+  /** Mode-specific records; legacy best* fields remain as compatibility aliases. */
+  classicBestScore?: number;
+  classicBestRunDistance?: number;
+  endlessBestScore?: number;
+  endlessBestRunDistance?: number;
+  classicBestCombo?: number;
+  endlessBestCombo?: number;
 }
 
 export interface PersistenceSlice {

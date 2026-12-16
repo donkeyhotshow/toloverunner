@@ -12,7 +12,7 @@ import { CharacterType } from '../../types';
 import { STORAGE_KEY, PLAYER_COLORS } from '../../constants';
 
 // Текущая версия схемы сохранений
-export const CURRENT_SAVE_VERSION = 3;
+export const CURRENT_SAVE_VERSION = 4;
 
 // Типы данных для сохранения
 export interface PlayerStats {
@@ -28,6 +28,12 @@ export interface PlayerStats {
     totalEnemiesAvoided: number;
     longestCombo: number;
     perfectTimings: number;
+    classicBestScore?: number;
+    classicBestRunDistance?: number;
+    endlessBestScore?: number;
+    endlessBestRunDistance?: number;
+    classicBestCombo?: number;
+    endlessBestCombo?: number;
 }
 
 export interface PlayerUpgrades {
@@ -74,7 +80,13 @@ const DEFAULT_STATS: PlayerStats = {
     totalCoinsCollected: 0,
     totalEnemiesAvoided: 0,
     longestCombo: 0,
-    perfectTimings: 0
+    perfectTimings: 0,
+    classicBestScore: 0,
+    classicBestRunDistance: 0,
+    endlessBestScore: 0,
+    endlessBestRunDistance: 0,
+    classicBestCombo: 0,
+    endlessBestCombo: 0
 };
 
 const DEFAULT_UPGRADES: PlayerUpgrades = {
@@ -142,6 +154,24 @@ const MIGRATIONS: Record<number, MigrationFn> = {
             achievements: (d.achievements as string[] | undefined) ?? [],
             timestamp: Date.now(),
             checksum: ''
+        } as Record<string, unknown>;
+    },
+    // Миграция с версии 3 на 4: старый рекорд считается Classic.
+    3: (data: unknown) => {
+        const d = data as Record<string, unknown> & { stats?: Record<string, unknown> };
+        const stats = d.stats ?? {};
+        return {
+            ...d,
+            version: 4,
+            stats: {
+                ...stats,
+                classicBestScore: stats.classicBestScore ?? stats.bestScore ?? 0,
+                classicBestRunDistance: stats.classicBestRunDistance ?? stats.bestRunDistance ?? 0,
+                endlessBestScore: stats.endlessBestScore ?? 0,
+                endlessBestRunDistance: stats.endlessBestRunDistance ?? 0,
+                classicBestCombo: stats.classicBestCombo ?? 0,
+                endlessBestCombo: stats.endlessBestCombo ?? 0,
+            }
         } as Record<string, unknown>;
     }
 };

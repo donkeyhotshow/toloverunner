@@ -6,7 +6,7 @@
 import { StateCreator } from 'zustand';
 import { GameState, PersistenceSlice } from './storeTypes';
 import { PLAYER_COLORS, SHOP_BALANCE, WIN_DISTANCE } from '../constants';
-import { GameStatus } from '../types';
+import { GameMode, GameStatus } from '../types';
 import { saveManager } from '../core/persistence/SaveManager';
 import { debugLog, debugWarn } from '../utils/debug';
 
@@ -20,7 +20,13 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
             bestScore: 0,
             bestRunDistance: 0,
             totalScore: 0,
-            totalPlayTime: 0
+            totalPlayTime: 0,
+            classicBestScore: 0,
+            classicBestRunDistance: 0,
+            endlessBestScore: 0,
+            endlessBestRunDistance: 0,
+            classicBestCombo: 0,
+            endlessBestCombo: 0
         },
         playerColor: PLAYER_COLORS[0] || 'default',
 
@@ -43,7 +49,13 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
                         bestRunDistance: Number.isSafeInteger(data.stats.bestRunDistance) && (data.stats.bestRunDistance ?? 0) > 0
                             ? Math.min(WIN_DISTANCE, data.stats.bestRunDistance ?? 0) : 0,
                         totalScore: data.stats.totalScore,
-                        totalPlayTime: data.stats.totalPlayTime
+                        totalPlayTime: data.stats.totalPlayTime,
+                        classicBestScore: data.stats.classicBestScore ?? data.stats.bestScore ?? 0,
+                        classicBestRunDistance: data.stats.classicBestRunDistance ?? data.stats.bestRunDistance ?? 0,
+                        endlessBestScore: data.stats.endlessBestScore ?? 0,
+                        endlessBestRunDistance: data.stats.endlessBestRunDistance ?? 0,
+                        classicBestCombo: data.stats.classicBestCombo ?? 0,
+                        endlessBestCombo: data.stats.endlessBestCombo ?? 0
                     },
                     playerColor: data.preferences.playerColor || 'default',
                     genesCollected: data.genesCollected,
@@ -64,6 +76,7 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
             const previous = id !== 0 && recorded?.id === id ? recorded : undefined;
             const status = get().status;
             const won = status === GameStatus.FINISHING || status === GameStatus.VICTORY;
+            const isEndless = get().gameMode === GameMode.ENDLESS;
             recorded = { id, score: finalScore, duration: durationMs, won };
             set(s => ({
                 stats: {
@@ -75,7 +88,16 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
                     totalPlayTime: s.stats.totalPlayTime + durationMs - (previous?.duration ?? 0),
                     // bestScore is always the maximum — no need to branch.
                     bestScore: Math.max(s.stats.bestScore, finalScore),
-                    bestRunDistance: Math.max(s.stats.bestRunDistance, Math.floor(Math.max(0, Math.min(WIN_DISTANCE, s.distance))))
+                    bestRunDistance: Math.max(s.stats.bestRunDistance, Math.floor(Math.max(0, Math.min(WIN_DISTANCE, s.distance)))),
+                    ...(isEndless ? {
+                        endlessBestScore: Math.max(s.stats.endlessBestScore ?? 0, finalScore),
+                        endlessBestRunDistance: Math.max(s.stats.endlessBestRunDistance ?? 0, Math.floor(Math.max(0, s.distance))),
+                        endlessBestCombo: Math.max(s.stats.endlessBestCombo ?? 0, s.maxCombo),
+                    } : {
+                        classicBestScore: Math.max(s.stats.classicBestScore ?? 0, finalScore),
+                        classicBestRunDistance: Math.max(s.stats.classicBestRunDistance ?? 0, Math.floor(Math.max(0, Math.min(WIN_DISTANCE, s.distance)))),
+                        classicBestCombo: Math.max(s.stats.classicBestCombo ?? 0, s.maxCombo),
+                    })
                 }
             }));
             get().saveData(true);
@@ -91,7 +113,13 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
                     totalCoinsCollected: 0,
                     totalEnemiesAvoided: 0,
                     longestCombo: 0,
-                    perfectTimings: 0
+                    perfectTimings: 0,
+                    classicBestScore: state.stats.classicBestScore ?? state.stats.bestScore,
+                    classicBestRunDistance: state.stats.classicBestRunDistance ?? state.stats.bestRunDistance,
+                    endlessBestScore: state.stats.endlessBestScore ?? 0,
+                    endlessBestRunDistance: state.stats.endlessBestRunDistance ?? 0,
+                    classicBestCombo: state.stats.classicBestCombo ?? 0,
+                    endlessBestCombo: state.stats.endlessBestCombo ?? 0
                 },
                 upgrades: {
                     hasDoubleJump: state.hasDoubleJump,

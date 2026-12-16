@@ -1,7 +1,11 @@
 import { useStore } from '../../../store';
+import { GameMode } from '../../../types';
 
 export function BestDistance() {
-    const best = useStore(s => s.stats.bestRunDistance);
+    const mode = useStore(s => s.gameMode);
+    const best = useStore(s => mode === GameMode.ENDLESS
+        ? (s.stats.endlessBestRunDistance ?? 0)
+        : (s.stats.classicBestRunDistance ?? s.stats.bestRunDistance));
     const previous = useStore(s => s.previousBestRunDistance);
     if (best < 1 || best <= previous) return null;
     return (

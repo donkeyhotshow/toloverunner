@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useStore } from '../../../store';
-import { GameStatus } from '../../../types';
+import { GameMode, GameStatus } from '../../../types';
 import { activeHitProtection } from '../../../core/physics/runnerProtection';
+import { reachesDistanceFinish } from '../../../core/gameplay/runMode';
 
 describe('critical task regressions', () => {
     beforeEach(() => {
@@ -65,5 +66,11 @@ describe('critical task regressions', () => {
             invincibilityTimer: 0,
             isDashing: true,
         })).toBe(false);
+    });
+
+    it('finishes at 3000m only in Classic mode', () => {
+        expect(reachesDistanceFinish(GameMode.CLASSIC_3KM, 3000, 3000)).toBe(true);
+        expect(reachesDistanceFinish(GameMode.ENDLESS, 3000, 3000)).toBe(false);
+        expect(reachesDistanceFinish(GameMode.ENDLESS, 50000, 3000)).toBe(false);
     });
 });

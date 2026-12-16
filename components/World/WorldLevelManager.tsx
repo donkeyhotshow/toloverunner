@@ -44,6 +44,7 @@ import { NewObstaclesRenderer } from './NewObstaclesRenderer';
 import { BiologicEnemiesRenderer } from './BiologicEnemiesRenderer';
 import { BiomeDecorRenderer } from './BiomeDecorRenderer';
 import { getDynamicCullingManager } from '../../infrastructure/rendering/DynamicCullingManager';
+import { reachesDistanceFinish } from '../../core/gameplay/runMode';
 
 export const WorldLevelManager: React.FC = React.memo(() => {
     const isPlaying = useIsPlaying();
@@ -247,12 +248,13 @@ export const WorldLevelManager: React.FC = React.memo(() => {
 
                 // 6. Win Condition
                 const alive = useStore.getState().lives > 0;
-                if (!alive || totalDistanceRef.current >= WIN_DISTANCE) {
+                const reachedClassicFinish = reachesDistanceFinish(state.gameMode, totalDistanceRef.current, WIN_DISTANCE);
+                if (!alive || reachedClassicFinish) {
                     // The result includes the last partial scoring interval.
                     store.increaseDistance(accumulatedScoreDistance.current, accumulatedScoreDt.current);
                     accumulatedScoreDistance.current = 0;
                     accumulatedScoreDt.current = 0;
-                    if (alive) {
+                    if (alive && reachedClassicFinish) {
                         store.rewardGenes(10);
                         store.setStatus(GameStatus.FINISHING);
                         // Save the finish even if the player closes the page during the shot.

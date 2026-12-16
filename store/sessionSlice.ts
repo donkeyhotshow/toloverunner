@@ -47,7 +47,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
             get().loadData();
         },
 
-        startGame: (mode = GameMode.ENDLESS) => {
+        startGame: (mode = GameMode.CLASSIC_3KM) => {
             debugLog("Starting countdown sequence...");
             void unifiedAudio.init().then(ready => { if (ready) unifiedAudio.restoreRunMix(); });
             // Use state callback so `maxLives` is read from the same snapshot as the write —
@@ -102,7 +102,9 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                 slowEffects: [],              // clear all slow effects
                 distance: 0,
                 sessionStartTime: Date.now(),
-                previousBestRunDistance: s.stats.bestRunDistance,
+                previousBestRunDistance: s.gameMode === GameMode.ENDLESS
+                    ? (s.stats.endlessBestRunDistance ?? 0)
+                    : (s.stats.classicBestRunDistance ?? s.stats.bestRunDistance),
                 timePlayed: 0,
                 gameClock: 0,
                 seed: newSeed,

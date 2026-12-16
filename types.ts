@@ -214,7 +214,8 @@ export enum MazePatternType {
 
 // --- Game Modes ---
 export enum GameMode {
-  ENDLESS = 'ENDLESS',  // Singleplayer Standard
+  CLASSIC_3KM = 'CLASSIC_3KM', // Fixed 3000m run with Victory
+  ENDLESS = 'ENDLESS',  // Infinite run; ends only on death
   TIME_ATTACK = 'TIME_ATTACK', // Race against clock
   TRAINING = 'TRAINING', // No death
   RACE = 'RACE', // Multiplayer Race

@@ -64,15 +64,18 @@ export const MainMenuScreen: React.FC = () => {
                     <CoverArt />
                     <span className="comic-cover-issue">АРКАДА · № 01</span>
                     <h1 id="comic-cover-title" tabIndex={-1} ref={heading} aria-label="ToLOVERunner"><span>ToLOVE</span><span>Runner</span></h1>
-                    <div className="comic-cover-tag"><Flag size={15} aria-hidden="true" /> ФІНІШ · 3 КМ</div>
+                    <div className="comic-cover-tag"><Flag size={15} aria-hidden="true" /> КЛАСИКА · 3 КМ / ENDLESS</div>
                 </div>
                 <div className="comic-cover-deck">
-                    <p className="comic-cover-logline">Три смуги. Три кілометри.<br />Один дуже дивний фініш.</p>
+                    <p className="comic-cover-logline">Класика на 3 км або нескінченний забіг.<br />Один дуже дивний фініш.</p>
                     <p className="comic-cover-swipe"><span className="comic-cover-touch">Свайпи: смуга, стрибок і підкат.</span><span className="comic-cover-keys">Стрілки: рух · Shift: ривок · Esc: пауза</span></p>
-                    <button type="button" data-testid="start-button" className="comic-cover-play" onClick={() => startGame(GameMode.ENDLESS)}>
-                        <Play size={20} fill="currentColor" aria-hidden="true" /> Почати забіг
+                    <button type="button" data-testid="start-button" className="comic-cover-play" onClick={() => startGame(GameMode.CLASSIC_3KM)}>
+                        <Play size={20} fill="currentColor" aria-hidden="true" /> Класика · 3 км
                     </button>
                     <div className="comic-cover-secondary">
+                        <button type="button" data-testid="endless-button" onClick={() => startGame(GameMode.ENDLESS)}>
+                            <Play size={16} fill="currentColor" aria-hidden="true" /> Нескінченний забіг
+                        </button>
                         <button type="button" data-testid="shop-button" onClick={() => setStatus(GameStatus.SHOP)}>
                             <FlaskConical size={16} aria-hidden="true" /> Лабораторія
                         </button>

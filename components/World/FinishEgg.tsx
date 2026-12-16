@@ -6,7 +6,7 @@ import { useFrame } from '@react-three/fiber';
 import { Vector2, type Group } from 'three';
 import { visualDelta } from '../../utils/visualTime';
 import { WIN_DISTANCE } from '../../constants';
-import { GameStatus } from '../../types';
+import { GameMode, GameStatus } from '../../types';
 import { useStore } from '../../store';
 import { InkOutline } from './InkOutline';
 import { distantEggZ, eggApproach, EGG_HEIGHT, EGG_HORIZON_SCALE } from './organicCourse';
@@ -34,7 +34,7 @@ export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<numbe
     const matrix = useRef<Group>(null);
     useFrame((_, dt) => {
         const landmark = group.current;
-        const { status } = useStore.getState();
+        const { status, gameMode } = useStore.getState();
         if (!landmark || document.hidden) return;
         const reduced = motion.matches;
         if (!reduced && (status === GameStatus.PLAYING || status === GameStatus.FINISHING)) t.current += visualDelta(dt, .05);
@@ -44,7 +44,10 @@ export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<numbe
             corona.current.scale.set(1 / pulse, pulse, 1);
         }
         if (matrix.current) matrix.current.rotation.z = reduced ? 0 : Math.cos(t.current * .94) * .09;
-        if (status === GameStatus.FINISHING || status === GameStatus.VICTORY) return;
+        if (gameMode === GameMode.ENDLESS || status === GameStatus.FINISHING || status === GameStatus.VICTORY) {
+            landmark.visible = false;
+            return;
+        }
         const progress = eggApproach(distanceRef.current, WIN_DISTANCE);
         landmark.visible = progress > 0;
         landmark.position.z = distantEggZ(distanceRef.current, WIN_DISTANCE);
