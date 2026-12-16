@@ -5,8 +5,9 @@
 
 import { StateCreator } from 'zustand';
 import { GameState, PersistenceSlice } from './storeTypes';
-import { PLAYER_COLORS, SHOP_BALANCE, WIN_DISTANCE } from '../constants';
-import { GameStatus } from '../types';
+import { PLAYER_COLORS, SHOP_BALANCE } from '../constants';
+import { GameMode, GameStatus } from '../types';
+import { modeRunRecordStore } from '../core/endless/ModeRunRecords';
 import { saveManager } from '../core/persistence/SaveManager';
 import { debugLog, debugWarn } from '../utils/debug';
 
@@ -41,7 +42,7 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
                         gamesPlayed: data.stats.gamesPlayed,
                         bestScore: data.stats.bestScore,
                         bestRunDistance: Number.isSafeInteger(data.stats.bestRunDistance) && (data.stats.bestRunDistance ?? 0) > 0
-                            ? Math.min(WIN_DISTANCE, data.stats.bestRunDistance ?? 0) : 0,
+                            ? data.stats.bestRunDistance ?? 0 : 0,
                         totalScore: data.stats.totalScore,
                         totalPlayTime: data.stats.totalPlayTime
                     },
@@ -65,6 +66,13 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
             const status = get().status;
             const won = status === GameStatus.FINISHING || status === GameStatus.VICTORY;
             recorded = { id, score: finalScore, duration: durationMs, won };
+            if (!previous) {
+                modeRunRecordStore.record(get().gameMode === GameMode.ENDLESS ? 'ENDLESS' : 'CLASSIC_3KM', {
+                    score: finalScore,
+                    distance: get().distance,
+                    won,
+                });
+            }
             set(s => ({
                 stats: {
                     ...s.stats,
@@ -75,7 +83,7 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
                     totalPlayTime: s.stats.totalPlayTime + durationMs - (previous?.duration ?? 0),
                     // bestScore is always the maximum — no need to branch.
                     bestScore: Math.max(s.stats.bestScore, finalScore),
-                    bestRunDistance: Math.max(s.stats.bestRunDistance, Math.floor(Math.max(0, Math.min(WIN_DISTANCE, s.distance))))
+                    bestRunDistance: Math.max(s.stats.bestRunDistance, Math.floor(Math.max(0, s.distance)))
                 }
             }));
             get().saveData(true);
