@@ -17,6 +17,8 @@ import { CurveHelper } from '../../core/utils/CurveHelper';
 import { applyWorldBending } from './WorldBendingShader';
 import { BIOME_CONFIG } from '../../constants';
 import { useStore } from '../../store';
+import { getPerformanceManager } from '../../infrastructure/performance/PerformanceManager';
+import { getBiomeDecorBudget } from '../../core/performance/biomeDecorBudget';
 
 interface BiomeDecorProps {
     biome: BiomeType;
@@ -80,6 +82,8 @@ export const BiomeDecorRenderer: React.FC<BiomeDecorProps> = React.memo(({ biome
             const callback = (_delta: number, time: number) => {
                 const state = useStore.getState();
                 const totalDist = totalDistanceRef.current;
+                const decorBudget = getBiomeDecorBudget(getPerformanceManager().getCurrentQuality());
+                const maxVisibleCount = Math.min(MAX_COUNT, decorBudget.maxInstances);
                 const speed = state.speed || 30;
                 const adrenaline = 1.0 + (speed - 30) / 70;
                 const pX = state.localPlayerState.position[0];
@@ -104,7 +108,7 @@ export const BiomeDecorRenderer: React.FC<BiomeDecorProps> = React.memo(({ biome
                 const spacing = 2.5; // ⬇️ Denser spacing
 
                 const startN = Math.floor((totalDist - 20) / spacing);
-                const endN = Math.floor((totalDist + 180) / spacing); // ⬆️ Longer view distance for decor
+                const endN = Math.floor((totalDist + decorBudget.drawDistance) / spacing);
 
                 // Детерминированный хэш для стабильных позиций/масштаба (один и тот же n,k → один результат)
                 const hash = (a: number, b: number) => {
@@ -113,7 +117,7 @@ export const BiomeDecorRenderer: React.FC<BiomeDecorProps> = React.memo(({ biome
                 };
 
                 for (let n = startN; n <= endN; n++) {
-                    if (count >= MAX_COUNT) break;
+                    if (count >= maxVisibleCount) break;
 
                     const rand = hash(n, 0);
                     const objZ = -(n * spacing);
@@ -122,7 +126,7 @@ export const BiomeDecorRenderer: React.FC<BiomeDecorProps> = React.memo(({ biome
                     const ciliaPerRow = biome === BiomeType.BIO_JUNGLE ? 4 : 2; // ⬆️ More per row
 
                     for (let k = 0; k < ciliaPerRow; k++) {
-                        if (count >= MAX_COUNT) break;
+                        if (count >= maxVisibleCount) break;
 
                         const rowRand = hash(n, k + 10);
                         const side = (n % 2 === 0) ? -1 : 1;
