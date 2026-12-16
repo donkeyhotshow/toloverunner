@@ -7,7 +7,7 @@
 
 import React, { useRef, useEffect } from 'react';
 import { useStore } from '../../store';
-import { GameStatus, GameMode, GameObject, ObjectType, WormTypes, BacteriumTypes, VirusTypes, ImmuneTypes, MembraneTypes } from '../../types';
+import { GameStatus, GameObject, ObjectType, WormTypes, BacteriumTypes, VirusTypes, ImmuneTypes, MembraneTypes } from '../../types';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
 import { useIsPlaying } from '../../hooks/useIsPlaying';
 import { DASH_DISTANCE_FACTOR, LANE_WIDTH, WIN_DISTANCE, SAFETY_CONFIG } from '../../constants';
@@ -44,6 +44,8 @@ import { NewObstaclesRenderer } from './NewObstaclesRenderer';
 import { BiologicEnemiesRenderer } from './BiologicEnemiesRenderer';
 import { BiomeDecorRenderer } from './BiomeDecorRenderer';
 import { getDynamicCullingManager } from '../../infrastructure/rendering/DynamicCullingManager';
+import { EndlessRunDiagnostics } from '../../core/endless/EndlessRunDiagnostics';
+import { shouldFinishRunAtDistance } from '../../core/endless/RunModeRules';
 
 export const WorldLevelManager: React.FC = React.memo(() => {
     const isPlaying = useIsPlaying();
@@ -67,6 +69,9 @@ export const WorldLevelManager: React.FC = React.memo(() => {
     const lastLoggedDistanceRef = useRef(0);
     // Fixed-timestep game loop (replaces manual timerAccumulator + while-loop)
     const gameLoopRef = useRef(new GameLoop());
+    const diagnosticsRef = useRef(new EndlessRunDiagnostics());
+    const lastDiagnosticDistanceRef = useRef(0);
+    const diagnosticsFinishedRef = useRef(false);
 
     // Hooks
     const trackSystem = useTrackSystem();
@@ -88,6 +93,9 @@ export const WorldLevelManager: React.FC = React.memo(() => {
             accumulatedScoreDistance.current = 0;
             accumulatedScoreDt.current = 0;
             gameLoopRef.current.reset();
+            diagnosticsRef.current.begin(useStore.getState().seed);
+            lastDiagnosticDistanceRef.current = 0;
+            diagnosticsFinishedRef.current = false;
         }
     }, [hasStarted, trackSystem]);
 
@@ -245,9 +253,31 @@ export const WorldLevelManager: React.FC = React.memo(() => {
                 // 5. Physics & Collision
                 updatePhysics(safeDelta, objects, totalDistanceRef, accumulatedScoreDistance, lastLoggedDistanceRef, state.isDashing);
 
+                // Bounded diagnostic samples every 100 m; storage is written only at run end.
+                const diagnosticState = useStore.getState();
+                if (diagnosticState.distance - lastDiagnosticDistanceRef.current >= 100) {
+                    diagnosticsRef.current.record({
+                        distance: diagnosticState.distance,
+                        speed: currentSpeed,
+                        activeObjects: objects.length,
+                        fps: diagnosticState.metrics.fps,
+                    });
+                    lastDiagnosticDistanceRef.current = diagnosticState.distance;
+                }
+
                 // 6. Win Condition
                 const alive = useStore.getState().lives > 0;
-                if (!alive || (state.gameMode === GameMode.CLASSIC_3KM && totalDistanceRef.current >= WIN_DISTANCE)) {
+                const reachedClassicFinish = shouldFinishRunAtDistance(state.gameMode, totalDistanceRef.current, WIN_DISTANCE);
+                if ((!alive || reachedClassicFinish) && !diagnosticsFinishedRef.current) {
+                    diagnosticsFinishedRef.current = true;
+                    const finalState = useStore.getState();
+                    diagnosticsRef.current.finish({
+                        distance: finalState.distance,
+                        score: finalState.score,
+                        reason: alive ? 'classic_finish' : 'game_over',
+                    });
+                }
+                if (!alive || reachedClassicFinish) {
                     // The result includes the last partial scoring interval.
                     store.increaseDistance(accumulatedScoreDistance.current, accumulatedScoreDt.current);
                     accumulatedScoreDistance.current = 0;
