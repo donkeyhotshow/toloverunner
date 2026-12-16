@@ -132,11 +132,6 @@ export interface GameplaySlice {
   lastGrazeTime: number;
   perfectTimingBonus: number;
 
-  // Temporary Endless Mode event modifiers
-  perfectZoneTimer: number;
-  perfectZoneBonus: number;
-  comboEventTimer: number;
-  comboEventMultiplier: number;
 
   // Combat System v2.4.0
   attackState: 'none' | 'up' | 'down';
