@@ -6,6 +6,14 @@ import { BiomeType } from '../types';
 import { BIOME_CONFIG } from '../constants';
 import { BIOME_TRANSITION_SECONDS, smoothstepTransition } from '../core/visual/biomeTransition';
 
+const _scratchColors = {
+    primary: new Color(),
+    secondary: new Color(),
+    accent: new Color(),
+    fog: new Color(),
+    light: new Color(),
+};
+
 type BiomeColorSet = {
     primary: Color;
     secondary: Color;
