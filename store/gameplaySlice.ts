@@ -73,6 +73,7 @@ export const createGameplaySlice: StateCreator<GameState, [], [], GameplaySlice>
         shieldTimer: 0,
         speedBoostActive: false,
         speedBoostTimer: 0,
+        nitroCooldownTimer: 0,
         isSpeedBoostActive: false,
         isImmortalityActive: false,
 
