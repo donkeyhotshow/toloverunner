@@ -176,7 +176,6 @@ export interface GameplaySlice {
   collectCoin: (points: number) => void;
   collectGene: () => void;
   rewardGenes: (amount: number) => void;
-  rewardGenes: (amount: number) => void;
   graze: () => void;
   takeDamage: (obj?: { type?: string | number; fatal?: boolean }) => void;
   slowDown: (factor?: number, duration?: number) => void;

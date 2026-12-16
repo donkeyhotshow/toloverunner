@@ -14,12 +14,12 @@ describe('100 km procedural generation stress', () => {
         for (let absoluteDistance = 0; absoluteDistance < 100000; absoluteDistance += 20) {
             localDistance = absoluteDistance - originOffset;
             if (localDistance > nextChunk - 110) {
-                let chunk = new Float32Array();
-                generator.setCallback(data => { chunk = data; });
+                let chunkLength = 0;
+                generator.setCallback(data => { chunkLength = data.length; });
                 generator.requestChunk(-nextChunk, 8, 3, BiomeType.FALLOPIAN_TUBE);
-                expect(chunk.length % 7).toBe(0);
-                expect(chunk.length / 7).toBeLessThanOrEqual(400);
-                generated += chunk.length / 7;
+                expect(chunkLength % 7).toBe(0);
+                expect(chunkLength / 7).toBeLessThanOrEqual(400);
+                generated += chunkLength / 7;
                 nextChunk += 160;
             }
             if (localDistance >= 5000) {
