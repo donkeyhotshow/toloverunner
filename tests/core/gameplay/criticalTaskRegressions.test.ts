@@ -23,6 +23,7 @@ describe('critical task regressions', () => {
             magnetTimer: 8,
             speedBoostActive: true,
             speedBoostTimer: 5,
+            nitroCooldownTimer: 0,
             isSpeedBoostActive: true,
             isImmortalityActive: true,
             isInvincible: true,
@@ -47,6 +48,7 @@ describe('critical task regressions', () => {
         expect(state.shieldActive).toBe(false);
         expect(state.magnetActive).toBe(false);
         expect(state.speedBoostActive).toBe(false);
+        expect(state.nitroCooldownTimer).toBe(0);
         expect(state.isImmortalityActive).toBe(false);
         expect(state.deathTimer).toBe(0);
         expect(state.runRevives).toBe(0);
@@ -101,6 +103,21 @@ describe('critical task regressions', () => {
         useStore.getState().updateShieldTimer(60);
         expect(useStore.getState().shieldActive).toBe(false);
         expect(useStore.getState().isImmortalityActive).toBe(false);
+    });
+
+    it('enforces a 30-second Nitro pickup cooldown and decrements it on game time', () => {
+        useStore.setState({ nitroCooldownTimer: 0, speedBoostActive: false, speedBoostTimer: 0 });
+        useStore.getState().activateSpeedBoost();
+        expect(useStore.getState().nitroCooldownTimer).toBe(30);
+        useStore.getState().updateSpeedBoostTimer(5);
+        expect(useStore.getState().nitroCooldownTimer).toBe(25);
+        const timerBeforeBlockedPickup = useStore.getState().speedBoostTimer;
+        useStore.getState().activateSpeedBoost();
+        expect(useStore.getState().speedBoostTimer).toBe(timerBeforeBlockedPickup);
+        useStore.getState().updateGameTimer(25);
+        expect(useStore.getState().nitroCooldownTimer).toBe(0);
+        useStore.getState().activateSpeedBoost();
+        expect(useStore.getState().nitroCooldownTimer).toBe(30);
     });
 
     it('uses the configured base boost factor for invalid Nitro upgrade levels', () => {
