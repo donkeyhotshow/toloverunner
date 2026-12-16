@@ -46,6 +46,7 @@ import { BiomeDecorRenderer } from './BiomeDecorRenderer';
 import { getDynamicCullingManager } from '../../infrastructure/rendering/DynamicCullingManager';
 import { EndlessRunDiagnostics } from '../../core/endless/EndlessRunDiagnostics';
 import { shouldFinishRunAtDistance } from '../../core/endless/RunModeRules';
+import { dailyChallengeTracker } from '../../core/endless/DailyChallengeTracker';
 
 export const WorldLevelManager: React.FC = React.memo(() => {
     const isPlaying = useIsPlaying();
@@ -82,6 +83,16 @@ export const WorldLevelManager: React.FC = React.memo(() => {
         obstaclesRef,
         pickupsRef
     );
+
+    useEffect(() => {
+        const award = (metric: 'slideKills' | 'combo', amount: number) => {
+            const reward = dailyChallengeTracker.record(metric, amount);
+            if (reward > 0) useStore.getState().rewardGenes(reward);
+        };
+        const offSlide = eventBus.on('player:slide-knockout', () => award('slideKills', 1));
+        const offCombo = eventBus.on('combat:combo_milestone', ({ combo }) => award('combo', combo));
+        return () => { offSlide(); offCombo(); };
+    }, []);
 
     // Reset Track System on play
     useEffect(() => {

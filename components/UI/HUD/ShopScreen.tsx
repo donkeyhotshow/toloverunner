@@ -3,9 +3,15 @@ import { useStore } from '../../../store';
 import { GameStatus } from '../../../types';
 import { SHOP_BALANCE } from '../../../constants';
 import { UPGRADE_CATALOG, getUpgradeCost } from '../../../core/endless/UpgradeCatalog';
+import { dailyChallengeTracker } from '../../../core/endless/DailyChallengeTracker';
+import { eventBus } from '../../../utils/eventBus';
+import { useEffect, useState } from 'react';
 import { RunMenuPanel } from './RunMenuPanel';
 
 export function ShopScreen() {
+    const [, setChallengeRevision] = useState(0);
+    useEffect(() => eventBus.on('challenge:updated', () => setChallengeRevision(value => value + 1)), []);
+    const dailyChallenges = dailyChallengeTracker.getSnapshot();
     const setStatus = useStore(s => s.setStatus);
     const funds = useStore(s => s.genesCollected);
     const maxLives = useStore(s => s.maxLives);
@@ -34,6 +40,19 @@ export function ShopScreen() {
                             {level >= max ? 'Максимум' : funds < cost ? `Потрібно ${cost} генів` : `Купити за ${cost}`}
                         </button>
                     </div>
+                </article>
+            ))}
+        </div>
+        <h2>Щоденні випробування</h2>
+        <div className="run-menu-shop" data-testid="daily-challenges">
+            {dailyChallenges.map(challenge => (
+                <article key={challenge.id}>
+                    <h3>{challenge.title}</h3>
+                    <p>{challenge.progress} / {challenge.target} · нагорода {challenge.rewardGenes} генів</p>
+                    <div role="progressbar" aria-label={challenge.title} aria-valuemin={0} aria-valuemax={challenge.target} aria-valuenow={challenge.progress}>
+                        <div style={{ width: `${Math.min(100, challenge.progress / challenge.target * 100)}%`, height: 6, background: '#80cdb7' }} />
+                    </div>
+                    {challenge.completed && <strong>Виконано</strong>}
                 </article>
             ))}
         </div>
