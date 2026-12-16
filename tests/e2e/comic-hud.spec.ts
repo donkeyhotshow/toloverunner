@@ -14,6 +14,7 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     await expect(distance).toBeVisible();
     const pause = page.getByTestId('pause-button');
     const score = page.getByTestId('score');
+    const scorePanel = page.getByTestId('score-panel');
     const a = (await score.boundingBox())!;
     const b = (await distance.boundingBox())!;
     const c = (await pause.boundingBox())!;
@@ -29,13 +30,30 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
         game.activateShield();
         game.activateMagnet();
         game.activateSpeedBoost();
-        (store as unknown as { setState: (state: Partial<GameState>) => void }).setState({ combo: 188, multiplier: 14 });
+        (store as unknown as { setState: (state: Partial<GameState>) => void }).setState({
+            // COUNTDOWN keeps the HUD rendered while stopping normal run updates.
+            status: 'COUNTDOWN' as GameState['status'],
+            combo: 188,
+            multiplier: 14,
+        });
     });
     const shield = page.getByTestId('powerup-shield');
     const magnet = page.getByTestId('powerup-magnet');
     const speed = page.getByTestId('powerup-speed');
     const combo = page.getByTestId('comic-combo');
-    await expect(combo).toContainText(/×\d+/);
+    const scoreMultiplier = page.getByTestId('score-multiplier');
+    await expect.poll(async () => page.evaluate(() => {
+        const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
+        const rendered = document.querySelector('[data-testid="score-multiplier"]')?.textContent;
+        return rendered === `×${store.getState().multiplier}`;
+    })).toBe(true);
+    await expect(scoreMultiplier).toBeVisible();
+    await expect(combo).toContainText('188 комбо');
+    await expect(combo).not.toContainText(/×\d+/);
+    const scoreBox = (await score.boundingBox())!;
+    const multiplierBox = (await scoreMultiplier.boundingBox())!;
+    expect(multiplierBox.y).toBeGreaterThan(scoreBox.y + scoreBox.height - 1);
+    await expect(scorePanel.getByTestId('score-multiplier')).toBeVisible();
     await expect(magnet).toBeVisible();
     await expect(speed).toBeVisible();
     expect(await page.getByTestId('powerup-stack').evaluate(e => getComputedStyle(e).gap)).toBe('6px');
@@ -46,6 +64,10 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     await expect(page.getByText(/МАГНІТ/)).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('hud-320.png') });
     const dash = page.getByTestId('dash-button');
+    await page.evaluate(() => {
+        const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
+        (store as unknown as { setState: (state: Partial<GameState>) => void }).setState({ status: 'PLAYING' as GameState['status'] });
+    });
     await dash.tap();
     await expect(dash).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('comic-quip')).toHaveText(/Турбо|обмеження швидкості|Вчасно/);
@@ -79,4 +101,11 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     expect(result.duration).toBe('1.2s');
     // The visual deadline is 1.2s; removal can wait for a busy main thread.
     expect(result.endsHidden).toBe(true);
+});
+
+test('zen mode toggle has an accessible name matching its visible label', async ({ page }) => {
+    await openRunner(page);
+    const toggle = page.getByRole('button', { name: 'Без інтерфейсу' });
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toContainText('Без інтерфейсу');
 });
