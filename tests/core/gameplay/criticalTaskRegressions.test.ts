@@ -67,6 +67,41 @@ describe('critical task regressions', () => {
         expect(useStore.getState().runRevives).toBe(1);
     });
 
+    it('keeps overlapping shield and speed-boost protection active until both expire', () => {
+        const state = useStore.getState();
+        useStore.setState({
+            ...state,
+            status: GameStatus.PLAYING,
+            shieldActive: false,
+            shieldTimer: 0,
+            speedBoostActive: false,
+            speedBoostTimer: 0,
+            isImmortalityActive: false,
+        });
+
+        useStore.getState().activateShield();
+        useStore.getState().activateSpeedBoost();
+        expect(useStore.getState().isImmortalityActive).toBe(true);
+
+        useStore.getState().updateShieldTimer(60);
+        expect(useStore.getState().shieldActive).toBe(false);
+        expect(useStore.getState().isImmortalityActive).toBe(true);
+
+        useStore.getState().updateSpeedBoostTimer(60);
+        expect(useStore.getState().speedBoostActive).toBe(false);
+        expect(useStore.getState().isImmortalityActive).toBe(false);
+
+        useStore.getState().activateShield();
+        useStore.getState().activateSpeedBoost();
+        useStore.getState().updateSpeedBoostTimer(60);
+        expect(useStore.getState().speedBoostActive).toBe(false);
+        expect(useStore.getState().isImmortalityActive).toBe(true);
+
+        useStore.getState().updateShieldTimer(60);
+        expect(useStore.getState().shieldActive).toBe(false);
+        expect(useStore.getState().isImmortalityActive).toBe(false);
+    });
+
     it('does not treat Nitro as blanket invulnerability', () => {
         expect(activeHitProtection('spike', {
             isImmortalityActive: true,
