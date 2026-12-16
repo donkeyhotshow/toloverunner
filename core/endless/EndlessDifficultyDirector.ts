@@ -34,3 +34,43 @@ export function calculateEndlessDifficulty(
     const recoveryFactor = clamp(0.22 - intensity * 0.08, 0.10, 0.22);
     return { intensity, tier, obstacleDensity, minimumWaveGap, recoveryFactor };
 }
+
+
+export interface PatternDifficultyProbabilities {
+    easy: number;
+    med: number;
+    hard: number;
+    insane: number;
+}
+
+/** Smoothly shifts authored pattern selection from tutorial-safe to expert pressure. */
+export function calculatePatternDifficultyWeights(
+    distance: number,
+    intensity: number,
+    eventPressure = 0,
+): PatternDifficultyProbabilities {
+    const safeDistance = Number.isFinite(distance) ? Math.max(0, distance) : 0;
+    const t = clamp(Number.isFinite(intensity) ? intensity : 0, 0, 1);
+    const ease = t * t * (3 - 2 * t);
+    const pressure = clamp(Number.isFinite(eventPressure) ? eventPressure : 0, 0, 0.25);
+
+    const hardBase = Math.min(0.62, 0.42 * ease + pressure * 0.55);
+    const insaneBase = 0.16 * ease;
+    const easyBase = Math.max(0.05, 1 - 0.78 * ease - pressure * 0.65);
+    const medBase = Math.max(0, 1 - easyBase - hardBase - insaneBase);
+
+    // Alternate intense and recovery stretches without changing total probability.
+    const wave = Math.sin((2 * Math.PI * safeDistance) / 540) * 0.22 * ease;
+    const easy = Math.max(0.001, easyBase + wave);
+    const med = Math.max(0.001, medBase - wave * 0.25);
+    const hard = Math.max(0.001, hardBase - wave * 0.55);
+    const insane = Math.max(0.001, insaneBase - wave * 0.2);
+    const total = easy + med + hard + insane;
+
+    return {
+        easy: easy / total,
+        med: med / total,
+        hard: hard / total,
+        insane: insane / total,
+    };
+}
