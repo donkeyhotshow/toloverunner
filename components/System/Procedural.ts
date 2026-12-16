@@ -58,6 +58,9 @@ export class ProceduralSystem {
     private distanceOffset = 0;
     private recentPatternIds: string[] = [];
     private powerupSpawnBonus = 0;
+    private obstacleWaveStartDistance = Number.POSITIVE_INFINITY;
+    private obstacleWaveEndDistance = 0;
+    private obstacleWaveIntensity = 0;
     private callback: ((data: Float32Array) => void) | null = null;
 
     // Track distance to adjust difficulty
@@ -71,6 +74,9 @@ export class ProceduralSystem {
         this.lastWaveDistance = -Infinity;
         this.distanceOffset = 0;
         this.recentPatternIds = [];
+        this.obstacleWaveStartDistance = Number.POSITIVE_INFINITY;
+        this.obstacleWaveEndDistance = 0;
+        this.obstacleWaveIntensity = 0;
         this.generator = new SimpleRNG(seed);
         this.routeOffset = Math.floor(this.generator.random() * 4);
     }
@@ -87,6 +93,21 @@ export class ProceduralSystem {
         this.powerupSpawnBonus = Number.isFinite(bonus) ? Math.max(0, Math.min(0.025, bonus)) : 0;
     }
 
+    /** Schedule a temporary difficulty pulse for chunks generated after the event begins. */
+    triggerObstacleWave(startDistance: number, durationMeters: number, intensity: number): void {
+        if (!Number.isFinite(startDistance) || !Number.isFinite(durationMeters) || durationMeters <= 0) return;
+        this.obstacleWaveStartDistance = Math.max(0, startDistance);
+        this.obstacleWaveEndDistance = this.obstacleWaveStartDistance + Math.max(1, durationMeters);
+        this.obstacleWaveIntensity = Math.max(0, Math.min(1, Number.isFinite(intensity) ? intensity : 0));
+    }
+
+    /** Exposed for deterministic regression tests and diagnostics. */
+    getObstacleWaveIntensityAt(distance: number): number {
+        return Number.isFinite(distance) && distance >= this.obstacleWaveStartDistance && distance <= this.obstacleWaveEndDistance
+            ? this.obstacleWaveIntensity
+            : 0;
+    }
+
     /**
      * Определяет плавные вероятности сложностей по пройденной дистанции.
      * Easy → Medium → Hard нарастают непрерывно, без резких скачков.
@@ -97,9 +118,10 @@ export class ProceduralSystem {
 
          // В начале: easy=1, med=0, hard=0
          // К 1000м: easy≈0.1, med≈0.4, hard≈0.5 (как в старой таблице)
-         const hardBase = 0.50 * ease;
+         const eventPressure = this.getObstacleWaveIntensityAt(dist) * 0.25;
+         const hardBase = Math.min(0.72, 0.50 * ease + eventPressure * 0.55);
          const insaneBase = 0.18 * ease;
-         const easyBase = 1.0 - 0.82 * ease;
+         const easyBase = Math.max(0.05, 1.0 - 0.82 * ease - eventPressure * 0.65);
          let medBase = 1.0 - easyBase - hardBase - insaneBase;
          if (medBase < 0) medBase = 0;
 
