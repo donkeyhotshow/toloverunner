@@ -40,6 +40,9 @@ type GameEvents = {
     'world:biome-changed': { biome: string };
     'world:speed-changed': { speed: number };
     'world:origin-reset': { offset: number };
+    'game:dynamic-event': { id: string; type: 'speed_boost' | 'coin_rain' | 'obstacle_wave' | 'perfect_zone' | 'combo_multiplier'; duration: number; intensity: number; distance: number };
+    'challenge:updated': { dateKey: string };
+    'achievement:unlocked': { ids: string[] };
 
     // System events
     'system:hit-stop': { duration: number; scale?: number };
