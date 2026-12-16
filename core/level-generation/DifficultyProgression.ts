@@ -55,7 +55,7 @@ export interface DifficultyResult {
 
 export class DifficultyProgression {
   // Базові константи (частина використовується в майбутніх розширеннях)
-  private readonly MAX_DISTANCE = 5000;         // Максимальна дистанція для розрахунку
+  private readonly DISTANCE_SCALE = 9000;       // Exponential scale; does not freeze at a fixed distance
   
   // Параметри складності
   private readonly MIN_OBSTACLE_DENSITY = 0.1;
@@ -353,7 +353,7 @@ export class DifficultyProgression {
 
   // Розрахунок очікуваної складності на дистанції
   getExpectedDifficulty(distance: number): number {
-    const normalized = Math.min(distance / this.MAX_DISTANCE, 1);
+    const normalized = 1 - Math.exp(-Math.max(0, distance) / this.DISTANCE_SCALE);
     return this.applyDifficultyCurve(normalized);
   }
 
