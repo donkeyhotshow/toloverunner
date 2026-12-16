@@ -103,8 +103,20 @@ export const DynamicEvents: React.FC = () => {
     }, [distance, combo, score]);
 
     const triggerEventEffects = useCallback((event: GameEvent) => {
+        const game = useStore.getState();
+        const durationSeconds = event.duration / 1000;
         if (event.type === 'speed_boost') activateSpeedBoost();
         if (event.type === 'coin_rain') activateMagnet();
+        if (event.type === 'obstacle_wave') {
+            // Bias future procedural chunks; do not inject unvalidated hazards into the live course.
+            game.procGen.triggerObstacleWave(
+                game.distance,
+                Math.max(1, game.speed * durationSeconds * 1.5),
+                event.intensity
+            );
+        }
+        if (event.type === 'perfect_zone') game.activatePerfectZone(durationSeconds, event.intensity);
+        if (event.type === 'combo_multiplier') game.activateComboMultiplier(durationSeconds, event.intensity);
     }, [activateSpeedBoost, activateMagnet]);
 
     useEffect(() => {
