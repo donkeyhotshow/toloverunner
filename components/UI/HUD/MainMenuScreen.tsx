@@ -79,7 +79,7 @@ export const MainMenuScreen: React.FC = () => {
                         <button type="button" data-testid="shop-button" onClick={() => setStatus(GameStatus.SHOP)}>
                             <FlaskConical size={16} aria-hidden="true" /> Лабораторія
                         </button>
-                        <button type="button" aria-label="Без панелі" aria-pressed={zenMode}
+                        <button type="button" aria-label="Без інтерфейсу" aria-pressed={zenMode}
                             title="Приховує рахунок і репліки. Пауза й ривок залишаються."
                             onClick={() => { setZenMode(!zenMode); setShowPopups(zenMode); }}>
                             <Eye size={17} aria-hidden="true" /> {zenMode ? 'З інтерфейсом' : 'Без інтерфейсу'}
