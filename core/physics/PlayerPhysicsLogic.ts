@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { LANE_WIDTH } from '../../constants';
-import { GRAVITY_Y, JUMP_FORCE_Y, DOUBLE_JUMP_FORCE } from '../../constants/physicsConfig';
+import { GRAVITY_Y, JUMP_FORCE_Y, DOUBLE_JUMP_FORCE, ASCENT_GRAVITY_MULTIPLIER, FALL_GRAVITY_MULTIPLIER } from '../../constants/physicsConfig';
 import { safeDeltaTime } from '../../utils/safeMath';
 import { validateLane } from '../../utils/laneUtils';
 import { logger } from '../../utils/logger';
@@ -105,12 +105,13 @@ export class PlayerPhysics {
         // remaining air jump. Solve the ballistic ground-contact time for both
         // ascent and descent; the live simulation uses 1.15g while rising and
         // 2g while falling.
-        const height = Math.max(0, this.position.y - this.config.groundY);
+        const groundY = Number.isFinite(this.config.groundY) ? this.config.groundY : 0;
+        const height = Math.max(0, this.position.y - groundY);
         const gravity = this.config.gravity;
         let landingSeconds = Infinity;
         if (Number.isFinite(gravity) && gravity > 0 && Number.isFinite(this.velocity.y)) {
             if (this.velocity.y >= 0) {
-                const ascentGravity = gravity * 1.15;
+                const ascentGravity = gravity * ASCENT_GRAVITY_MULTIPLIER;
                 const timeToApex = this.velocity.y / ascentGravity;
                 const apexHeight = height + this.velocity.y ** 2 / (2 * ascentGravity);
                 // The simulation switches to 2g after the apex, so use the
@@ -118,7 +119,7 @@ export class PlayerPhysics {
                 // constant-gravity approximation for the entire arc.
                 landingSeconds = timeToApex + Math.sqrt(apexHeight / gravity);
             } else {
-                const fallGravity = gravity * 2;
+                const fallGravity = gravity * FALL_GRAVITY_MULTIPLIER;
                 const discriminant = this.velocity.y ** 2 + 2 * fallGravity * height;
                 landingSeconds = (this.velocity.y + Math.sqrt(discriminant)) / fallGravity;
             }
@@ -276,7 +277,7 @@ export class PlayerPhysics {
 
         if (!this.isGrounded) {
             const isFalling = this.velocity.y < 0;
-            const gravityMult = isFalling ? 2.0 : 1.15;
+            const gravityMult = isFalling ? FALL_GRAVITY_MULTIPLIER : ASCENT_GRAVITY_MULTIPLIER;
             this.velocity.y -= (this.config.gravity * gravityMult) * safeDt;
             this.velocity.y = Math.max(this.velocity.y, -55);
         }
