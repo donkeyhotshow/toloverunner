@@ -157,13 +157,14 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
                 const timeSinceLastCollect = gameClock - s.lastCollectTime;
                 // Upgrade extends the perfect collection window, capped at 750 ms.
                 const perfectWindow = 0.5 + s.endlessUpgrades.perfectWindow * 0.05;
-                const perfectTiming =
-                    timeSinceLastCollect < perfectWindow && timeSinceLastCollect > 0 && s.lastCollectTime > 0;
-                const bonus = perfectTiming ? 50 : 0;
+                const naturalPerfect = timeSinceLastCollect < perfectWindow && timeSinceLastCollect > 0 && s.lastCollectTime > 0;
+                const perfectTiming = naturalPerfect || s.perfectZoneTimer > 0;
+                const bonus = s.perfectZoneTimer > 0 ? s.perfectZoneBonus : naturalPerfect ? 50 : 0;
 
                 const newCombo = s.combo + 1;
                 const newMultiplier = Math.floor(newCombo / 5) + 1;
-                const finalPoints = (points + bonus) * newMultiplier;
+                const eventMultiplier = s.comboEventTimer > 0 ? s.comboEventMultiplier : 1;
+                const finalPoints = Math.round((points + bonus) * newMultiplier * eventMultiplier);
 
                 // Coin collection nudges baseSpeed by a tiny fixed amount (not speed directly).
                 const newBaseSpeed = Math.min(GAMEPLAY_CONFIG.MAX_SPEED, s.baseSpeed + 0.012);
