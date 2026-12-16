@@ -263,9 +263,9 @@ export class ProceduralSystem {
                 const hazard = PROFILE[type as keyof typeof PROFILE];
                 const width = hazard?.width ?? item.width ?? 1;
                 if (hazard) {
-                    if (-z < 24) return;
+                    if (-z + this.distanceOffset < 24) return;
                     if (isIntro) lane = this.introLessonLane(-z, lane, width, laneLimit);
-                    if (pattern.difficulty !== PatternDifficulty.INSANE && entersSafeLane(lane, width, -z, laneLimit, this.routeOffset)) return;
+                    if (pattern.difficulty !== PatternDifficulty.INSANE && entersSafeLane(lane, width, -z + this.distanceOffset, laneLimit, this.routeOffset)) return;
                     if (!isIntro) {
                         const at = -z + this.distanceOffset;
                         const gap = at - this.lastWaveDistance;
@@ -280,7 +280,7 @@ export class ProceduralSystem {
                     if (isIntro && !item.lessonGuide && INTRO_LESSONS.some(lesson => lesson.kind !== 'knockout' && Math.abs(lesson.at + z) <= 7)) return;
                     const guide = isIntro ? INTRO_LESSONS.find(lesson => lesson.kind === item.lessonGuide) : undefined;
                     const trail = guide ? this.introLessonLane(guide.at, guide.lane, PROFILE[guide.type].width, laneLimit)
-                        : isIntro && -z < 82 ? lane : coinTrailLane(-z, laneLimit, this.routeOffset);
+                        : isIntro && -z < 82 ? lane : coinTrailLane(-z + this.distanceOffset, laneLimit, this.routeOffset);
                     if (trail === undefined) return;
                     lane = trail;
                     coinPositions.push(z);

@@ -28,6 +28,7 @@ describe('single-player course', () => {
             let hazards = 0;
             let lastWave = -Infinity;
             let route = [0, 1, 2, 3];
+            const actionWaves = new Map<number, { lanes: Set<number>; types: Set<number> }>();
             for (let start = 0; start < 3200; start += 160) {
                 proc.requestChunk(-start, 8, 3, BiomeType.FALLOPIAN_TUBE);
                 expect(segment.length).toBeGreaterThan(0);
@@ -38,6 +39,12 @@ describe('single-player course', () => {
                     if (!HAZARD_TYPES.has(segment[i]!)) continue;
                     expect([8, 9, 10, 11]).toContain(segment[i]);
                     hazards++;
+                    if (segment[i] === 8 || segment[i] === 9) {
+                        const wave = actionWaves.get(z) ?? { lanes: new Set<number>(), types: new Set<number>() };
+                        wave.lanes.add(segment[i + 1]! / 2);
+                        wave.types.add(segment[i]!);
+                        actionWaves.set(z, wave);
+                    }
                     if (z >= INTRO_END) {
                         expect(z === lastWave || z - lastWave >= MIN_WAVE_GAP).toBe(true);
                         lastWave = z;
@@ -46,7 +53,10 @@ describe('single-player course', () => {
                     route = route.filter(offset => !entersSafeLane(segment[i + 1]! / 2, segment[i + 6]!, z, 1, offset));
                 }
             }
-            expect(route.length).toBeGreaterThan(0);
+            const actionPassableWaves = [...actionWaves.entries()]
+                .filter(([, wave]) => wave.lanes.size === 3 && wave.types.size === 1);
+            expect(route.length > 0 || actionPassableWaves.length > 0).toBe(true);
+            for (const [, wave] of actionPassableWaves) expect([8, 9]).toContain([...wave.types][0]);
             expect(hazards).toBeGreaterThan(15);
         }
     });

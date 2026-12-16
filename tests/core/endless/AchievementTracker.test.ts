@@ -15,8 +15,9 @@ describe('AchievementTracker', () => {
 
     it('tracks combo as a maximum rather than a sum', () => {
         const tracker = new AchievementTracker();
-        tracker.record('combo', 10);
-        const result = tracker.record('combo', 8);
-        expect(result.unlocked).toContain('combo_10');
+        const first = tracker.record('combo', 10);
+        const second = tracker.record('combo', 8);
+        expect(first.unlocked).toContain('combo_10');
+        expect(second.unlocked).toEqual([]);
     });
 });
