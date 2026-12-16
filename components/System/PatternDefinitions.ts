@@ -213,13 +213,7 @@ export const PATTERNS: PatternDef[] = [
             { type: 'OBSTACLE_JUMP', lane: -1, zOffset: 25 },
             { type: 'OBSTACLE_JUMP', lane: 1, zOffset: 25 }
         ]
-    }
-];
-
-export const POWERUP_POOL = [
-    { type: 'SHIELD' as const, weight: 0.05, color: COLORS.SHIELD },
-    { type: 'SPEED_BOOST' as const, weight: 0.08, color: COLORS.SPEED },
-    { type: 'MAGNET' as const, weight: 0.10, color: '#FF00FF' }
+    },
     {
         id: 'insane_all_lane_jump_slide',
         difficulty: PatternDifficulty.INSANE,
@@ -252,6 +246,10 @@ export const POWERUP_POOL = [
             { type: 'GENE', lane: 0, zOffset: 132 },
         ],
     },
+];\n\nexport const POWERUP_POOL = [
+    { type: 'SHIELD' as const, weight: 0.05, color: COLORS.SHIELD },
+    { type: 'SPEED_BOOST' as const, weight: 0.08, color: COLORS.SPEED },
+    { type: 'MAGNET' as const, weight: 0.10, color: '#FF00FF' }
 ];\n\nexport const ROAD_CHUNK_LENGTH_MIN = 50;
 export const ROAD_CHUNK_LENGTH_MAX = 85;
 
