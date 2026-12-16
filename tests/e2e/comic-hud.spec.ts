@@ -14,6 +14,7 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     await expect(distance).toBeVisible();
     const pause = page.getByTestId('pause-button');
     const score = page.getByTestId('score');
+    const scorePanel = page.getByTestId('score-panel');
     const a = (await score.boundingBox())!;
     const b = (await distance.boundingBox())!;
     const c = (await pause.boundingBox())!;
@@ -35,7 +36,14 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     const magnet = page.getByTestId('powerup-magnet');
     const speed = page.getByTestId('powerup-speed');
     const combo = page.getByTestId('comic-combo');
-    await expect(combo).toContainText(/×\d+/);
+    const scoreMultiplier = page.getByTestId('score-multiplier');
+    await expect(scoreMultiplier).toHaveText('×14');
+    await expect(combo).toContainText('188 комбо');
+    await expect(combo).not.toContainText(/×\d+/);
+    const scoreBox = (await score.boundingBox())!;
+    const multiplierBox = (await scoreMultiplier.boundingBox())!;
+    expect(multiplierBox.y).toBeGreaterThan(scoreBox.y + scoreBox.height - 1);
+    await expect(scorePanel).toContainText('×14');
     await expect(magnet).toBeVisible();
     await expect(speed).toBeVisible();
     expect(await page.getByTestId('powerup-stack').evaluate(e => getComputedStyle(e).gap)).toBe('6px');
