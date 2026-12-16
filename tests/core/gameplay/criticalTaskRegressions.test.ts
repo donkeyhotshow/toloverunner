@@ -3,6 +3,7 @@ import { useStore } from '../../../store';
 import { GameMode, GameStatus } from '../../../types';
 import { activeHitProtection } from '../../../core/physics/runnerProtection';
 import { reachesDistanceFinish } from '../../../core/gameplay/runMode';
+import { computeUpgradedBoostFactor } from '../../../store/gameplay/speedActions';
 
 describe('critical task regressions', () => {
     beforeEach(() => {
@@ -100,6 +101,13 @@ describe('critical task regressions', () => {
         useStore.getState().updateShieldTimer(60);
         expect(useStore.getState().shieldActive).toBe(false);
         expect(useStore.getState().isImmortalityActive).toBe(false);
+    });
+
+    it('uses a finite fallback for invalid Nitro upgrade levels', () => {
+        expect(computeUpgradedBoostFactor(3)).toBeCloseTo(1.8);
+        expect(computeUpgradedBoostFactor(undefined)).toBeCloseTo(1.5);
+        expect(computeUpgradedBoostFactor(Number.NaN)).toBeCloseTo(1.5);
+        expect(computeUpgradedBoostFactor(Number.POSITIVE_INFINITY)).toBeCloseTo(1.5);
     });
 
     it('preserves upgraded Nitro power when collecting a coin', () => {
