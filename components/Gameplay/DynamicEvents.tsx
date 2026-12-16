@@ -83,7 +83,7 @@ export const DynamicEvents: React.FC = () => {
         const attempt = eventAttemptCounter.current++;
         const rng = createSeededRng(seedFromString(`${useStore.getState().seed}:dynamic-event:${attempt}`));
         const eventType = selectWeightedEvent(eventProbabilities, rng());
-        if (!eventType) return null;
+        if (eventType === null) return null;
 
         const sequence = eventCounter.current++;
         const id = `event_${sequence + 1}`;
