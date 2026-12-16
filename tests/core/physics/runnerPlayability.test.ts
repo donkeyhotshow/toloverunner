@@ -83,6 +83,28 @@ describe('runner contact and controls', () => {
     expect(p.jumpsRemaining).toBe(1);
   });
 
+  it.each([
+    { label: 'ascending', height: 0.12, velocity: 5 },
+    { label: 'near the apex', height: 0.12, velocity: 0 },
+  ])('buffers a near-ground swipe while $label without spending the air jump', ({ height, velocity }) => {
+    const p = new PlayerPhysics();
+    p.isGrounded = false;
+    p.isJumping = true;
+    p.position.y = height;
+    p.velocity.y = velocity;
+    p.jumpsRemaining = 1;
+
+    p.requestJump(true);
+    p.update(tick);
+    expect(p.jumpsRemaining).toBe(1);
+
+    for (let i = 0; i < 30 && !p.isGrounded; i++) p.update(tick);
+    expect(p.isGrounded).toBe(true);
+    expect(p.jumpsRemaining).toBe(1);
+    expect(p.isJumping).toBe(true);
+    expect(p.velocity.y).toBeGreaterThan(0);
+  });
+
   it('distinguishes the three silhouettes across a fast sweep', () => {
     const collides = (type: ObjectType, x: number, y: number, slide = false) =>
       CollisionSystem.checkWithCCD(x, y, x, y, 80, [obstacle(type)], 11.6, 8.4, false, slide).hit;
