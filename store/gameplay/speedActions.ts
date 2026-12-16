@@ -184,7 +184,7 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
                     lastCollectTime: gameClock,
                     perfectTimingBonus: perfectTiming ? bonus : 0,
                     baseSpeed: newBaseSpeed,
-                    speed: computeEffectiveSpeed(newBaseSpeed, s.speedBoostActive, s.slowEffects),
+                    speed: computeEffectiveSpeed(newBaseSpeed, s.speedBoostActive, s.slowEffects, SPEED_BOOST_FACTOR + s.endlessUpgrades.nitroPower * 0.1),
                     momentum: newMomentum,
                 };
             });
