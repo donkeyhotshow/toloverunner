@@ -21,6 +21,7 @@ const compactScore = new Intl.NumberFormat('uk-UA', { notation: 'compact', maxim
 
 export const ComicTopBar: React.FC = () => {
     const score = useStore(s => s.score);
+    const multiplier = useStore(s => s.multiplier);
     const lives = useStore(s => s.lives);
     const maxLives = useStore(s => s.maxLives);
     const mode = useStore(s => s.gameMode);
@@ -32,11 +33,12 @@ export const ComicTopBar: React.FC = () => {
 
     return (
         <header className="strip-hud" aria-label="Перебіг забігу">
-            <div className="strip-score strip-paper">
+            <div className="strip-score strip-paper" data-testid="score-panel">
                 <small>Рахунок</small>
                 <strong data-testid="score" aria-label={readableScore.format(score)} title={readableScore.format(score)}>
                     {(score >= 100000 ? compactScore : readableScore).format(score)}
                 </strong>
+                {multiplier > 1 && <small className="strip-multiplier" data-testid="score-multiplier">×{multiplier}</small>}
             </div>
             <div className="strip-course strip-paper">
                 <div className="strip-course-label">
