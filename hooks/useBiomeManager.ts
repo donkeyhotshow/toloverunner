@@ -75,11 +75,11 @@ export function useBiomeTransition() {
             const easedProgress = smoothstepTransition(nextProgress);
             const start = transitionStartColors.current;
 
-            colors.current.primary.copy(start.primary).lerp(new Color(next.color), easedProgress);
-            colors.current.secondary.copy(start.secondary).lerp(new Color(next.roadColor), easedProgress);
-            colors.current.accent.copy(start.accent).lerp(new Color(next.accentColor), easedProgress);
-            colors.current.fog.copy(start.fog).lerp(new Color(next.fogColor ?? next.color), easedProgress);
-            colors.current.light.copy(start.light).lerp(new Color(next.light ?? next.ambientColor ?? '#ffffff'), easedProgress);
+            colors.current.primary.copy(start.primary).lerp(_scratchColors.primary.set(next.color), easedProgress);
+            colors.current.secondary.copy(start.secondary).lerp(_scratchColors.secondary.set(next.roadColor), easedProgress);
+            colors.current.accent.copy(start.accent).lerp(_scratchColors.accent.set(next.accentColor), easedProgress);
+            colors.current.fog.copy(start.fog).lerp(_scratchColors.fog.set(next.fogColor ?? next.color), easedProgress);
+            colors.current.light.copy(start.light).lerp(_scratchColors.light.set(next.light ?? next.ambientColor ?? '#ffffff'), easedProgress);
 
             transitionProgressRef.current = nextProgress;
             if (nextProgress >= 1) useStore.setState({ biome: targetBiomeRef.current });
