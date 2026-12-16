@@ -8,11 +8,11 @@ describe('power-up aura expiry feedback', () => {
     expect(powerupAuraOpacity(0.9, 0, 3)).toBeCloseTo(0.9);
   });
 
-  it('pulses each aura relative to its own base opacity', () => {
+  it('pulses each aura relative to its own base opacity and expiry timer', () => {
     const pulse = 0.35 + (Math.sin(1.25 * 18) * 0.5 + 0.5) * 0.65;
-    expect(powerupAuraOpacity(0.28, 1, 1.25)).toBeCloseTo(0.28 * pulse);
+    expect(powerupAuraOpacity(0.28, 10, 1.25)).toBeCloseTo(0.28);
     expect(powerupAuraOpacity(0.85, 1, 1.25)).toBeCloseTo(0.85 * pulse);
-    expect(powerupAuraOpacity(0.9, 1, 1.25)).toBeCloseTo(0.9 * pulse);
+    expect(powerupAuraOpacity(0.9, 5, 1.25)).toBeCloseTo(0.9);
   });
 
   it('clamps invalid opacity and handles non-finite animation time', () => {
