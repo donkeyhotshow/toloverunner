@@ -5,6 +5,7 @@
 
 import { GameStatus, GameMode, CharacterType, PlayerState, BiomeType, SnapshotPacket } from '../types';
 import { ProceduralSystem } from '../components/System/Procedural';
+import type { UpgradeId, UpgradeLevels } from '../core/endless/UpgradeCatalog';
 
 // --- UI SLICE ---
 export interface UISlice {
@@ -175,6 +176,7 @@ export interface GameplaySlice {
   collectCoin: (points: number) => void;
   collectGene: () => void;
   rewardGenes: (amount: number) => void;
+  rewardGenes: (amount: number) => void;
   graze: () => void;
   takeDamage: (obj?: { type?: string | number; fatal?: boolean }) => void;
   slowDown: (factor?: number, duration?: number) => void;
@@ -253,6 +255,8 @@ export interface PlayerStats {
 
 export interface PersistenceSlice {
   stats: PlayerStats;
+  endlessUpgrades: UpgradeLevels;
+  buyEndlessUpgrade: (id: UpgradeId) => boolean;
   playerColor: string;
 
   loadData: () => void;
