@@ -3,6 +3,7 @@ import { Group, Mesh } from 'three';
 import { useFrame } from '@react-three/fiber';
 import { ToonSperm } from '../player/ToonSperm';
 import { useStore } from '../../store';
+import { powerupAuraOpacity } from './powerupAura';
 
 export interface PlayerProps {
   totalDistance?: number;
@@ -43,7 +44,7 @@ export const Player: React.FC<PlayerProps> = ({
             ? material.userData.powerupBaseOpacity
             : material.opacity;
           material.userData.powerupBaseOpacity = baseOpacity;
-          material.opacity = baseOpacity * warningPulse;
+          material.opacity = powerupAuraOpacity(baseOpacity, remaining, clock.elapsedTime);
         }
       });
     }
