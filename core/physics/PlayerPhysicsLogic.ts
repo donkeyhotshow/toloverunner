@@ -106,11 +106,23 @@ export class PlayerPhysics {
         // ascent and descent; the live simulation uses 1.15g while rising and
         // 2g while falling.
         const height = Math.max(0, this.position.y - this.config.groundY);
-        const gravity = this.config.gravity * (this.velocity.y >= 0 ? 1.15 : 2);
-        const landingDiscriminant = this.velocity.y ** 2 + 2 * gravity * height;
-        const landingSeconds = gravity > 0 && Number.isFinite(landingDiscriminant)
-            ? (this.velocity.y + Math.sqrt(landingDiscriminant)) / gravity
-            : Infinity;
+        const gravity = this.config.gravity;
+        let landingSeconds = Infinity;
+        if (Number.isFinite(gravity) && gravity > 0 && Number.isFinite(this.velocity.y)) {
+            if (this.velocity.y >= 0) {
+                const ascentGravity = gravity * 1.15;
+                const timeToApex = this.velocity.y / ascentGravity;
+                const apexHeight = height + this.velocity.y ** 2 / (2 * ascentGravity);
+                // The simulation switches to 2g after the apex, so use the
+                // exact fall time under that acceleration rather than one
+                // constant-gravity approximation for the entire arc.
+                landingSeconds = timeToApex + Math.sqrt(apexHeight / gravity);
+            } else {
+                const fallGravity = gravity * 2;
+                const discriminant = this.velocity.y ** 2 + 2 * fallGravity * height;
+                landingSeconds = (this.velocity.y + Math.sqrt(discriminant)) / fallGravity;
+            }
+        }
         this.jumpOnLanding = fromSwipe && !this.isGrounded &&
             Number.isFinite(landingSeconds) && landingSeconds >= 0 &&
             landingSeconds <= this.config.jumpBuffer;
