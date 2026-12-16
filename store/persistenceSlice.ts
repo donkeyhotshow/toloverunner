@@ -9,7 +9,7 @@ import { PLAYER_COLORS, SHOP_BALANCE, WIN_DISTANCE } from '../constants';
 import { GameMode, GameStatus } from '../types';
 import { saveManager } from '../core/persistence/SaveManager';
 import { debugLog, debugWarn } from '../utils/debug';
-import { endlessUpgradeStore, getUpgradeCost } from '../core/endless/UpgradeCatalog';
+import { EMPTY_UPGRADE_LEVELS, endlessUpgradeStore, getUpgradeCost } from '../core/endless/UpgradeCatalog';
 
 export const createPersistenceSlice: StateCreator<GameState, [], [], PersistenceSlice> = (set, get) => {
     let recorded: { id: number; score: number; duration: number; won: boolean } | undefined;
@@ -146,6 +146,7 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
         },
 
         clearData: () => {
+            endlessUpgradeStore.write({ ...EMPTY_UPGRADE_LEVELS });
             saveManager.clear();
             window.location.reload();
         },

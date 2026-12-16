@@ -114,9 +114,9 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
             set(s => ({
                 isSpeedBoostActive: true,
                 speedBoostActive: true,
-                speedBoostTimer: 5,
+                speedBoostTimer: Math.min(6, 5 + s.endlessUpgrades.nitroDuration * 0.5),
                 isImmortalityActive: true,
-                speed: computeEffectiveSpeed(s.baseSpeed, true, s.slowEffects),
+                speed: computeEffectiveSpeed(s.baseSpeed, true, s.slowEffects, SPEED_BOOST_FACTOR + s.endlessUpgrades.nitroPower * 0.1),
             }));
             eventBus.emit('player:boost', undefined);
         },
@@ -155,9 +155,10 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
 
             set((s) => {
                 const timeSinceLastCollect = gameClock - s.lastCollectTime;
-                // Perfect timing window: 0.5 seconds
+                // Upgrade extends the perfect collection window, capped at 750 ms.
+                const perfectWindow = 0.5 + s.endlessUpgrades.perfectWindow * 0.05;
                 const perfectTiming =
-                    timeSinceLastCollect < 0.5 && timeSinceLastCollect > 0 && s.lastCollectTime > 0;
+                    timeSinceLastCollect < perfectWindow && timeSinceLastCollect > 0 && s.lastCollectTime > 0;
                 const bonus = perfectTiming ? 50 : 0;
 
                 const newCombo = s.combo + 1;
