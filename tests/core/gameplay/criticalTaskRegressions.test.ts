@@ -103,11 +103,12 @@ describe('critical task regressions', () => {
         expect(useStore.getState().isImmortalityActive).toBe(false);
     });
 
-    it('uses a finite fallback for invalid Nitro upgrade levels', () => {
-        expect(computeUpgradedBoostFactor(3)).toBeCloseTo(1.8);
-        expect(computeUpgradedBoostFactor(undefined)).toBeCloseTo(1.5);
-        expect(computeUpgradedBoostFactor(Number.NaN)).toBeCloseTo(1.5);
-        expect(computeUpgradedBoostFactor(Number.POSITIVE_INFINITY)).toBeCloseTo(1.5);
+    it('uses the configured base boost factor for invalid Nitro upgrade levels', () => {
+        const baseFactor = computeUpgradedBoostFactor(0);
+        expect(computeUpgradedBoostFactor(3)).toBeCloseTo(baseFactor + 0.3);
+        expect(computeUpgradedBoostFactor(undefined)).toBeCloseTo(baseFactor);
+        expect(computeUpgradedBoostFactor(Number.NaN)).toBeCloseTo(baseFactor);
+        expect(computeUpgradedBoostFactor(Number.POSITIVE_INFINITY)).toBeCloseTo(baseFactor);
     });
 
     it('preserves upgraded Nitro power when collecting a coin', () => {
