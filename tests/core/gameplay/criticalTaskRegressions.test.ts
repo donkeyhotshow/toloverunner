@@ -29,6 +29,10 @@ describe('critical task regressions', () => {
             deathTimer: 1,
             isDashing: false,
             dashCooldown: 0,
+            perfectZoneTimer: 4,
+            perfectZoneBonus: 100,
+            comboEventTimer: 5,
+            comboEventMultiplier: 2,
         });
     });
 
@@ -45,6 +49,10 @@ describe('critical task regressions', () => {
         expect(state.isImmortalityActive).toBe(false);
         expect(state.deathTimer).toBe(0);
         expect(state.runRevives).toBe(0);
+        expect(state.perfectZoneTimer).toBe(0);
+        expect(state.perfectZoneBonus).toBe(0);
+        expect(state.comboEventTimer).toBe(0);
+        expect(state.comboEventMultiplier).toBe(1);
     });
 
     it('allows exactly one crystal revive per run and prevents a second spend', () => {

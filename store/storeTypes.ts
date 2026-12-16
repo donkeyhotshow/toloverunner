@@ -71,6 +71,14 @@ export interface SessionSlice {
   gameClock: number;
   nearestEnemyDistance: number;
   difficultyMultiplier: number;
+  /** Seconds remaining for the temporary perfect-collection event. */
+  perfectZoneTimer: number;
+  /** Bonus points awarded to every pickup during a perfect-zone event. */
+  perfectZoneBonus: number;
+  /** Seconds remaining for the temporary score-multiplier event. */
+  comboEventTimer: number;
+  /** Temporary event multiplier applied to score-producing actions. */
+  comboEventMultiplier: number;
 
   // 🆕 TDI (Threat Density Index) & Metrics
   tdi: number;
@@ -91,6 +99,8 @@ export interface SessionSlice {
   setDistance: (dist: number) => void;
   updateGameTimer: (dt: number) => void;
   addScore: (amount: number) => void;
+  activatePerfectZone: (durationSeconds: number, intensity: number) => void;
+  activateComboMultiplier: (durationSeconds: number, intensity: number) => void;
   useLife: () => void;
   setNearestEnemyDistance: (distance: number) => void;
   getDifficulty: () => {
@@ -121,6 +131,7 @@ export interface GameplaySlice {
   /** Separate dedup timer for graze scoring (independent from coin collection). */
   lastGrazeTime: number;
   perfectTimingBonus: number;
+
 
   // Combat System v2.4.0
   attackState: 'none' | 'up' | 'down';

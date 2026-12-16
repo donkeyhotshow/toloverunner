@@ -27,7 +27,7 @@ export function createComboActions(set: Set, get: Get) {
             if (gameClock - state.lastGrazeTime < 0.1) return;
 
             set(s => ({
-                score: safeClamp(s.score + 50, 0, GAMEPLAY_CONFIG.MAX_SCORE, s.score),
+                score: safeClamp(s.score + Math.round(50 * (s.comboEventTimer > 0 ? s.comboEventMultiplier : 1)), 0, GAMEPLAY_CONFIG.MAX_SCORE, s.score),
                 combo: safeClamp(s.combo + 1, 0, Number.MAX_SAFE_INTEGER, s.combo),
                 lastGrazeTime: gameClock,
                 momentum: Math.min(2.0, s.momentum + 0.05)

@@ -44,6 +44,16 @@ export function ComicMoments() {
             eventBus.on('player:perfect', ({ bonus }) => {
                 if (useStore.getState().showPopups && bonus > 0) show('timing', `Вчасно! +${bonus}`);
             }),
+            eventBus.on('game:dynamic-event', ({ type, intensity }) => {
+                if (!useStore.getState().showPopups) return;
+                const messages: Partial<Record<typeof type, string>> = {
+                    obstacle_wave: 'Хвиля перешкод! Тримай смугу!',
+                    perfect_zone: `Зона ідеального збору! +${50 + Math.round(50 * intensity)} до бонусу`,
+                    combo_multiplier: `Комбо-бонус активний! ×${Math.min(2.5, 1.5 + intensity).toFixed(1)}`,
+                };
+                const message = messages[type];
+                if (message) show('timing', message);
+            }),
             eventBus.on('player:slide-knockout', ({ points }) => {
                 if (useStore.getState().showPopups) show('impact', `Шмяк! · Збито! +${points}`);
             }),
