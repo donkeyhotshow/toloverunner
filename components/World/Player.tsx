@@ -38,7 +38,13 @@ export const Player: React.FC<PlayerProps> = ({
       auraRef.current.children.forEach(child => {
         if (!(child instanceof Mesh)) return;
         const material = child.material;
-        if (!Array.isArray(material)) material.opacity = warningPulse;
+        if (!Array.isArray(material)) {
+          const baseOpacity = typeof material.userData.powerupBaseOpacity === 'number'
+            ? material.userData.powerupBaseOpacity
+            : material.opacity;
+          material.userData.powerupBaseOpacity = baseOpacity;
+          material.opacity = baseOpacity * warningPulse;
+        }
       });
     }
   });
