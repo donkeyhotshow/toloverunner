@@ -89,6 +89,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
             const newSeed = Math.random().toString(36).substring(2, 15);
 
             get().procGen.init(newSeed);
+            get().procGen.setPowerupSpawnBonus(get().endlessUpgrades?.powerupSpawn ? get().endlessUpgrades.powerupSpawn * 0.005 : 0);
 
             // Use state callback so `maxLives` and `characterType` are read from the same
             // snapshot as the write — prevents stale values if a shop upgrade fires between

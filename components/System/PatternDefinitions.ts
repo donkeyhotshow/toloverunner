@@ -220,9 +220,39 @@ export const POWERUP_POOL = [
     { type: 'SHIELD' as const, weight: 0.05, color: COLORS.SHIELD },
     { type: 'SPEED_BOOST' as const, weight: 0.08, color: COLORS.SPEED },
     { type: 'MAGNET' as const, weight: 0.10, color: '#FF00FF' }
-];
-
-export const ROAD_CHUNK_LENGTH_MIN = 50;
+    {
+        id: 'insane_all_lane_jump_slide',
+        difficulty: PatternDifficulty.INSANE,
+        length: 132,
+        items: [
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_JUMP' as const, lane, zOffset: 14 })),
+            { type: 'COIN', lane: 0, zOffset: 14, yOffset: 1.65 },
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_SLIDE' as const, lane, zOffset: 60 })),
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_JUMP' as const, lane, zOffset: 106 })),
+        ],
+    },
+    {
+        id: 'insane_all_lane_slide_jump',
+        difficulty: PatternDifficulty.INSANE,
+        length: 132,
+        items: [
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_SLIDE' as const, lane, zOffset: 14 })),
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_JUMP' as const, lane, zOffset: 60 })),
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_SLIDE' as const, lane, zOffset: 106 })),
+        ],
+    },
+    {
+        id: 'insane_jump_slide_jump',
+        difficulty: PatternDifficulty.INSANE,
+        length: 142,
+        items: [
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_JUMP' as const, lane, zOffset: 14 })),
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_SLIDE' as const, lane, zOffset: 62 })),
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_JUMP' as const, lane, zOffset: 110 })),
+            { type: 'GENE', lane: 0, zOffset: 132 },
+        ],
+    },
+];\n\nexport const ROAD_CHUNK_LENGTH_MIN = 50;
 export const ROAD_CHUNK_LENGTH_MAX = 85;
 
 export const ROAD_CHUNKS: PatternDef[] = [

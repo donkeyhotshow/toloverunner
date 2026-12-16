@@ -234,7 +234,7 @@ export class ProceduralSystem {
             const useChunk = this.generator.random() < USE_CHUNK_PROB && ROAD_CHUNKS.length > 0;
             const distance = Math.max(0, -currentZ + this.distanceOffset);
             const isIntro = distance < INTRO_END;
-            const pattern = isIntro ? PATTERNS[0] : useChunk ? this.selectRoadChunk(distance) : this.selectPattern(distance);
+            const pattern = isIntro ? PATTERNS[0] : useChunk ? this.selectRoadChunk(distance, biome) : this.selectPattern(distance, biome);
 
             if (!pattern || pattern.items.length === 0) {
                 const fillerType = TYPE_MAP_KEYS.GENE;
