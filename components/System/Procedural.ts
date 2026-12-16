@@ -269,7 +269,7 @@ export class ProceduralSystem {
                 if (hazard) {
                     if (-z < 24) return;
                     if (isIntro) lane = this.introLessonLane(-z, lane, width, laneLimit);
-                    if (entersSafeLane(lane, width, -z, laneLimit, this.routeOffset)) return;
+                    if (pattern.difficulty !== PatternDifficulty.INSANE && entersSafeLane(lane, width, -z, laneLimit, this.routeOffset)) return;
                     if (!isIntro) {
                         const at = -z + this.distanceOffset;
                         const gap = at - this.lastWaveDistance;

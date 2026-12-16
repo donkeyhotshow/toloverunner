@@ -10,7 +10,6 @@ import { GameMode, GameStatus } from '../types';
 import { modeRunRecordStore } from '../core/endless/ModeRunRecords';
 import { saveManager } from '../core/persistence/SaveManager';
 import { debugLog, debugWarn } from '../utils/debug';
-import { INITIAL_LIVES } from '../constants/gameplay';
 import { endlessUpgradeStore, getUpgradeCost } from '../core/endless/UpgradeCatalog';
 
 export const createPersistenceSlice: StateCreator<GameState, [], [], PersistenceSlice> = (set, get) => {

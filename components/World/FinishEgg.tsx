@@ -34,12 +34,13 @@ export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<numbe
     const matrix = useRef<Group>(null);
     useFrame((_, dt) => {
         const landmark = group.current;
+        if (!landmark) return;
         const { status, gameMode } = useStore.getState();
         if (gameMode !== GameMode.CLASSIC_3KM) {
             landmark.visible = false;
             return;
         }
-        if (!landmark || document.hidden) return;
+        if (document.hidden) return;
         const reduced = motion.matches;
         if (!reduced && (status === GameStatus.PLAYING || status === GameStatus.FINISHING)) t.current += visualDelta(dt, .05);
         if (corona.current) {
