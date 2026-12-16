@@ -38,6 +38,16 @@ describe('runner contact and controls', () => {
     expect(p.isSliding).toBe(false);
   });
 
+  it('resets all player position buffers to the configured ground plane', () => {
+    const p = new PlayerPhysics();
+    p.config.groundY = 2;
+    p.reset();
+    expect(p.position.y).toBe(2);
+    expect(p.previousPosition.y).toBe(2);
+    expect(p.renderPosition.y).toBe(2);
+    expect(p.isGrounded).toBe(true);
+  });
+
   it('lands on the configured ground plane instead of a hard-coded zero height', () => {
     const p = new PlayerPhysics();
     p.config.groundY = 2;
