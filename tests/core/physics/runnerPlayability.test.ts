@@ -38,6 +38,16 @@ describe('runner contact and controls', () => {
     expect(p.isSliding).toBe(false);
   });
 
+  it('lands on the configured ground plane instead of a hard-coded zero height', () => {
+    const p = new PlayerPhysics();
+    p.config.groundY = 2;
+    p.position.y = 2;
+    p.jump(false);
+    for (let i = 0; i < 120 && !p.isGrounded; i++) p.update(tick);
+    expect(p.isGrounded).toBe(true);
+    expect(p.position.y).toBe(2);
+  });
+
   it('turns a short jump into a useful hop, not an animation-only input', () => {
     const p = new PlayerPhysics();
     p.jump(false);
