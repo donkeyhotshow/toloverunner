@@ -36,9 +36,10 @@ type RegisterTimeout = (id: ReturnType<typeof setTimeout>) => void;
 export function computeEffectiveSpeed(
     baseSpeed: number,
     boostActive: boolean,
-    slows: ReadonlyArray<{ factor: number; remainingTime: number }>
+    slows: ReadonlyArray<{ factor: number; remainingTime: number }>,
+    upgradedBoostFactor = SPEED_BOOST_FACTOR
 ): number {
-    const boostFactor = boostActive ? SPEED_BOOST_FACTOR : 1;
+    const boostFactor = boostActive ? upgradedBoostFactor : 1;
     const slowFactor = slows
         .filter(e => e.remainingTime > 0)
         .reduce((min, s) => Math.min(min, s.factor), 1);
@@ -75,7 +76,7 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
                 const next = [...active, { factor: safeFactor, remainingTime: safeDurationSec }];
                 return {
                     slowEffects: next,
-                    speed: computeEffectiveSpeed(s.baseSpeed, s.speedBoostActive, next),
+                    speed: computeEffectiveSpeed(s.baseSpeed, s.speedBoostActive, next, SPEED_BOOST_FACTOR + s.endlessUpgrades.nitroPower * 0.1),
                 };
             });
         },
@@ -97,7 +98,7 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
                 if (active.length !== s.slowEffects.length) {
                     return {
                         slowEffects: active,
-                        speed: computeEffectiveSpeed(s.baseSpeed, s.speedBoostActive, active),
+                        speed: computeEffectiveSpeed(s.baseSpeed, s.speedBoostActive, active, SPEED_BOOST_FACTOR + s.endlessUpgrades.nitroPower * 0.1),
                     };
                 }
                 // All still active — just update remainingTime values (no speed recompute needed)
@@ -133,7 +134,7 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
                         speedBoostActive: false,
                         isSpeedBoostActive: false,
                         isImmortalityActive: s.shieldActive,
-                        speed: computeEffectiveSpeed(s.baseSpeed, false, s.slowEffects),
+                        speed: computeEffectiveSpeed(s.baseSpeed, false, s.slowEffects, SPEED_BOOST_FACTOR + s.endlessUpgrades.nitroPower * 0.1),
                     };
                 }
                 return { speedBoostTimer: newTimer };

@@ -16,6 +16,8 @@ import { GameMode, DNACard } from '../types';
 import { RUN_SPEED_BASE, GAMEPLAY_CONFIG } from '../constants';
 import { eventBus } from '../utils/eventBus';
 import { debugLog } from '../utils/debug';
+import { dailyChallengeTracker } from '../core/endless/DailyChallengeTracker';
+import { achievementTracker } from '../core/endless/AchievementTracker';
 
 import { createSpeedActions } from './gameplay/speedActions';
 import { createComboActions } from './gameplay/comboActions';
@@ -103,11 +105,14 @@ export const createGameplaySlice: StateCreator<GameState, [], [], GameplaySlice>
             // Single atomic set — was addScore (set #1) + separate set (set #2).
             set((s) => ({
                 score: Math.min(GAMEPLAY_CONFIG.MAX_SCORE, s.score + 500),
-                genesCollected: s.genesCollected + 1,
-                runGenes: s.runGenes + 1,
+                genesCollected: s.genesCollected + 1 + s.endlessUpgrades.geneBonus,
+                runGenes: s.runGenes + 1 + s.endlessUpgrades.geneBonus,
                 gems: s.gems + 1,
                 momentum: Math.min(2.0, s.momentum + 0.1)
             }));
+            const challengeReward = dailyChallengeTracker.record('genes', 1);
+            const achievementReward = achievementTracker.record('genes', 1).rewardGenes;
+            if (challengeReward + achievementReward > 0) get().rewardGenes(challengeReward + achievementReward);
             get().saveData();
         },
 
