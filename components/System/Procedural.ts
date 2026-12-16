@@ -254,7 +254,7 @@ export class ProceduralSystem {
                 if (z <= targetZ || z > batchStartZ) return;
                 let type = item.type;
                 if (type === 'OBSTACLE') {
-                    const varied = Math.imul(Math.floor(-z) + 5 * lane, 0x9e3779b1) >>> 0;
+                    const varied = Math.imul(Math.floor(-z + this.distanceOffset) + 5 * lane, 0x9e3779b1) >>> 0;
                     type = LATER_MICROBES[(varied >>> 29) % LATER_MICROBES.length] ?? 'OBSTACLE_JUMP';
                 } else if (type === 'JUMP_BAR') {
                     type = 'OBSTACLE_JUMP';
