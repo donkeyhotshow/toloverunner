@@ -48,7 +48,7 @@ export function ShopScreen() {
                     <div className="run-menu-buy">
                         <span aria-label={`Рівень ${level} з ${item.maxLevel}`}>{level} / {item.maxLevel}</span>
                         <button type="button" className="run-menu-button" data-tone="primary" data-testid={`buy-upgrade-${item.id}`}
-                            disabled={cost === 0 || funds < cost} onClick={() => buyEndlessUpgrade(item.id)}>
+                            disabled={cost === 0 || funds < cost || (item.id === 'extraHeart' && maxLives >= 5)} onClick={() => buyEndlessUpgrade(item.id)}>
                             {cost === 0 ? 'Максимум' : funds < cost ? `Потрібно ${cost} генів` : `Купити за ${cost}`}
                         </button>
                     </div>

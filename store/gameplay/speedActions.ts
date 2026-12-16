@@ -114,7 +114,6 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
             set(s => ({
                 isSpeedBoostActive: true,
                 speedBoostActive: true,
-                speedBoostTimer: 5,
                 isImmortalityActive: true,
                 speed: computeEffectiveSpeed(s.baseSpeed, true, s.slowEffects, SPEED_BOOST_FACTOR + s.endlessUpgrades.nitroPower * 0.1),
                 speedBoostTimer: Math.min(6, 5 + s.endlessUpgrades.nitroDuration * 0.5),

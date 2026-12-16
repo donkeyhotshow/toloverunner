@@ -93,7 +93,8 @@ export class ProceduralSystem {
      * Easy → Medium → Hard нарастают непрерывно, без резких скачков.
      */
      private getDifficultyProbabilities(dist: number) {
-         const t = 1 - Math.exp(-Math.max(0, dist) / 5200); // keeps evolving during long runs (gentler ramp)
+         const intensity = calculateEndlessDifficulty(dist).intensity;
+         const t = Math.max(0, Math.min(1, intensity));
          const ease = t * t * (3 - 2 * t); // smoothstep
 
          // В начале: easy=1, med=0, hard=0
