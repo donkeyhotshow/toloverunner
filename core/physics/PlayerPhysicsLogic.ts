@@ -64,10 +64,11 @@ export class PlayerPhysics {
     }
 
     reset() {
-        this.position.set(0, 0, 0);
+        const groundY = Number.isFinite(this.config.groundY) ? this.config.groundY : 0;
+        this.position.set(0, groundY, 0);
         this.velocity.set(0, 0, 0);
-        this.previousPosition.set(0, 0, 0);
-        this.renderPosition.set(0, 0, 0);
+        this.previousPosition.set(0, groundY, 0);
+        this.renderPosition.set(0, groundY, 0);
         this.targetLane = 0;
         this.currentLanePos = 0;
         this.laneVelocity = 0;
