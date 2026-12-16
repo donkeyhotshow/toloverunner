@@ -32,15 +32,17 @@ describe('Endless dynamic event effects', () => {
 
     it('applies and expires the temporary combo score multiplier', () => {
         useStore.getState().activateComboMultiplier(2, 0.5);
+        useStore.getState().addScore(5);
+        expect(useStore.getState().score).toBe(10);
         useStore.getState().collectCoin(10);
-        expect(useStore.getState().score).toBe(20);
+        expect(useStore.getState().score).toBe(30);
 
         useStore.getState().updateGameTimer(2.1);
         expect(useStore.getState().comboEventTimer).toBe(0);
         expect(useStore.getState().comboEventMultiplier).toBe(1);
 
         useStore.getState().addScore(10);
-        expect(useStore.getState().score).toBe(30);
+        expect(useStore.getState().score).toBe(40);
     });
 
     it('limits obstacle-wave pressure to its configured distance window and resets it per run', () => {
