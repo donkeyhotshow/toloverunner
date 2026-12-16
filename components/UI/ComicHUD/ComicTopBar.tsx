@@ -2,7 +2,7 @@ import React from 'react';
 import { Heart, Pause } from 'lucide-react';
 import { useStore } from '../../../store';
 import { WIN_DISTANCE } from '../../../constants';
-import { GameStatus } from '../../../types';
+import { GameMode, GameStatus } from '../../../types';
 import { GameplayFeedbackUI } from '../GameplayFeedbackUI';
 import { ComicRightPanel } from './ComicRightPanel';
 
@@ -23,7 +23,13 @@ export const ComicTopBar: React.FC = () => {
     const score = useStore(s => s.score);
     const lives = useStore(s => s.lives);
     const maxLives = useStore(s => s.maxLives);
-    const distance = useStore(s => Math.min(WIN_DISTANCE, Math.max(0, Math.floor(s.distance))));
+    const gameMode = useStore(s => s.gameMode);
+    const distance = useStore(s => Math.max(0, Math.floor(s.distance)));
+    const progressGoal = gameMode === GameMode.CLASSIC_3KM ? WIN_DISTANCE : 1000;
+    const progressDistance = gameMode === GameMode.CLASSIC_3KM ? Math.min(distance, WIN_DISTANCE) : distance % progressGoal;
+    const remaining = gameMode === GameMode.CLASSIC_3KM
+        ? Math.max(0, WIN_DISTANCE - distance)
+        : (progressGoal - (distance % progressGoal)) % progressGoal || progressGoal;
 
     return (
         <header className="strip-hud" aria-label="Перебіг забігу">
@@ -35,12 +41,12 @@ export const ComicTopBar: React.FC = () => {
             </div>
             <div className="strip-course strip-paper">
                 <div className="strip-course-label">
-                    <span>До фінішу</span>
-                    <span data-testid="distance">{(WIN_DISTANCE - distance).toLocaleString('uk-UA')} м</span>
+                    <span>{gameMode === GameMode.CLASSIC_3KM ? 'До фінішу' : 'До рубежу'}</span>
+                    <span data-testid="distance">{remaining.toLocaleString('uk-UA')} м</span>
                 </div>
-                <div className="strip-progress" role="progressbar" aria-label="Дистанція до фінішу"
-                    aria-valuetext={`Залишилося ${WIN_DISTANCE - distance} м`} aria-valuemin={0} aria-valuemax={WIN_DISTANCE} aria-valuenow={distance}>
-                    <span style={{ width: `${distance / WIN_DISTANCE * 100}%` }} />
+                <div className="strip-progress" role="progressbar" aria-label={gameMode === GameMode.CLASSIC_3KM ? "Дистанція до фінішу" : "Дистанція до наступного рубежу"}
+                    aria-valuetext={`Залишилося ${remaining} м`} aria-valuemin={0} aria-valuemax={progressGoal} aria-valuenow={progressDistance}>
+                    <span style={{ width: `${progressDistance / progressGoal * 100}%` }} />
                 </div>
                 <div data-testid="health" className="strip-hearts" role="img" aria-label={`Життя: ${lives} з ${maxLives}`}>
                     {Array.from({ length: Math.min(10, Math.max(1, maxLives)) }, (_, i) => (
