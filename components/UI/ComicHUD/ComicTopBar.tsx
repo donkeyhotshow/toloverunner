@@ -44,7 +44,7 @@ export const ComicTopBar: React.FC = () => {
                     <span data-testid="distance">{(isEndless ? distance : remaining).toLocaleString('uk-UA')} м</span>
                 </div>
                 <div className="strip-progress" role="progressbar" aria-label={isEndless ? 'Пройдена дистанція' : 'Дистанція до фінішу'}
-                    aria-valuetext={isEndless ? `Пройдено ${distance} м` : `Залишилося ${remaining} м`} aria-valuemin={0} aria-valuemax={progressGoal} aria-valuenow={progressDistance}>
+                    aria-valuetext={isEndless ? `Пройдено ${distance} м; поточний кілометр ${progressDistance} з ${progressGoal} м` : `Залишилося ${remaining} м`} aria-valuemin={0} aria-valuemax={progressGoal} aria-valuenow={progressDistance}>
                     <span style={{ width: isEndless ? `${progressDistance / progressGoal * 100}%` : `${distance / WIN_DISTANCE * 100}%` }} />
                 </div>
                 <div data-testid="health" className="strip-hearts" role="img" aria-label={`Життя: ${lives} з ${maxLives}`}>

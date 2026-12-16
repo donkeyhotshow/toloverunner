@@ -103,15 +103,16 @@ export const createGameplaySlice: StateCreator<GameState, [], [], GameplaySlice>
         // ── Collect Gene (shared — reads from both score and persistence) ──────────
         collectGene: () => {
             // Single atomic set — was addScore (set #1) + separate set (set #2).
+            const collectedGenes = 1 + get().endlessUpgrades.geneBonus;
             set((s) => ({
                 score: Math.min(GAMEPLAY_CONFIG.MAX_SCORE, s.score + 500),
-                genesCollected: s.genesCollected + 1 + s.endlessUpgrades.geneBonus,
-                runGenes: s.runGenes + 1 + s.endlessUpgrades.geneBonus,
+                genesCollected: s.genesCollected + collectedGenes,
+                runGenes: s.runGenes + collectedGenes,
                 gems: s.gems + 1,
                 momentum: Math.min(2.0, s.momentum + 0.1)
             }));
-            const challengeReward = dailyChallengeTracker.record('genes', 1);
-            const achievementReward = achievementTracker.record('genes', 1).rewardGenes;
+            const challengeReward = dailyChallengeTracker.record('genes', collectedGenes);
+            const achievementReward = achievementTracker.record('genes', collectedGenes).rewardGenes;
             if (challengeReward + achievementReward > 0) get().rewardGenes(challengeReward + achievementReward);
             get().saveData();
         },

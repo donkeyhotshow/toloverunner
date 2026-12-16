@@ -28,12 +28,14 @@ export const DynamicEvents: React.FC = () => {
     const activeEventsRef = useRef<GameEvent[]>([]);
     const lastEventTime = useRef(0);
     const eventCounter = useRef(0);
+    const eventAttemptCounter = useRef(0);
     const overlayRef = useRef<Mesh>(null);
     const blendedColor = useMemo(() => new Color(), []);
 
     const runSeed = useStore(state => state.seed);
     useEffect(() => {
         eventCounter.current = 0;
+        eventAttemptCounter.current = 0;
         lastEventTime.current = 0;
         activeEventsRef.current = [];
     }, [runSeed]);
@@ -77,14 +79,15 @@ export const DynamicEvents: React.FC = () => {
             combo_multiplier: combo > 3 ? 0.3 : 0.1
         };
 
-        const sequence = eventCounter.current++;
-        const rng = createSeededRng(seedFromString(`${useStore.getState().seed}:dynamic-event:${sequence}`));
+        const attempt = eventAttemptCounter.current++;
+        const rng = createSeededRng(seedFromString(`${useStore.getState().seed}:dynamic-event:${attempt}`));
         const random = rng();
         let cumulativeProbability = 0;
 
         for (const [eventType, probability] of Object.entries(eventProbabilities)) {
             cumulativeProbability += probability;
             if (random <= cumulativeProbability) {
+                const sequence = eventCounter.current++;
                 const id = `event_${sequence + 1}`;
                 return {
                     id,

@@ -17,6 +17,7 @@ const emptyProgress = (dateKey: string): ChallengeProgress => ({ dateKey, progre
 
 export class DailyChallengeTracker {
     private state: ChallengeProgress;
+    private challengeCache: { dateKey: string; challenges: ReturnType<typeof getDailyChallenges> } | null = null;
 
     constructor() {
         this.state = this.load();
@@ -37,12 +38,19 @@ export class DailyChallengeTracker {
         return emptyProgress(today);
     }
 
+    private challengesFor(dateKey: string): ReturnType<typeof getDailyChallenges> {
+        if (!this.challengeCache || this.challengeCache.dateKey !== dateKey) {
+            this.challengeCache = { dateKey, challenges: getDailyChallenges(dateKey) };
+        }
+        return this.challengeCache.challenges;
+    }
+
     getSnapshot(): DailyChallengeView[] {
         const today = this.dateKey();
         if (this.state.dateKey !== today) this.state = emptyProgress(today);
-        return getDailyChallenges(today).map(challenge => ({
+        return this.challengesFor(today).map(challenge => ({
             ...challenge,
-            progress: Math.min(challenge.target, this.state.progress[challenge.id] ?? 0),
+            progress: Math.floor(Math.min(challenge.target, this.state.progress[challenge.id] ?? 0)),
             completed: this.state.claimed.includes(challenge.id),
         }));
     }
@@ -56,14 +64,16 @@ export class DailyChallengeTracker {
         let reward = 0;
         let changed = false;
         let shouldPersist = false;
-        for (const challenge of getDailyChallenges(today)) {
+        for (const challenge of this.challengesFor(today)) {
             if (challenge.metric !== metric || this.state.claimed.includes(challenge.id)) continue;
             const current = this.state.progress[challenge.id] ?? 0;
             const next = Math.min(challenge.target, metric === 'combo' ? Math.max(current, safeAmount) : current + safeAmount);
             if (next <= current) continue;
             this.state.progress[challenge.id] = next;
             changed = true;
-            if (metric !== 'distance' || Math.floor(next) > Math.floor(current) || next >= challenge.target) shouldPersist = true;
+            // Distance arrives from the fixed game loop every frame. Keep the live
+            // value precise, but avoid serializing localStorage on every metre.
+            if (metric !== 'distance' || Math.floor(next / 25) > Math.floor(current / 25) || next >= challenge.target) shouldPersist = true;
             if (next >= challenge.target) {
                 this.state.claimed.push(challenge.id);
                 reward += challenge.rewardGenes;

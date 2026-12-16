@@ -26,6 +26,9 @@ export const PLAYER_PHYSICS = {
   BASE_SPEED: RUN_SPEED_BASE,
   RUN_SPEED: RUN_SPEED_BASE,
   MAX_SPEED: GAMEPLAY_CONFIG.MAX_SPEED,
+  // Hardcore changes pattern density/reaction budgets, not the live speed cap.
+  // Keep both values tied to the same gameplay invariant so generation cannot
+  // validate a course against a speed the runner can never reach.
   MAX_HARDCORE_SPEED: GAMEPLAY_CONFIG.MAX_SPEED,
   SPEED_GROWTH_PER_30S: 0.15,  // Приріст швидкості
   

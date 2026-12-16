@@ -6,7 +6,7 @@ import { StateCreator } from 'zustand';
 import { GameState, SessionSlice } from './storeTypes';
 import { GameStatus, GameMode, BiomeType } from '../types';
 import { ProceduralSystem } from '../components/System/Procedural';
-import { RUN_SPEED_BASE, GAMEPLAY_CONFIG, INITIAL_LIVES, STARTING_LANES } from '../constants';
+import { RUN_SPEED_BASE, GAMEPLAY_CONFIG, INITIAL_LIVES, STARTING_LANES, SPEED_BOOST_FACTOR } from '../constants';
 import { unifiedAudio } from '../core/audio/UnifiedAudioManager';
 import { debugLog } from '../utils/debug';
 import { safeClamp, safeNumber } from '../utils/safeMath';
@@ -244,7 +244,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                     score: safeClamp(state.score + Math.floor(earnedPoints), 0, GAMEPLAY_CONFIG.MAX_SCORE, state.score),
                     baseSpeed: newBaseSpeed,
                     // Recompute derived speed, preserving any active powerup modifiers
-                    speed: computeEffectiveSpeed(newBaseSpeed, state.speedBoostActive, state.slowEffects, 2.0 + state.endlessUpgrades.nitroPower * 0.1),
+                    speed: computeEffectiveSpeed(newBaseSpeed, state.speedBoostActive, state.slowEffects, SPEED_BOOST_FACTOR + state.endlessUpgrades.nitroPower * 0.1),
                     timePlayed,
                     difficultyMultiplier
                 };
