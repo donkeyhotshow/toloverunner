@@ -117,9 +117,7 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
          * When the boost expires, speed is restored to baseSpeed × slowFactor.
          */
         activateSpeedBoost: () => {
-            if (get().nitroCooldownTimer > 0) return;
             set(s => ({
-                nitroCooldownTimer: 30,
                 isSpeedBoostActive: true,
                 speedBoostActive: true,
                 speedBoostTimer: Math.min(6, 5 + s.endlessUpgrades.nitroDuration * 0.5),
@@ -127,6 +125,14 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
                 speed: computeEffectiveSpeed(s.baseSpeed, true, s.slowEffects, computeUpgradedBoostFactor(s.endlessUpgrades?.nitroPower)),
             }));
             eventBus.emit('player:boost', undefined);
+        },
+
+        /** Activate Nitro from a world pickup, enforcing the pickup-only cooldown. */
+        activateNitroPickup: () => {
+            if (get().nitroCooldownTimer > 0) return false;
+            set({ nitroCooldownTimer: 30 });
+            get().activateSpeedBoost();
+            return true;
         },
 
         updateSpeedBoostTimer: (delta: number) => {
