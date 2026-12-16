@@ -1,6 +1,5 @@
 import { devices, expect, test } from '@playwright/test';
 import type { GameState } from '../../store/storeTypes';
-import { GameStatus } from '../../types';
 import { openRunner, startRun, state } from './support';
 
 type QAWindow = Window & { __TOLOVERUNNER_STORE__: { getState: () => GameState } };
@@ -32,7 +31,7 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
         game.activateMagnet();
         game.activateSpeedBoost();
         (store as unknown as { setState: (state: Partial<GameState>) => void }).setState({
-            status: GameStatus.PAUSED,
+            status: 'PAUSED' as GameState['status'],
             combo: 188,
             multiplier: 14,
         });
@@ -61,7 +60,7 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     const dash = page.getByTestId('dash-button');
     await page.evaluate(() => {
         const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
-        (store as unknown as { setState: (state: Partial<GameState>) => void }).setState({ status: GameStatus.PLAYING });
+        (store as unknown as { setState: (state: Partial<GameState>) => void }).setState({ status: 'PLAYING' as GameState['status'] });
     });
     await dash.tap();
     await expect(dash).toHaveAttribute('aria-disabled', 'true');
