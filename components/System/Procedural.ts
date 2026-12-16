@@ -13,6 +13,7 @@ import { CurveHelper } from '../../core/utils/CurveHelper';
 
 import { COIN_MIN_SPACING, coinTrailLane, entersSafeLane } from './SafeCourse';
 import { INTRO_END, INTRO_LESSONS } from './IntroCourse';
+import { calculateEndlessDifficulty } from '../../core/endless/EndlessDifficultyDirector';
 
 // At the maximum effective speed (45 m/s) this gives ~0.93 s before
 // the next wave, longer than the initial jump or a full keyboard slide.
@@ -55,6 +56,7 @@ export class ProceduralSystem {
     private routeOffset = 0;
     private lastWaveDistance = -Infinity;
     private distanceOffset = 0;
+    private recentPatternIds: string[] = [];
     private callback: ((data: Float32Array) => void) | null = null;
 
     // Track distance to adjust difficulty
@@ -67,6 +69,7 @@ export class ProceduralSystem {
     init(seed: string) {
         this.lastWaveDistance = -Infinity;
         this.distanceOffset = 0;
+        this.recentPatternIds = [];
         this.generator = new SimpleRNG(seed);
         this.routeOffset = Math.floor(this.generator.random() * 4);
     }
@@ -113,6 +116,20 @@ export class ProceduralSystem {
         return entersSafeLane(preferred, width, distance, laneLimit, this.routeOffset) ? -preferred : preferred;
     }
 
+    private rememberPattern(id: string): void {
+        this.recentPatternIds.push(id);
+        if (this.recentPatternIds.length > 8) this.recentPatternIds.shift();
+    }
+
+    private chooseWithoutRecent<T extends { id: string }>(candidates: T[]): T | undefined {
+        if (candidates.length === 0) return undefined;
+        const fresh = candidates.filter(pattern => !this.recentPatternIds.includes(pattern.id));
+        const pool = fresh.length > 0 ? fresh : candidates;
+        const selected = pool[Math.floor(this.generator.random() * pool.length)];
+        if (selected) this.rememberPattern(selected.id);
+        return selected;
+    }
+
     private selectPattern(distance: number): PatternDef {
         const probs = this.getDifficultyProbabilities(distance);
         const r = this.generator.random();
@@ -135,9 +152,11 @@ export class ProceduralSystem {
             return fallback;
         }
 
-        const idx = Math.floor(this.generator.random() * available.length);
-        const selected = available[idx];
-        return selected ?? available[0] ?? PATTERNS[0] ?? { id: 'fallback-default', difficulty: PatternDifficulty.EASY, length: 20, items: [] };
+        const fallback = targetDifficulty === PatternDifficulty.INSANE
+            ? PATTERNS.filter(p => p.difficulty === PatternDifficulty.HARD && p.id !== 'proto_run_intro')
+            : PATTERNS.filter(p => p.difficulty === PatternDifficulty.EASY && p.id !== 'proto_run_intro');
+        const selected = this.chooseWithoutRecent(available.length > 0 ? available : fallback);
+        return selected ?? { id: 'fallback-default', difficulty: PatternDifficulty.EASY, length: 20, items: [] };
     }
 
     /** Выбор целого куска дороги (как в Subway Surfers) — один сегмент целиком */
@@ -153,8 +172,7 @@ export class ProceduralSystem {
         const available = ROAD_CHUNKS.filter(c => c.difficulty === targetDifficulty);
         if (available.length === 0) return null;
 
-        const idx = Math.floor(this.generator.random() * available.length);
-        return available[idx] ?? null;
+        return this.chooseWithoutRecent(available) ?? null;
     }
 
     requestChunk(startZ: number, count: number, laneCount: number, _biome: BiomeType) {
