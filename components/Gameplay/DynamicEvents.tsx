@@ -9,6 +9,7 @@ import { getGeometryPool } from '../../infrastructure/rendering/GeometryPool';
 import { safeDispose } from '../../utils/errorHandler';
 import { eventBus } from '../../utils/eventBus';
 import { createSeededRng, seedFromString } from '../../utils/seededRng';
+import { selectWeightedEvent } from '../../core/gameplay/selectWeightedEvent';
 
 interface GameEvent {
     id: string;
@@ -81,25 +82,19 @@ export const DynamicEvents: React.FC = () => {
 
         const attempt = eventAttemptCounter.current++;
         const rng = createSeededRng(seedFromString(`${useStore.getState().seed}:dynamic-event:${attempt}`));
-        const random = rng();
-        let cumulativeProbability = 0;
+        const eventType = selectWeightedEvent(eventProbabilities, rng());
+        if (!eventType) return null;
 
-        for (const [eventType, probability] of Object.entries(eventProbabilities)) {
-            cumulativeProbability += probability;
-            if (random <= cumulativeProbability) {
-                const sequence = eventCounter.current++;
-                const id = `event_${sequence + 1}`;
-                return {
-                    id,
-                    type: eventType as GameEvent['type'],
-                    duration: 5000 + rng() * 5000,
-                    intensity: 0.5 + rng() * 0.5,
-                    startTime: currentTime,
-                    active: true
-                };
-            }
-        }
-        return null;
+        const sequence = eventCounter.current++;
+        const id = `event_${sequence + 1}`;
+        return {
+            id,
+            type: eventType,
+            duration: 5000 + rng() * 5000,
+            intensity: 0.5 + rng() * 0.5,
+            startTime: currentTime,
+            active: true
+        };
     }, [distance, combo, score]);
 
     const triggerEventEffects = useCallback((event: GameEvent) => {
