@@ -98,11 +98,20 @@ describe('runner contact and controls', () => {
     p.update(tick);
     expect(p.jumpsRemaining).toBe(1);
 
-    for (let i = 0; i < 30 && !p.isGrounded; i++) p.update(tick);
-    expect(p.isGrounded).toBe(true);
+    let sawDescent = false;
+    let landingJumpStarted = false;
+    for (let i = 0; i < 30; i++) {
+      p.update(tick);
+      if (p.velocity.y < 0) sawDescent = true;
+      if (sawDescent && p.velocity.y > 0) {
+        landingJumpStarted = true;
+        break;
+      }
+    }
+    expect(landingJumpStarted).toBe(true);
+    expect(p.isGrounded).toBe(false);
     expect(p.jumpsRemaining).toBe(1);
     expect(p.isJumping).toBe(true);
-    expect(p.velocity.y).toBeGreaterThan(0);
   });
 
   it('distinguishes the three silhouettes across a fast sweep', () => {
