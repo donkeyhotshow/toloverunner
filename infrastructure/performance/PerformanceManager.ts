@@ -137,6 +137,7 @@ export class PerformanceManager {
     private frameCount = 0;
     private lastTime = performance.now();
     private lastFpsUpdateTime = performance.now();
+    private lastQualityAdaptationTime = performance.now();
 
     // Quality switching
     private qualitySwitchCooldown = 0;
@@ -187,6 +188,7 @@ export class PerformanceManager {
 
         this.lastTime = performance.now();
         this.lastFpsUpdateTime = performance.now();
+        this.lastQualityAdaptationTime = this.lastFpsUpdateTime;
         this.fpsHistory = [];
         this.metricsLog = [];
         this.frameCount = 0;
@@ -292,10 +294,10 @@ export class PerformanceManager {
             }
         }
 
-        // Throttle quality adaptation to every 500ms (not in menu)
+        // Throttle quality adaptation independently from the 100ms metrics sampler.
         if (!isMenu && this.qualitySwitchCooldown <= 0) {
-            // Only check every 500ms to reduce CPU overhead
-            if (timeSinceMetricUpdate >= 500 || this.fpsHistory.length === this.FPS_HISTORY_SIZE) {
+            if (now - this.lastQualityAdaptationTime >= 500) {
+                this.lastQualityAdaptationTime = now;
                 this.adaptQuality();
             }
         } else if (this.qualitySwitchCooldown > 0) {
