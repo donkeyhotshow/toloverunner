@@ -70,7 +70,7 @@ export const MainMenuScreen: React.FC = () => {
                     <p className="comic-cover-logline">Класика на 3 км або нескінченний забіг.<br />Один дуже дивний фініш.</p>
                     <p className="comic-cover-swipe"><span className="comic-cover-touch">Свайпи: смуга, стрибок і підкат.</span><span className="comic-cover-keys">Стрілки: рух · Shift: ривок · Esc: пауза</span></p>
                     <button type="button" data-testid="start-button" className="comic-cover-play" onClick={() => startGame(GameMode.CLASSIC_3KM)}>
-                        <Play size={20} fill="currentColor" aria-hidden="true" /> Класика · 3 км
+                        <Play size={20} fill="currentColor" aria-hidden="true" /> Почати забіг
                     </button>
                     <div className="comic-cover-secondary">
                         <button type="button" data-testid="endless-button" onClick={() => startGame(GameMode.ENDLESS)}>
@@ -79,7 +79,7 @@ export const MainMenuScreen: React.FC = () => {
                         <button type="button" data-testid="shop-button" onClick={() => setStatus(GameStatus.SHOP)}>
                             <FlaskConical size={16} aria-hidden="true" /> Лабораторія
                         </button>
-                        <button type="button" aria-label="Без інтерфейсу" aria-pressed={zenMode}
+                        <button type="button" aria-label="Без панелі" aria-pressed={zenMode}
                             title="Приховує рахунок і репліки. Пауза й ривок залишаються."
                             onClick={() => { setZenMode(!zenMode); setShowPopups(zenMode); }}>
                             <Eye size={17} aria-hidden="true" /> {zenMode ? 'З інтерфейсом' : 'Без інтерфейсу'}
