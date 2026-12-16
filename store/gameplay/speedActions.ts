@@ -130,20 +130,14 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
         },
 
         updateSpeedBoostTimer: (delta: number) => {
-            const safeDelta = Math.max(0, safeNumber(delta, 0));
-            if (!get().speedBoostActive) {
-                set(s => ({ nitroCooldownTimer: Math.max(0, s.nitroCooldownTimer - safeDelta) }));
-                return;
-            }
+            if (!get().speedBoostActive) return;
             // Compute newTimer inside set() so concurrent activateSpeedBoost() resets are
             // never overwritten by a stale value read before the set() call.
             set(s => {
-                if (!s.speedBoostActive) return { nitroCooldownTimer: Math.max(0, s.nitroCooldownTimer - safeDelta) };
+                if (!s.speedBoostActive) return {};
                 const newTimer = Math.max(0, s.speedBoostTimer - delta);
-                const nitroCooldownTimer = Math.max(0, s.nitroCooldownTimer - safeDelta);
                 if (newTimer === 0) {
                     return {
-                        nitroCooldownTimer,
                         speedBoostTimer: 0,
                         speedBoostActive: false,
                         isSpeedBoostActive: false,
@@ -151,7 +145,7 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
                         speed: computeEffectiveSpeed(s.baseSpeed, false, s.slowEffects, computeUpgradedBoostFactor(s.endlessUpgrades?.nitroPower)),
                     };
                 }
-                return { speedBoostTimer: newTimer, nitroCooldownTimer };
+                return { speedBoostTimer: newTimer };
             });
         },
 
