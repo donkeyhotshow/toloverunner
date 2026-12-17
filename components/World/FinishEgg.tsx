@@ -5,11 +5,10 @@ import { useRef, useMemo, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Vector2, type Group } from 'three';
 import { visualDelta } from '../../utils/visualTime';
-import { WIN_DISTANCE } from '../../constants';
-import { GameMode, GameStatus } from '../../types';
+import { GameStatus } from '../../types';
 import { useStore } from '../../store';
 import { InkOutline } from './InkOutline';
-import { distantEggZ, eggApproach, EGG_HEIGHT, EGG_HORIZON_SCALE } from './organicCourse';
+import { distantEggZ, EGG_HEIGHT, EGG_HORIZON_SCALE } from './organicCourse';
 import { EGG_MOUTH_Y, EGG_MOUTH_Z } from './finishChoreography';
 
 const profile = [
@@ -34,7 +33,7 @@ export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<numbe
     const matrix = useRef<Group>(null);
     useFrame((_, dt) => {
         const landmark = group.current;
-        const { status, gameMode } = useStore.getState();
+        const { status } = useStore.getState();
         if (!landmark || document.hidden) return;
         const reduced = motion.matches;
         if (!reduced && (status === GameStatus.PLAYING || status === GameStatus.FINISHING)) t.current += visualDelta(dt, .05);
@@ -44,19 +43,18 @@ export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<numbe
             corona.current.scale.set(1 / pulse, pulse, 1);
         }
         if (matrix.current) matrix.current.rotation.z = reduced ? 0 : Math.cos(t.current * .94) * .09;
-        if (gameMode === GameMode.ENDLESS || status === GameStatus.FINISHING || status === GameStatus.VICTORY) {
-            landmark.visible = false;
-            return;
-        }
-        const progress = eggApproach(distanceRef.current, WIN_DISTANCE);
-        landmark.visible = progress > 0;
-        landmark.position.z = distantEggZ(distanceRef.current, WIN_DISTANCE);
+        // The egg is a permanent horizon landmark in every mode. Keep its
+        // world-space distance fixed throughout the run; FinishDirector owns
+        // the only approach animation once the finish state begins.
+        if (status === GameStatus.FINISHING || status === GameStatus.VICTORY) return;
+        landmark.visible = true;
+        landmark.position.z = distantEggZ(distanceRef.current);
         landmark.position.y = EGG_HEIGHT + Math.sin(t.current * 1.45) * 0.21;
-        landmark.scale.setScalar(EGG_HORIZON_SCALE * (.55 + .45 * Math.min(1, progress * 3)) + Math.sin(t.current * 2.1) * .016);
+        landmark.scale.setScalar(EGG_HORIZON_SCALE + Math.sin(t.current * 2.1) * .016);
     });
 
     return (
-        <group name="DistantEggLandmark" ref={group} position={[0, EGG_HEIGHT, distantEggZ(0)]} scale={EGG_HORIZON_SCALE} visible={false}>
+        <group name="DistantEggLandmark" ref={group} position={[0, EGG_HEIGHT, distantEggZ(0)]} scale={EGG_HORIZON_SCALE} visible={true}>
             <group ref={corona} name="EggJellyCorona" position={[0, .12, -.48]}>
                 <mesh scale={[1, 1, .37]}>
                     <latheGeometry args={[profile, 32]} />

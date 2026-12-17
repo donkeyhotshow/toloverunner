@@ -128,14 +128,14 @@ export const InstancedLevelObjects: React.FC<{
             // PERF: Dynamic culling based on quality settings
             const quality = pm.getCurrentQuality();
             let cullBehind = 50;
-            let cullAhead = -118;
+            let cullAhead = -158;
             
             if (quality === QualityLevel.LOW) {
                 cullBehind = 30;
-                cullAhead = -118;
+                cullAhead = -132;
             } else if (quality === QualityLevel.MEDIUM) {
                 cullBehind = 40;
-                cullAhead = -118;
+                cullAhead = -145;
             }
             
             const CULL_BEHIND = cullBehind;
@@ -160,14 +160,17 @@ export const InstancedLevelObjects: React.FC<{
                 if (remaining > 0) {
                     _dummy.position.y += (1 - remaining / 0.35) * 0.75;
                 }
-                const pulse = (1.0 + Math.sin(time * 6 + i) * 0.12) * collectScale;
+                const phase = time * 3.6 + i * 0.73 + obj.position[2] * 0.08;
+                const pulse = (1.0 + Math.sin(phase) * 0.09) * collectScale;
+                _dummy.position.y += Math.sin(phase * 0.72) * (obj.type === ObjectType.COIN ? 0.035 : 0.085);
                 _dummy.scale.setScalar(pulse);
                 _dummy.rotation.set(0, time * 4 + i + curve.rotY, 0);
 
                 if (obj.type === ObjectType.COIN) {
                     if (coinCount >= MAX_COUNT / 2) continue;
                     // Keep the medallion readable up close without masking enemy silhouettes in depth.
-                    _dummy.rotation.y = time * 1.45 + obj.position[2] * .075;
+                    _dummy.rotation.y = time * 3.4 + obj.position[2] * .075;
+                    _dummy.rotation.x = Math.sin(phase * 0.5) * 0.055;
                     _dummy.rotation.z = .08;
                     _dummy.position.y += Math.sin(time * 3.1 + obj.position[2] * .24) * .072;
                     const coinSize = Math.max(.49, .64 - Math.max(0, -worldZ - 22) * .0024);
@@ -177,7 +180,8 @@ export const InstancedLevelObjects: React.FC<{
                 } else if (obj.type === ObjectType.GENE || obj.type === ObjectType.DNA_HELIX) {
                     if (geneCount >= MAX_COUNT / 4) continue;
                     _dummy.rotation.x = .11;
-                    _dummy.rotation.y = time * 2.2 + i;
+                    _dummy.rotation.y = time * 2.8 + i;
+                    _dummy.rotation.z = Math.sin(phase * 0.6) * 0.08;
                     _dummy.updateMatrix();
                     geneMeshRef.current?.setMatrixAt(geneCount++, _dummy.matrix);
                 } else if (obj.type === ObjectType.SHIELD) {
@@ -187,13 +191,13 @@ export const InstancedLevelObjects: React.FC<{
                     shieldMeshRef.current?.setMatrixAt(shieldCount++, _dummy.matrix);
                 } else if (obj.type === ObjectType.SPEED_BOOST) {
                     if (boostCount >= MAX_COUNT / 8) continue;
-                    _dummy.rotation.set(.08, Math.sin(time * 2 + i) * .61, -.14);
+                    _dummy.rotation.set(.08 + Math.sin(phase) * .06, time * 1.8 + i * .4, -.14);
                     _dummy.scale.setScalar(1.12 * pulse);
                     _dummy.updateMatrix();
                     boostMeshRef.current?.setMatrixAt(boostCount++, _dummy.matrix);
                 } else if (obj.type === ObjectType.MAGNET) {
                     if (magnetCount >= MAX_COUNT / 8) continue;
-                    _dummy.rotation.set(.06, Math.sin(time * 1.9 + i) * .8, Math.sin(time * 2 + i) * .13);
+                    _dummy.rotation.set(.06 + Math.sin(phase) * .07, time * 2.25 + i * .4, Math.sin(phase * .8) * .16);
                     _dummy.updateMatrix();
                     magnetMeshRef.current?.setMatrixAt(magnetCount++, _dummy.matrix);
                 }

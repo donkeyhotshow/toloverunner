@@ -2,57 +2,42 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  *
- * LODController - lightweight placeholder for development
- * Real implementation adjusts LOD settings based on PerformanceManager.
+ * Adaptive culling controller.
+ *
+ * PerformanceManager samples frame pacing in RenderController. This component
+ * feeds the averaged FPS into DynamicCullingManager at a low, bounded cadence.
+ * World renderers consume the resulting distances; the camera far plane is
+ * intentionally left unchanged so distant landmarks remain visible.
  */
-
-import React, { useEffect } from 'react';
-import { useThree } from '@react-three/fiber';
-import * as THREE from 'three';
-import { getPerformanceManager, QualityLevel } from '../../infrastructure/performance/PerformanceManager';
+import React, { useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { getPerformanceManager } from '../../infrastructure/performance/PerformanceManager';
 import { getDynamicCullingManager } from '../../infrastructure/rendering/DynamicCullingManager';
 
+const UPDATE_INTERVAL_SECONDS = 1;
+
 export const LODController: React.FC = () => {
-    const { gl, scene, camera } = useThree();
-    
-    useEffect(() => {
-        const pm = getPerformanceManager();
-        const cm = getDynamicCullingManager();
-        
-        // Interval to check performance and apply LOD changes
-        const intervalId = setInterval(() => {
-            const currentQuality = pm.getCurrentQuality();
-            
-            // Adjust Culling
-            // Assuming PerformanceManager internally already tracks FPS. 
-            // We just ask DynamicCullingManager to adjust itself using average FPS
-            const currentFPS = pm.getMetrics().fps;
-            cm.update(currentFPS);
-            const cullingSettings = cm.getSettings();
+  const elapsedRef = useRef(0);
 
-            // Setup Far Plane based on Performance
-            (camera as THREE.PerspectiveCamera).far = cullingSettings.drawDistance + 50; // Buffer
-            camera.updateProjectionMatrix();
+  useFrame((_state, delta) => {
+    if (!Number.isFinite(delta) || delta <= 0 || delta > 0.25) {
+      elapsedRef.current = 0;
+      return;
+    }
 
-            // Adjust Shadows and Pixel Ratio based on Quality
-            if (currentQuality <= QualityLevel.LOW) {
-                gl.shadowMap.enabled = false;
-                gl.setPixelRatio(Math.min(window.devicePixelRatio, 1)); // Downgrade resolution
-            } else if (currentQuality === QualityLevel.MEDIUM) {
-                gl.shadowMap.enabled = true;
-                gl.shadowMap.autoUpdate = false; // Update shadows manually or infrequently
-                gl.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-            } else {
-                gl.shadowMap.enabled = true;
-                gl.shadowMap.autoUpdate = true;
-                gl.setPixelRatio(window.devicePixelRatio); // Full resolution
-            }
-        }, 1000); // Check and adjust every second
+    elapsedRef.current += delta;
+    if (elapsedRef.current < UPDATE_INTERVAL_SECONDS) return;
+    elapsedRef.current %= UPDATE_INTERVAL_SECONDS;
 
-        return () => clearInterval(intervalId);
-    }, [gl, scene, camera]);
+    const metrics = getPerformanceManager().getMetrics();
+    const fps = metrics.averageFps > 0 ? metrics.averageFps : metrics.fps;
+    if (!Number.isFinite(fps) || fps <= 0) return;
 
-    return null;
+    getDynamicCullingManager().update(fps);
+  });
+
+  return null;
 };
 
+LODController.displayName = 'LODController';
 export default LODController;

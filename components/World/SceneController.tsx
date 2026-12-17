@@ -20,6 +20,7 @@ import { SlideKnockoutEffect } from './SlideKnockoutEffect';
 import { GameLoopRunner } from '../System/GameLoopRunner';
 import { RemotePlayer } from './RemotePlayer';
 import { MenuBackdrop } from './MenuBackdrop';
+import { LODController } from './LODController';
 
 export const SceneController: React.FC = () => {
   const status = useStore(s => s.status);
@@ -37,6 +38,7 @@ export const SceneController: React.FC = () => {
       {!showWorld && <MenuBackdrop />}
       {showWorld && <GameLoopRunner />}
       {showWorld && <Environment />}
+      {showWorld && <LODController />}
       {showWorld && <PlayerController key={runKey} visible={true} speed={speed} />}
       {showWorld && <CameraController key={`camera-${runKey}`} />}
       {showWorld && <FinishDirector key={`finish-${runKey}`} />}

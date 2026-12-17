@@ -13,6 +13,9 @@ import { describe, it, expect } from 'vitest';
 import { GAMEPLAY_CONFIG, RUN_SPEED_BASE } from '../../../constants';
 
 describe('Speed drift guard', () => {
+    it('starts at the faster 12 m/s baseline', () => {
+        expect(RUN_SPEED_BASE).toBe(12);
+    });
     /**
      * Simulates the fixed-point speed increment applied by collectCoin:
      *   speedIncrement = (Math.round(speed * 1000) + 12) / 1000
@@ -37,7 +40,7 @@ describe('Speed drift guard', () => {
     });
 
     it('speed converges to exactly MAX_SPEED and stays there', () => {
-        // Need ~2917 iterations to go from RUN_SPEED_BASE=10 to MAX_SPEED=45 at +0.012/step
+        // Need fewer iterations from RUN_SPEED_BASE=12 to MAX_SPEED=45 at +0.012/step
         const speed3000 = simulateSpeedAccumulation(3000);
         const speed4000 = simulateSpeedAccumulation(4000);
         // After saturation both should equal MAX_SPEED — no drift above ceiling

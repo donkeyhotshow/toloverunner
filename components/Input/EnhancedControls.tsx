@@ -470,6 +470,11 @@ export const EnhancedControls: React.FC = () => {
 
     // Обробники свайпів для мобільних пристроїв
     const handleSwipe = useCallback((data: { direction: string }) => {
+        if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('tolove:tutorial-swipe', {
+                detail: { direction: data.direction },
+            }));
+        }
         switch (data.direction) {
             case 'left':
                 handleMovement({ code: 'ArrowLeft' });

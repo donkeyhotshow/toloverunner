@@ -3,7 +3,8 @@
  */
 import React, { useEffect, useMemo, useRef } from 'react';
 import { InstancedMesh, MeshBasicMaterial, MeshToonMaterial, Object3D, PlaneGeometry, ShaderMaterial, Color } from 'three';
-import { GameObject, ObjectType } from '../../types';
+import { GameObject, ObjectType, GameStatus } from '../../types';
+import { useStore } from '../../store';
 import { scheduleMatrixUpdate } from '../System/InstanceUpdateScheduler';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
 import { InkOutline } from './InkOutline';
@@ -38,6 +39,8 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
   const weak = useRef<InstancedMesh>(null);
   const footprints = useRef<Array<InstancedMesh | null>>([]);
   const dummy = useMemo(() => new Object3D(), []);
+  const tutorialSessionRef = useRef(0);
+  const tutorialTriggeredRef = useRef(false);
   const assets = useMemo(() => KINDS.map(kind => {
     const style = VIRUS_STYLES[kind];
     return {
@@ -61,10 +64,16 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
           uniform float uKind;
           varying vec2 vCoord;
           varying float vDepth;
+          float segmentDistance(vec2 p, vec2 a, vec2 b) {
+            vec2 pa = p - a;
+            vec2 ba = b - a;
+            float h = clamp(dot(pa, ba) / max(dot(ba, ba), 0.0001), 0.0, 1.0);
+            return length(pa - ba * h);
+          }
           void main() {
             vec2 p = abs(vCoord - 0.5);
             float borderDist = max(p.x * 0.94, p.y);
-            float fade = 1.0 - smoothstep(18.0, 45.0, vDepth);
+            float fade = 1.0 - smoothstep(82.0, 128.0, vDepth);
             float border = smoothstep(0.43, 0.46, borderDist) * (1.0 - smoothstep(0.47, 0.5, borderDist));
             float stripe = 1.0 - smoothstep(0.055, 0.095, abs(fract(vCoord.y * 3.0 - p.x * 1.15) - 0.5));
             if (uKind > 0.5 && uKind < 1.5) stripe = 1.0 - smoothstep(0.055, 0.095, abs(fract(vCoord.y * 3.0 + p.x * 1.15) - 0.5));
@@ -72,7 +81,30 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
             if (uKind > 2.5) stripe = max(1.0 - smoothstep(0.075, 0.11, length(vCoord - vec2(0.32, .48))),
               1.0 - smoothstep(0.075, 0.11, length(vCoord - vec2(.67, .48))));
             float inside = 1.0 - smoothstep(0.41, 0.48, borderDist);
-            gl_FragColor = vec4(mix(uTint, vec3(0.02, 0.01, 0.03), border * 0.86), fade * (border * 0.61 + inside * (0.06 + stripe * 0.29)));
+            // High-contrast action glyphs: forward arrow = jump, reverse arrow = slide,
+            // lateral arrow = dodge. The road cue remains legible before the enemy model.
+            float markDistance = 1.0;
+            if (uKind < 0.5) {
+              markDistance = min(
+                segmentDistance(vCoord, vec2(.50,.24), vec2(.50,.68)),
+                min(segmentDistance(vCoord, vec2(.50,.82), vec2(.31,.61)),
+                    segmentDistance(vCoord, vec2(.50,.82), vec2(.69,.61))));
+            } else if (uKind < 1.5) {
+              markDistance = min(
+                segmentDistance(vCoord, vec2(.50,.76), vec2(.50,.32)),
+                min(segmentDistance(vCoord, vec2(.50,.18), vec2(.31,.39)),
+                    segmentDistance(vCoord, vec2(.50,.18), vec2(.69,.39))));
+            } else if (uKind < 2.5) {
+              markDistance = min(
+                segmentDistance(vCoord, vec2(.22,.50), vec2(.68,.50)),
+                min(segmentDistance(vCoord, vec2(.82,.50), vec2(.61,.30)),
+                    segmentDistance(vCoord, vec2(.82,.50), vec2(.61,.70))));
+            } else {
+              markDistance = min(length(vCoord - vec2(.34,.50)), length(vCoord - vec2(.66,.50))) - .055;
+            }
+            float actionMark = 1.0 - smoothstep(.018, .048, markDistance);
+            float alpha = fade * (border * .82 + inside * (.10 + stripe * .38 + actionMark * .82));
+            gl_FragColor = vec4(mix(uTint, vec3(0.02, 0.01, 0.03), border * 0.78), clamp(alpha, 0.0, .96));
             #include <colorspace_fragment>
           }`,
       }),
@@ -104,13 +136,35 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const update = (_dt: number, time: number) => {
       counts.jump = counts.slide = counts.dodge = counts.weak = 0;
+      const state = useStore.getState();
+      if (state.sessionStartTime !== tutorialSessionRef.current) {
+        tutorialSessionRef.current = state.sessionStartTime;
+        tutorialTriggeredRef.current = false;
+      }
       const distance = totalDistanceRef.current;
       for (const obj of objectsRef.current) {
         if (!obj.active) continue;
         const kind = getKind(obj.type);
         if (!kind || counts[kind] >= MAX_COUNT) continue;
         const z = obj.position[2] + distance;
-        if (z > 16 || z < -116) continue;
+        // One short, deterministic slow-motion window at the first special hazard.
+        // The matching high-contrast road glyph teaches the required swipe without
+        // pausing input or changing collision timing.
+        if (
+          !tutorialTriggeredRef.current &&
+          kind !== 'weak' &&
+          state.status === GameStatus.PLAYING &&
+          z <= -24 && z >= -42
+        ) {
+          tutorialTriggeredRef.current = true;
+          state.slowDown(0.68, 2600);
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('tolove:tutorial-hint', {
+              detail: { action: kind },
+            }));
+          }
+        }
+        if (z > 16 || z < -150) continue;
         const mesh = refs[kind].current;
         if (!mesh) continue;
         const style = VIRUS_STYLES[kind];

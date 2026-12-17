@@ -14,7 +14,7 @@ export { GRAVITY_Y, JUMP_FORCE_Y, DOUBLE_JUMP_FORCE } from './physicsConfig';
 export const LANE_WIDTH = 2.0;
 export const JUMP_HEIGHT = 2.2;
 export const JUMP_DURATION = 0.5;
-export const RUN_SPEED_BASE = 10.0;
+export const RUN_SPEED_BASE = 12.0;
 export const SPAWN_DISTANCE = 200;
 export const REMOVE_DISTANCE = 20;
 // The QA build can exercise the real finish screen quickly. Production builds

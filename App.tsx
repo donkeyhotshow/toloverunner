@@ -59,6 +59,7 @@ const SceneMountMarker: React.FC = () => {
 import { EnhancedControls } from './components/Input/EnhancedControls';
 import { AssetShowcase } from './components/Debug/AssetShowcase';
 import { VintageOverlay } from './components/UI/VintageOverlay';
+import { TutorialHint } from './components/UI/TutorialHint';
 import { UIStack } from './components/UI/UIStack';
 // import { MicroPlankton } from './components/Effects/MicroPlankton'; // Moved to Environment.tsx
 
@@ -75,6 +76,7 @@ import { accessibility } from './core/accessibility/AccessibilityManager';
 const AppContent: React.FC = () => {
   const init = useStore((s) => s.init);
   const status = useStore((s) => s.status);
+  const sessionStartTime = useStore((s) => s.sessionStartTime);
   const showDebug = useStore((s) => s.showDebug);
   const toggleDebug = useStore((s) => s.toggleDebug);
   const setGameSceneReady = useStore((s) => s.setGameSceneReady);
@@ -301,6 +303,8 @@ const AppContent: React.FC = () => {
             </Canvas>
           </Suspense>
         </UIStack>
+
+          {status === GameStatus.PLAYING && <TutorialHint key={sessionStartTime} />}
 
           {/* Asset Showcase Mode */}
           {status === GameStatus.SHOWCASE && (
