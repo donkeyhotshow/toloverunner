@@ -22,6 +22,7 @@ export const TutorialHint: React.FC = () => {
   const status = useStore(state => state.status);
   const [action, setAction] = useState<TutorialAction | null>(null);
   const [success, setSuccess] = useState(false);
+  const actionRef = useRef<TutorialAction | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const successTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -35,6 +36,7 @@ export const TutorialHint: React.FC = () => {
 
     const hide = () => {
       clearTimers();
+      actionRef.current = null;
       setAction(null);
       setSuccess(false);
     };
@@ -43,6 +45,7 @@ export const TutorialHint: React.FC = () => {
       const detail = (event as CustomEvent<{ action?: string }>).detail;
       if (detail?.action !== 'jump' && detail?.action !== 'slide' && detail?.action !== 'dodge') return;
       clearTimers();
+      actionRef.current = detail.action;
       setSuccess(false);
       setAction(detail.action);
       timeoutRef.current = setTimeout(hide, 5200);
@@ -50,9 +53,10 @@ export const TutorialHint: React.FC = () => {
 
     const onSwipe = (event: Event) => {
       const detail = (event as CustomEvent<{ direction?: string }>).detail;
-      if (!action || !detail?.direction) return;
+      const activeAction = actionRef.current;
+      if (!activeAction || !detail?.direction) return;
       if (!['left', 'right', 'up', 'down'].includes(detail.direction)) return;
-      if (!matchesAction(action, detail.direction as SwipeDirection)) return;
+      if (!matchesAction(activeAction, detail.direction as SwipeDirection)) return;
       clearTimers();
       setSuccess(true);
       successTimeoutRef.current = setTimeout(() => {
@@ -69,10 +73,11 @@ export const TutorialHint: React.FC = () => {
       window.removeEventListener('tolove:tutorial-swipe', onSwipe);
       clearTimers();
     };
-  }, [action]);
+  }, []);
 
   useEffect(() => {
     if (status !== GameStatus.PLAYING) {
+      actionRef.current = null;
       setAction(null);
       setSuccess(false);
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
