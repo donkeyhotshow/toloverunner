@@ -7,6 +7,9 @@
 
 export type BacteriaTemperament = 'lazy' | 'nervous' | 'confident' | 'playful';
 
+export const VIRUS_WINDUP_START_Z = -52;
+export const VIRUS_WINDUP_FULL_Z = -24;
+
 function burst(time: number, phase: number, rate: number): number {
   const wave = Math.max(0, Math.sin(time * rate + phase));
   return wave ** 8;
@@ -58,7 +61,9 @@ export function bacteriaLean(temperament: BacteriaTemperament, time: number, pha
 /** A short visible wind-up as a virus enters the readable threat window. */
 export function virusAttackMorph(worldZ: number, time: number, phase: number): number {
   if (!Number.isFinite(worldZ) || !Number.isFinite(time) || !Number.isFinite(phase)) return 0;
-  const approach = Math.max(0, Math.min(1, (worldZ + 52) / 28));
+  const approach = Math.max(0, Math.min(1,
+    (worldZ - VIRUS_WINDUP_START_Z) / (VIRUS_WINDUP_FULL_Z - VIRUS_WINDUP_START_Z)
+  ));
   const eased = approach * approach * (3 - 2 * approach);
   const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * 3.2 + phase));
   return eased * pulse;
