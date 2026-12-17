@@ -241,7 +241,7 @@ export const InstancedLevelObjects: React.FC<{
 
         registerGameLoopCallback('renderUpdate', callback);
         return () => unregisterGameLoopCallback('renderUpdate', callback);
-    }, [pickupsRef, totalDistanceRef, MAX_COUNT, _dummy]);
+    }, [pickupsRef, totalDistanceRef, MAX_COUNT, _dummy, ringColors]);
 
     return (
         <group>
