@@ -56,7 +56,7 @@ export const useObstaclePatterns = () => {
       console.error('Error generating chunk with patterns:', error);
       return [];
     }
-  }, [speed, score, combo]);
+  }, [speed, score, combo, distance]);
 
   /**
    * Получает статистику системы паттернов
