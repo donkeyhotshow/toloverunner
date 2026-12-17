@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { EGG_MOUTH_Y, EGG_MOUTH_Z, eggAfterSwallow, FINISH_DURATION, FINISH_DIVE_DURATION, finishChoreography } from '../../../components/World/finishChoreography';
+import { EGG_MOUTH_Y, EGG_MOUTH_Z, eggAfterSwallow, FINISH_DURATION, FINISH_DIVE_DURATION, finishChoreography, finishShadowOpacity } from '../../../components/World/finishChoreography';
 
 const start = { eggZ: -89, eggY: 4.1, runnerX: -2, runnerY: 0.2 };
 
 describe('finish shot', () => {
+    it('fades the contact shadow with the runner during the swallow', () => {
+        expect(finishShadowOpacity(.81, 1)).toBeCloseTo(.81);
+        expect(finishShadowOpacity(.81, .3)).toBeGreaterThan(0);
+        expect(finishShadowOpacity(.81, .025)).toBe(0);
+        expect(finishShadowOpacity(.81, 0)).toBe(0);
+    });
     it('starts from the actual lane and landmark without teleporting', () => {
         expect(finishChoreography(0, start)).toMatchObject({ ...start, runnerZ: 0, runnerScale: 1, entered: false });
     });
