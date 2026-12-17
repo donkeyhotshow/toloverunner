@@ -8,7 +8,7 @@ import { useStore } from '../../../store';
 import { SAFETY_CONFIG, PLAYER_PHYSICS, SHOP_BALANCE } from '../../../constants';
 import { safeDeltaTime } from '../../../utils/safeMath';
 import { validateLane } from '../../../utils/laneUtils';
-import { GameObject, ObjectType, VirusTypes, WormTypes, BacteriumTypes, ImmuneTypes, MembraneTypes } from '../../../types';
+import { GameObject, ObjectType, GameStatus, VirusTypes, WormTypes, BacteriumTypes, ImmuneTypes, MembraneTypes } from '../../../types';
 import { gameObjectPool } from '../SharedPool';
 // import { getPerformanceManager } from '../../../infrastructure/performance/PerformanceManager'; // Unused
 import { eventBus } from '../../../utils/eventBus';
@@ -49,7 +49,8 @@ export const useGamePhysics = () => {
         const unsubRelease = eventBus.on('player:stop_slide', () => physicsEngine.getPlayerPhysics().releaseSlide());
         const unsubClear = eventBus.on('player:clear_input', () => physicsEngine.getPlayerPhysics().clearInput());
         const unsubOrigin = eventBus.on('world:origin-reset', ({ offset }) => { checkedDistance.current -= offset; });
-        const unsubRunStart = eventBus.on('game:start', () => {
+        const unsubRunStart = useStore.subscribe((state, previous) => {
+            if (state.status !== GameStatus.PLAYING || previous.status === GameStatus.PLAYING) return;
             checkedDistance.current = 0;
             trackedObstacleIdsRef.current.clear();
             endlessPerformanceTracker.reset();
