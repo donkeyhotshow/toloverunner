@@ -6,7 +6,7 @@ import type { VirusStyle } from './organicCourse';
 export function createComicVirus(kind: VirusStyle): BufferGeometry {
     const layers: BufferGeometry[][] = [[], [], [], []];
     const sphere = (layer: number, x: number, y: number, z: number, sx: number, sy: number, sz: number) =>
-        layers[layer]!.push(new SphereGeometry(1, 12, 8).scale(sx, sy, sz).translate(x, y, z));
+        layers[layer]!.push(new SphereGeometry(1, 16, 10).scale(sx, sy, sz).translate(x, y, z));
     const rod = (layer: number, x: number, y: number, z: number, radius: number, length: number, angle = 0, depth = 1) =>
         layers[layer]!.push(new CapsuleGeometry(radius, length, 4, 8).scale(1, 1, depth).rotateZ(angle).translate(x, y, z));
     const eye = (x: number, y: number, z: number, w: number, h: number, gaze = 0) => {
