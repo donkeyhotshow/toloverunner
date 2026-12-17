@@ -26,9 +26,18 @@ export const Environment: React.FC = () => {
   const dynamicFogDensity = Math.max(0.0045, biomeData.fogDensity) + (speed - 30) * 0.0001;
 
   const lightClock = useRef(0);
+  const fogDensityRef = useRef(dynamicFogDensity);
   useFrame((state, delta) => {
     if (!document.hidden) lightClock.current += visualDelta(delta);
     const time = lightClock.current;
+
+    // Keep fog density in the same continuous transition as the biome palette.
+    // Mutating the existing FogExp2 avoids a React render on every frame.
+    const targetFogDensity = Math.max(0.0045, biomeData.fogDensity) + (speed - 30) * 0.0001;
+    const fogBlend = 1 - Math.exp(-Math.max(0, delta) * 0.7);
+    fogDensityRef.current += (targetFogDensity - fogDensityRef.current) * fogBlend;
+    const sceneFog = state.scene.fog;
+    if (sceneFog && 'density' in sceneFog) sceneFog.density = fogDensityRef.current;
 
     if (ambientRef.current) {
       const flicker = Math.sin(time * 8) * 0.04 + 0.96;
@@ -51,7 +60,7 @@ export const Environment: React.FC = () => {
 
   return (
     <>
-      <fogExp2 attach="fog" color={colors.fog} density={dynamicFogDensity} />
+      <fogExp2 attach="fog" color={colors.fog} density={fogDensityRef.current} />
       <color attach="background" args={[colors.fog]} />
 
       <MicroPlankton />
