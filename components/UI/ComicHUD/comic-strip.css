@@ -448,7 +448,7 @@
   border-radius: 7px 4px 8px 5px;
   background: linear-gradient(145deg, #fff5df, #ffd27b);
   box-shadow: 2px 3px 0 rgba(33,16,32,.9);
-  color: #211020 !important;
+  color: #211020;
   font-family: var(--runner-ui-font);
   font-weight: 900;
   letter-spacing: .025em;
