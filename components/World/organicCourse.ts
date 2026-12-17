@@ -2,8 +2,15 @@ import { RUNNER_HAZARDS } from '../../core/physics/runnerHazards';
 
 /** Art scale only. The egg is not part of the collision system or win condition. */
 export const EGG_START_DISTANCE = 113;
-export const EGG_HEIGHT = 5.4;
-export const EGG_HORIZON_SCALE = 1.48;
+export const EGG_HEIGHT = 7.0;
+export const EGG_HORIZON_SCALE = 0.6;
+
+/** Slow beacon growth from 3,000 m to the 250 m final approach threshold. */
+export function horizonEggScale(distance: number): number {
+  const progress = Math.max(0, Math.min(1, (distance - 250) / (3000 - 250)));
+  const eased = progress * progress * (3 - 2 * progress);
+  return 1 - eased * 0.4;
+}
 
 /** Fixed horizon landmark. It never advances toward the runner during gameplay. */
 export function distantEggZ(_runDistance = 0, _goal = 3000): number {
