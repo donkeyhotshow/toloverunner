@@ -12,7 +12,7 @@ export function GameplayFeedbackUI() {
     const magnet = useStore(s => s.magnetActive ? Math.max(0, Math.ceil(s.magnetTimer)) : 0);
     const speed = useStore(s => s.speedBoostActive ? Math.max(0, Math.ceil(s.speedBoostTimer)) : 0);
     const seconds = { shield: Math.ceil(shield), magnet: Math.ceil(magnet), speed: Math.ceil(speed) };
-    const progress = { shield: Math.min(1, shield / 13), magnet: Math.min(1, magnet / 13), speed: Math.min(1, speed / 8) };
+    const progress = { shield: Math.min(1, shield / Math.max(1, shieldMax)), magnet: Math.min(1, magnet / Math.max(1, magnetMax)), speed: Math.min(1, speed / Math.max(1, speedMax)) };
     return (
         <>
         {speed > 0 && <div className="strip-speed-lines" aria-hidden="true" />}
