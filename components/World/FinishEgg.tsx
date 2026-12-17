@@ -52,7 +52,7 @@ export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<numbe
         landmark.position.z = distantEggZ(distanceRef.current);
         landmark.position.y = EGG_HEIGHT + Math.sin(t.current * 1.45) * 0.21;
         const remainingDistance = Math.max(0, WIN_DISTANCE - distanceRef.current);
-        const beaconScale = horizonEggScale(remainingDistance);
+        const beaconScale = horizonEggScale(remainingDistance, WIN_DISTANCE);
         landmark.scale.setScalar(beaconScale + Math.sin(t.current * 2.1) * .008);
     });
 
