@@ -189,8 +189,8 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         dummy.scale.set(width * squash, height * breath / squash, style.halfDepth * 2 * squash);
         dummy.rotation.set(
           Math.sin(time * 0.7 + phase) * 0.025 * motionFactor,
-          Math.sin(time * 0.55 + phase) * (kind === 'dodge' ? 0.09 : 0.045) * motion,
-          Math.sin(time * (kind === 'slide' ? 1.25 : 0.8) + phase) * (kind === 'slide' ? 0.035 : 0.055) * motion
+          Math.sin(time * 0.55 + phase) * (kind === 'dodge' ? 0.09 : 0.045) * motionFactor,
+          Math.sin(time * (kind === 'slide' ? 1.25 : 0.8) + phase) * (kind === 'slide' ? 0.035 : 0.055) * motionFactor
         );
         dummy.updateMatrix();
         const index = counts[kind]++;
