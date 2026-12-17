@@ -8,9 +8,9 @@ describe('EndlessDifficultyDirector', () => {
     });
 
     it('softens the curve after repeated hits and rewards clean play', () => {
-        const baseline = calculateEndlessDifficulty(8000, { obstaclesPassed: 20, hitsTaken: 0, perfectActions: 0 });
-        const clean = calculateEndlessDifficulty(8000, { obstaclesPassed: 20, hitsTaken: 0, perfectActions: 18 });
-        const struggling = calculateEndlessDifficulty(8000, { obstaclesPassed: 20, hitsTaken: 12, perfectActions: 0 });
+        const baseline = calculateEndlessDifficulty(8000, { obstaclesResolved: 20, hitsTaken: 0, perfectActions: 0 });
+        const clean = calculateEndlessDifficulty(8000, { obstaclesResolved: 20, hitsTaken: 0, perfectActions: 18 });
+        const struggling = calculateEndlessDifficulty(8000, { obstaclesResolved: 20, hitsTaken: 12, perfectActions: 0 });
         expect(clean.intensity).toBeGreaterThan(baseline.intensity);
         expect(struggling.intensity).toBeLessThan(baseline.intensity);
     });
@@ -43,7 +43,7 @@ describe('EndlessDifficultyDirector', () => {
     });
 
     it('keeps density and wave spacing within playable bounds', () => {
-        const state = calculateEndlessDifficulty(Number.MAX_SAFE_INTEGER, { obstaclesPassed: 1, hitsTaken: 0, perfectActions: 1 });
+        const state = calculateEndlessDifficulty(Number.MAX_SAFE_INTEGER, { obstaclesResolved: 1, hitsTaken: 0, perfectActions: 1 });
         expect(state.obstacleDensity).toBeLessThanOrEqual(0.78);
         expect(state.minimumWaveGap).toBeGreaterThanOrEqual(34);
         expect(state.minimumWaveGap).toBeLessThanOrEqual(48);

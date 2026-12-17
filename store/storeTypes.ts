@@ -190,7 +190,7 @@ export interface GameplaySlice {
   collectGene: () => void;
   rewardGenes: (amount: number) => void;
   graze: () => void;
-  takeDamage: (obj?: { type?: string | number; fatal?: boolean }) => void;
+  takeDamage: (obj?: { type?: string | number; fatal?: boolean; id?: string }) => void;
   slowDown: (factor?: number, duration?: number) => void;
   /** Decrement remainingTime on all slow effects by dt (seconds) and recompute speed. Call once per fixed tick. */
   updateSlowEffects: (dt: number) => void;
