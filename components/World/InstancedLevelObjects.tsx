@@ -261,7 +261,7 @@ export const InstancedLevelObjects: React.FC<{
             <instancedMesh ref={magnetMeshRef} args={[magnetGeo, magnetMat, MAX_COUNT / 8]} frustumCulled={false} renderOrder={8}>
                 <InkOutline name="MagnetInk" pixels={2.2} />
             </instancedMesh>
-            <instancedMesh ref={powerupRingRef} args={[powerupRingGeo, powerupRingMat, MAX_COUNT / 4]} frustumCulled={false} renderOrder={9} />
+            <instancedMesh ref={powerupRingRef} args={[powerupRingGeo, powerupRingMat, MAX_COUNT / 2]} frustumCulled={false} renderOrder={9} />
         </group>
     );
 });
