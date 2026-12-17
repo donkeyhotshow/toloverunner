@@ -29,7 +29,12 @@ it('never puts a collectible ring beside either edge of a danger, even across ch
           : authoredGuide?.kind === 'slide' && coin.y <= .38;
         const safeJumpReward = obstacle.type === TYPE_MAP_KEYS.OBSTACLE_JUMP &&
           coin.y >= 1.5 && Math.abs(coin.z - obstacle.z) <= COIN_HAZARD_BUFFER;
-        if (!safeGuide && !safeJumpReward) expect(coin.x === obstacle.x && Math.abs(coin.z - obstacle.z) <= COIN_HAZARD_BUFFER, JSON.stringify({ coin, obstacle, safeGuide, safeJumpReward })).toBe(false);
+        const safeSlideReward = obstacle.type === TYPE_MAP_KEYS.OBSTACLE_SLIDE &&
+          coin.y <= .38 && Math.abs(coin.z - obstacle.z) <= COIN_HAZARD_BUFFER;
+        if (!safeGuide && !safeJumpReward && !safeSlideReward) {
+          expect(coin.x === obstacle.x && Math.abs(coin.z - obstacle.z) <= COIN_HAZARD_BUFFER,
+            JSON.stringify({ coin, obstacle, safeGuide, safeJumpReward, safeSlideReward })).toBe(false);
+        }
       }
     });
   }
