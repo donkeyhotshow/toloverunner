@@ -312,27 +312,43 @@ export const BiologicEnemiesRenderer: React.FC<{
 
             if (wormMeshRef.current) {
                 wormMeshRef.current.count = wormCount;
-                if (wormMeshRef.current.instanceColor) wormMeshRef.current.instanceColor.needsUpdate = true;
-                scheduleMatrixUpdate(wormMeshRef.current);
+                if (wormCount > 0) {
+                    if (wormMeshRef.current.instanceColor) wormMeshRef.current.instanceColor.needsUpdate = true;
+                    scheduleMatrixUpdate(wormMeshRef.current);
+                }
             }
             if (bacteriaMeshRef.current) {
                 bacteriaMeshRef.current.count = bacteriaCount;
-                if (bacteriaMeshRef.current.instanceColor) bacteriaMeshRef.current.instanceColor.needsUpdate = true;
-                scheduleMatrixUpdate(bacteriaMeshRef.current);
+                if (bacteriaCount > 0) {
+                    if (bacteriaMeshRef.current.instanceColor) bacteriaMeshRef.current.instanceColor.needsUpdate = true;
+                    scheduleMatrixUpdate(bacteriaMeshRef.current);
+                }
             }
             if (virusMeshRef.current) {
                 virusMeshRef.current.count = virusCount;
-                if (virusMeshRef.current.instanceColor) virusMeshRef.current.instanceColor.needsUpdate = true;
-                scheduleMatrixUpdate(virusMeshRef.current);
+                if (virusCount > 0) {
+                    if (virusMeshRef.current.instanceColor) virusMeshRef.current.instanceColor.needsUpdate = true;
+                    scheduleMatrixUpdate(virusMeshRef.current);
+                }
             }
-            if (immuneMeshRef.current) { immuneMeshRef.current.count = immuneCount; scheduleMatrixUpdate(immuneMeshRef.current); }
-            if (membraneMeshRef.current) { membraneMeshRef.current.count = membraneCount; scheduleMatrixUpdate(membraneMeshRef.current); }
-            
-            // Sync eye counts (Simplified: any biologic which is not membrane gets eyes?)
-            // For now let's just use the wormCount as base for face parts if we implemented specific logic.
-            // Simplified: only Globus (wormRef) gets eyes for now in this pass
-            if (eyeMeshRef.current) { eyeMeshRef.current.count = wormCount * 2; scheduleMatrixUpdate(eyeMeshRef.current); }
-            if (pupilMeshRef.current) { pupilMeshRef.current.count = wormCount * 2; scheduleMatrixUpdate(pupilMeshRef.current); }
+            if (immuneMeshRef.current) {
+                immuneMeshRef.current.count = immuneCount;
+                if (immuneCount > 0) scheduleMatrixUpdate(immuneMeshRef.current);
+            }
+            if (membraneMeshRef.current) {
+                membraneMeshRef.current.count = membraneCount;
+                if (membraneCount > 0) scheduleMatrixUpdate(membraneMeshRef.current);
+            }
+
+            // Only upload face transforms while globus instances are visible.
+            if (eyeMeshRef.current) {
+                eyeMeshRef.current.count = wormCount * 2;
+                if (wormCount > 0) scheduleMatrixUpdate(eyeMeshRef.current);
+            }
+            if (pupilMeshRef.current) {
+                pupilMeshRef.current.count = wormCount * 2;
+                if (wormCount > 0) scheduleMatrixUpdate(pupilMeshRef.current);
+            }
         };
 
         registerGameLoopCallback('renderUpdate', callback);
