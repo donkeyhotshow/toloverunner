@@ -105,6 +105,15 @@ export const ComicPopupSystem: React.FC = () => {
             eventBus.on('combat:attack_down', () => spawn("ШЛЬОП!", "#32CD32", 2.5)),
             eventBus.on('combat:damage', () => spawn("ХРУСЬ!", "#FF5B72", 2.0)),
             eventBus.on('combat:boss_hit', () => spawn("ГЕП!", "#FFD700", 3.0)),
+            eventBus.on('bio:world-event', ({ type }) => {
+                switch (type) {
+                    case 'immune_checkpoint': spawn("ІМУННА ПЕРЕВІРКА!", "#A9D5FF", 1.25); break;
+                    case 'cell_traffic': spawn("КЛІТИННИЙ ЗАТОР!", "#FFD47A", 1.25); break;
+                    case 'platelet_repair': spawn("ТРОМБОЦИТИ РЕМОНТУЮТЬ!", "#A5EBCE", 1.2); break;
+                    case 'mucus_surge': spawn("СЛИЗОВИЙ ВИКИД!", "#FFB0BD", 1.3); break;
+                    case 'false_alarm': spawn("ХИБНА ТРИВОГА!", "#D7C3FF", 1.2); break;
+                }
+            }),
         ];
 
         return () => unsubs.forEach(unsub => unsub());
