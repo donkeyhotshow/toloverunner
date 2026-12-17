@@ -56,9 +56,9 @@ export function calculatePatternDifficultyWeights(
 
     // Start demanding active movement shortly after the tutorial, then
     // shift toward expert patterns without making the opening unavoidable.
-    const hardBase = Math.min(0.58, 0.14 + 0.52 * ease + pressure * 0.55);
-    const insaneBase = 0.025 + 0.14 * ease;
-    const easyBase = Math.max(0.14, 0.70 - 0.40 * ease - pressure * 0.65);
+    const hardBase = Math.min(0.58, 0.16 + 0.52 * ease + pressure * 0.55);
+    const insaneBase = 0.08 + 0.18 * ease;
+    const easyBase = Math.max(0.12, 0.68 - 0.40 * ease - pressure * 0.65);
     const medBase = Math.max(0, 1 - easyBase - hardBase - insaneBase);
 
     // Alternate intense and recovery stretches without changing total probability.
