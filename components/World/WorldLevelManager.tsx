@@ -7,7 +7,7 @@
 
 import React, { Suspense, useRef, useEffect } from 'react';
 import { useStore } from '../../store';
-import { GameStatus, GameObject, ObjectType, WormTypes, BacteriumTypes, VirusTypes, ImmuneTypes, MembraneTypes } from '../../types';
+import { GameMode, GameStatus, GameObject, ObjectType, WormTypes, BacteriumTypes, VirusTypes, ImmuneTypes, MembraneTypes } from '../../types';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
 import { useIsPlaying } from '../../hooks/useIsPlaying';
 import { DASH_DISTANCE_FACTOR, LANE_WIDTH, WIN_DISTANCE, SAFETY_CONFIG } from '../../constants';
@@ -49,6 +49,7 @@ import { BiomeDecorRenderer } from './BiomeDecorRenderer';
 import { getDynamicCullingManager } from '../../infrastructure/rendering/DynamicCullingManager';
 import { reachesDistanceFinish } from '../../core/gameplay/runMode';
 import { BioEventDirector } from '../../core/events/BioEventDirector';
+import { retainFinalApproachPickups } from '../../core/gameplay/finalApproach';
 
 export const WorldLevelManager: React.FC = React.memo(() => {
     const isPlaying = useIsPlaying();
@@ -78,6 +79,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
     const bioEventDirectorRef = useRef(new BioEventDirector());
     const lastDiagnosticDistanceRef = useRef(0);
     const diagnosticsFinishedRef = useRef(false);
+    const finalApproachCleanedRef = useRef(false);
 
     // Hooks
     const trackSystem = useTrackSystem();
@@ -86,7 +88,8 @@ export const WorldLevelManager: React.FC = React.memo(() => {
         hasStarted,
         objectsRef,
         obstaclesRef,
-        pickupsRef
+        pickupsRef,
+        totalDistanceRef
     );
 
     useEffect(() => {
@@ -122,6 +125,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
             bioEventDirectorRef.current.reset(runSeed);
             lastDiagnosticDistanceRef.current = 0;
             diagnosticsFinishedRef.current = false;
+            finalApproachCleanedRef.current = false;
         }
     }, [hasStarted, trackSystem]);
 
@@ -166,6 +170,24 @@ export const WorldLevelManager: React.FC = React.memo(() => {
 
                 if (!isValidNumber(totalDistanceRef.current)) {
                     totalDistanceRef.current = 0;
+                }
+
+                // Entering the Classic finish corridor is a one-way cleanup boundary.
+                // Release every active hazard/enemy from the shared pool before render
+                // classification, physics and warning-indicator updates for this frame.
+                const inClassicFinishCorridor =
+                    state.gameMode === GameMode.CLASSIC_3KM &&
+                    totalDistanceRef.current >= WIN_DISTANCE - 250;
+                if (inClassicFinishCorridor && !finalApproachCleanedRef.current) {
+                    objectsRef.current = retainFinalApproachPickups(
+                        objectsRef.current,
+                        object => gameObjectPool.release(object)
+                    );
+                    obstaclesRef.current.length = 0;
+                    specialObstaclesRef.current.length = 0;
+                    biologicEnemiesRef.current.length = 0;
+                    finalApproachCleanedRef.current = true;
+                    eventBus.emit('world:final-approach', { distance: totalDistanceRef.current });
                 }
 
                 // World flavor events are distance-driven and seeded; they never alter collision state.
