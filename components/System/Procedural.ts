@@ -14,6 +14,7 @@ import { CurveHelper } from '../../core/utils/CurveHelper';
 import { COIN_HAZARD_BUFFER, COIN_MIN_SPACING, coinTrailLane, entersSafeLane } from './SafeCourse';
 import { INTRO_END, INTRO_LESSONS } from './IntroCourse';
 import { calculateEndlessDifficulty, calculatePatternDifficultyWeights } from '../../core/endless/EndlessDifficultyDirector';
+import { endlessPerformanceTracker } from '../../core/endless/EndlessPerformanceTracker';
 
 // At the maximum effective speed (45 m/s), 38m leaves ~0.84s between
 // obstacle waves while allowing the harder patterns to demand faster actions.
@@ -113,7 +114,7 @@ export class ProceduralSystem {
      * Easy → Medium → Hard нарастают непрерывно, без резких скачков.
      */
     private getDifficultyProbabilities(dist: number) {
-        const state = calculateEndlessDifficulty(dist);
+        const state = calculateEndlessDifficulty(dist, endlessPerformanceTracker.getSample());
         const eventPressure = this.getObstacleWaveIntensityAt(dist) * 0.25;
         return calculatePatternDifficultyWeights(dist, state.intensity, eventPressure);
     }
@@ -272,7 +273,7 @@ export class ProceduralSystem {
                     if (!isIntro) {
                         const at = -z + this.distanceOffset;
                         const gap = at - this.lastWaveDistance;
-                        const requiredGap = Math.max(MIN_WAVE_GAP, calculateEndlessDifficulty(at).minimumWaveGap);
+                        const requiredGap = Math.max(MIN_WAVE_GAP, calculateEndlessDifficulty(at, endlessPerformanceTracker.getSample()).minimumWaveGap);
                         if (gap !== 0 && gap < requiredGap) return;
                         this.lastWaveDistance = at;
                     }
