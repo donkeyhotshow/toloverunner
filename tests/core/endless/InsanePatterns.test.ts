@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PATTERNS, PatternDifficulty } from '../../../components/System/PatternDefinitions';
 
 describe('INSANE endless patterns', () => {
-    it('contains three all-lane action sequences', () => {
+    it('contains five all-lane action sequences', () => {
         const ids = PATTERNS.filter(p => p.difficulty === PatternDifficulty.INSANE).map(p => p.id);
         expect(ids).toEqual(expect.arrayContaining(['insane_all_lane_jump_slide','insane_all_lane_slide_jump','insane_jump_slide_jump','insane_slide_jump_slide','insane_jump_slide']));
     });
