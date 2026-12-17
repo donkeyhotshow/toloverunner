@@ -28,10 +28,11 @@ describe('EndlessDifficultyDirector', () => {
         const early = calculatePatternDifficultyWeights(1000, calculateEndlessDifficulty(1000).intensity);
         const mid = calculatePatternDifficultyWeights(3000, calculateEndlessDifficulty(3000).intensity);
         const total = Object.values(mid).reduce((sum, weight) => sum + weight, 0);
-        expect(early.hard + early.insane).toBeGreaterThan(0.2);
+        expect(early.hard + early.insane).toBeGreaterThan(0.25);
         expect(mid.hard + mid.insane).toBeGreaterThan(0.45);
         expect(mid.hard + mid.insane).toBeGreaterThan(early.hard + early.insane);
-        expect(mid.med).toBeGreaterThanOrEqual(0);
+        expect(early.easy).toBeLessThan(0.75);
+        expect(mid.easy).toBeLessThan(0.5);
         expect(total).toBeCloseTo(1, 10);
     });
 
