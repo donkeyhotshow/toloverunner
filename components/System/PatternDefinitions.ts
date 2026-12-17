@@ -246,6 +246,26 @@ export const PATTERNS: PatternDef[] = [
             { type: 'GENE', lane: 0, zOffset: 132 },
         ],
     },
+    {
+        id: 'insane_slide_jump_slide',
+        difficulty: PatternDifficulty.INSANE,
+        length: 150,
+        items: [
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_SLIDE' as const, lane, zOffset: 14 })),
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_JUMP' as const, lane, zOffset: 60 })),
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_SLIDE' as const, lane, zOffset: 106 })),
+            { type: 'GENE', lane: 0, zOffset: 132 },
+        ],
+    },
+    {
+        id: 'insane_jump_slide',
+        difficulty: PatternDifficulty.INSANE,
+        length: 104,
+        items: [
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_JUMP' as const, lane, zOffset: 14 })),
+            ...[-1, 0, 1].map(lane => ({ type: 'OBSTACLE_SLIDE' as const, lane, zOffset: 60 })),
+        ],
+    },
 ];
 
 export const POWERUP_POOL = [
