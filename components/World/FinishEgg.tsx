@@ -5,6 +5,7 @@ import { useRef, useMemo, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Vector2, type Group } from 'three';
 import { visualDelta } from '../../utils/visualTime';
+import { WIN_DISTANCE } from '../../constants';
 import { GameStatus } from '../../types';
 import { useStore } from '../../store';
 import { InkOutline } from './InkOutline';
@@ -50,7 +51,8 @@ export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<numbe
         landmark.visible = true;
         landmark.position.z = distantEggZ(distanceRef.current);
         landmark.position.y = EGG_HEIGHT + Math.sin(t.current * 1.45) * 0.21;
-        const beaconScale = horizonEggScale(distanceRef.current);
+        const remainingDistance = Math.max(0, WIN_DISTANCE - distanceRef.current);
+        const beaconScale = horizonEggScale(remainingDistance);
         landmark.scale.setScalar(beaconScale + Math.sin(t.current * 2.1) * .008);
     });
 
