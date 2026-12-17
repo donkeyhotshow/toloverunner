@@ -1,6 +1,7 @@
 import { InkOutline } from './InkOutline';
 import React, { useRef, useMemo, useEffect } from 'react';
-import { Color, InstancedMesh, Object3D, MeshToonMaterial } from 'three';
+import { BufferGeometry, Color, ConeGeometry, IcosahedronGeometry, InstancedMesh, Object3D, MeshToonMaterial, Vector3 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 import { GameObject, ObjectType } from '../../types';
 import { WEAK_BACTERIUM } from '../../core/physics/slideKnockout';
@@ -14,7 +15,38 @@ const wormAngryColor = new Color('#FF654F');
 const wormBossColor = new Color('#F6C85F');
 const virusLowColor = new Color('#F2A541');
 const virusHighColor = new Color('#F04F67');
+
 const virusBossColor = new Color('#A94BE0');
+
+/** Low-poly capsid with a stable radial spike layout; built once, then instanced. */
+function createSpikedVirusGeometry(): BufferGeometry {
+    const parts: BufferGeometry[] = [new IcosahedronGeometry(0.78, 1)];
+    const up = new Vector3(0, 1, 0);
+    const spikeCount = 14;
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+    for (let i = 0; i < spikeCount; i++) {
+        const y = 1 - (2 * (i + 0.5)) / spikeCount;
+        const radius = Math.sqrt(Math.max(0, 1 - y * y));
+        const angle = i * goldenAngle;
+        const direction = new Vector3(Math.cos(angle) * radius, y, Math.sin(angle) * radius).normalize();
+        const spike = new ConeGeometry(0.13, 0.42, 6, 1);
+        const transform = new Object3D();
+        transform.position.copy(direction).multiplyScalar(0.78);
+        transform.quaternion.setFromUnitVectors(up, direction);
+        transform.updateMatrix();
+        spike.applyMatrix4(transform.matrix);
+        parts.push(spike);
+    }
+
+    const geometry = mergeGeometries(parts, false);
+    parts.forEach(part => part.dispose());
+    if (!geometry) throw new Error('Failed to merge spiked virus geometry');
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    return geometry;
+}
+
 import { getGeometryPool } from '../../infrastructure/rendering/GeometryPool';
 import { scheduleMatrixUpdate } from '../System/InstanceUpdateScheduler';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
@@ -49,7 +81,7 @@ export const BiologicEnemiesRenderer: React.FC<{
     // Reusable Geometries with LOD
     const wormBodyGeo = useMemo(() => geoPool.getDodecahedronGeometry(1.0, 0), [geoPool]); // Dodecahedron doesn't scale segments easily here
     const bacteriaBodyGeo = useMemo(() => geoPool.getDodecahedronGeometry(1, 0), [geoPool]);
-    const virusGeo = useMemo(() => geoPool.getIcosahedronGeometry(1, 1), [geoPool]);
+    const virusGeo = useMemo(() => createSpikedVirusGeometry(), []);
     const immuneCellGeo = useMemo(() => geoPool.getSphereGeometry(
         1,
         Math.max(16, Math.round(16 * segmentsMultiplier)),
@@ -107,7 +139,7 @@ export const BiologicEnemiesRenderer: React.FC<{
         return () => {
             geoPool.release(wormBodyGeo);
             geoPool.release(bacteriaBodyGeo);
-            geoPool.release(virusGeo);
+            virusGeo.dispose();
             geoPool.release(immuneCellGeo);
             geoPool.release(membraneGeo);
             geoPool.release(eyeGeo);
