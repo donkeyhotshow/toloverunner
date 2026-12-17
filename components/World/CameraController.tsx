@@ -9,7 +9,7 @@
 import React, { useRef, useEffect } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { useThree } from '@react-three/fiber';
-import { Vector3, PerspectiveCamera } from 'three';
+import { Vector3, PerspectiveCamera, Quaternion } from 'three';
 import { useStore } from '../../store';
 import { GameStatus } from '../../types';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
@@ -50,6 +50,11 @@ const CameraController: React.FC = () => {
   const dutchResetTimerB = useRef(0);
   const playerPosRef = useRef(new Vector3());
   const currentPos = useRef(new Vector3());
+  const startupStartPosition = useRef(new Vector3());
+  const startupStartQuaternion = useRef(new Quaternion());
+  const startupTargetQuaternion = useRef(new Quaternion());
+  const startupTransitionElapsed = useRef(0);
+  const startupTransitionActive = useRef(false);
   const cameraInitialized = useRef(false);
   const targetPos = useRef(new Vector3());
   const shakeDirection = useRef(new Vector3());
@@ -59,6 +64,8 @@ const CameraController: React.FC = () => {
   useEffect(() => useStore.subscribe((next, prev) => {
     if (next.status !== prev.status && next.status === GameStatus.COUNTDOWN) {
       cameraInitialized.current = false;
+      startupTransitionActive.current = false;
+      startupTransitionElapsed.current = 0;
       aimOffset.current.set(0, 0, 0);
       dutchTilt.current = targetDutchTilt.current = 0;
       dutchResetTimerA.current = dutchResetTimerB.current = 0;
@@ -185,8 +192,20 @@ const CameraController: React.FC = () => {
 
       // Start in the chase position, not inside the character at the origin.
       if (!cameraInitialized.current) {
-        currentPos.current.copy(targetPos.current);
+        // Preserve the portrait opening pose, then orbit into chase framing over 0.5 s.
+        startupStartPosition.current.copy(camera.position);
+        startupStartQuaternion.current.copy(camera.quaternion);
+        currentPos.current.copy(camera.position);
+        startupTransitionElapsed.current = 0;
+        startupTransitionActive.current = !reduceMotion;
         cameraInitialized.current = true;
+      }
+      if (startupTransitionActive.current) {
+        startupTransitionElapsed.current = Math.min(0.5, startupTransitionElapsed.current + delta);
+        const t = startupTransitionElapsed.current / 0.5;
+        const eased = t * t * (3 - 2 * t);
+        currentPos.current.lerpVectors(startupStartPosition.current, targetPos.current, eased);
+        if (t >= 1) startupTransitionActive.current = false;
       } else {
         const current = currentPos.current;
         current.x = damp(current.x, targetPos.current.x, 11, delta);
@@ -232,6 +251,12 @@ const CameraController: React.FC = () => {
         currentPos.current.z - RUNNER_CHASE.aimDepth
       );
       camera.lookAt(lookAtTarget.current);
+      if (startupTransitionActive.current) {
+        startupTargetQuaternion.current.copy(camera.quaternion);
+        const t = startupTransitionElapsed.current / 0.5;
+        const eased = t * t * (3 - 2 * t);
+        camera.quaternion.copy(startupStartQuaternion.current).slerp(startupTargetQuaternion.current, eased);
+      }
       if (!reduceMotion) camera.rotation.z += dutchTilt.current;
     };
 
