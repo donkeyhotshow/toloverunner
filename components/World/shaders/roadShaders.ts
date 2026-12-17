@@ -62,18 +62,18 @@ export const roadFragmentShader = /* glsl */ `
     float lane = vUv.x * max(uLanes, 1.0);
     float lineDistance = abs(lane - floor(lane + 0.5));
     float aa = clamp(fwidth(lane), 0.006, 0.11);
-    float laneLine = 1.0 - smoothstep(0.014, 0.028 + aa, lineDistance);
+    float laneLine = 1.0 - smoothstep(0.010, 0.024 + aa, lineDistance);
     float dashWave = fract(track / 6.4);
     float dash = smoothstep(0.05, 0.14, dashWave) * (1.0 - smoothstep(0.58, 0.70, dashWave));
     float edge = 1.0 - smoothstep(0.0, 0.024, min(vUv.x, 1.0 - vUv.x));
     float warningPhase = fract(track / 11.0);
     float reflectors = smoothstep(0.12, 0.18, warningPhase) * (1.0 - smoothstep(0.27, 0.33, warningPhase));
     float softLine = 1.0 - smoothstep(0.03, 0.11 + aa, lineDistance);
-    float laneLight = laneLine * (0.15 + dash * 0.45);
-    float laneInk = 1.0 - smoothstep(0.037, 0.050 + aa, lineDistance);
+    float laneLight = laneLine * (0.26 + dash * 0.58);
+    float laneInk = 1.0 - smoothstep(0.031, 0.046 + aa, lineDistance);
     float edgeInk = 1.0 - smoothstep(0.017, 0.043, min(vUv.x, 1.0 - vUv.x));
-    col = mix(col, ink, max(laneInk * (0.24 + dash * 0.62), edgeInk * 0.94));
-    col = mix(col, uAccent, max(laneLight + softLine * dash * 0.055, edge * (0.44 + 0.24 * reflectors)) * (1.0 - 0.40 * depthFade));
+    col = mix(col, ink, max(laneInk * (0.36 + dash * 0.58), edgeInk * 0.94));
+    col = mix(col, uAccent, max(laneLight + softLine * dash * 0.085, edge * (0.50 + 0.28 * reflectors)) * (1.0 - 0.32 * depthFade));
     gl_FragColor = vec4(mix(col, uFogColor, smoothstep(25.0, 100.0, vViewDepth)), 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
