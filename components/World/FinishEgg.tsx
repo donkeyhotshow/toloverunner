@@ -48,7 +48,7 @@ export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<numbe
         // the only approach animation once the finish state begins.
         if (status === GameStatus.FINISHING || status === GameStatus.VICTORY) return;
         landmark.visible = true;
-        landmark.position.z = distantEggZ(0, WIN_DISTANCE);
+        landmark.position.z = distantEggZ(distanceRef.current);
         landmark.position.y = EGG_HEIGHT + Math.sin(t.current * 1.45) * 0.21;
         landmark.scale.setScalar(EGG_HORIZON_SCALE + Math.sin(t.current * 2.1) * .016);
     });
