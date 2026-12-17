@@ -7,7 +7,7 @@
  * EnhancedControls (mounted in App.tsx) owns all input handling.
  */
 
-import React, { useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { useStore } from '../../store';
 import { GameStatus } from '../../types';
 
@@ -37,14 +37,16 @@ export const SceneController: React.FC = () => {
       {/* The menu has no simulation callbacks to run. */}
       {!showWorld && <MenuBackdrop />}
       {showWorld && <GameLoopRunner />}
-      {showWorld && <Environment />}
-      {showWorld && <LODController />}
-      {showWorld && <PlayerController key={runKey} visible={true} speed={speed} />}
-      {showWorld && <CameraController key={`camera-${runKey}`} />}
-      {showWorld && <FinishDirector key={`finish-${runKey}`} />}
-      {showWorld && <WorldLevelManager key={`world-${runKey}`} />}
-      {showWorld && <SlideKnockoutEffect key={`knockouts-${runKey}`} />}
-      <RemotePlayer />
+      {/* Keep the scene controller and its frame-driven systems mounted even if
+          an environment, enemy, or remote-player asset suspends while loading. */}
+      {showWorld && <Suspense fallback={null}><Environment /></Suspense>}
+      {showWorld && <Suspense fallback={null}><LODController /></Suspense>}
+      {showWorld && <Suspense fallback={null}><PlayerController key={runKey} visible={true} speed={speed} /></Suspense>}
+      {showWorld && <Suspense fallback={null}><CameraController key={`camera-${runKey}`} /></Suspense>}
+      {showWorld && <Suspense fallback={null}><FinishDirector key={`finish-${runKey}`} /></Suspense>}
+      {showWorld && <Suspense fallback={null}><WorldLevelManager key={`world-${runKey}`} /></Suspense>}
+      {showWorld && <Suspense fallback={null}><SlideKnockoutEffect key={`knockouts-${runKey}`} /></Suspense>}
+      <Suspense fallback={null}><RemotePlayer /></Suspense>
     </>
   );
 };
