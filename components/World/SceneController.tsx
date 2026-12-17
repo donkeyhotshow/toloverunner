@@ -44,7 +44,7 @@ export const SceneController: React.FC = () => {
       {showWorld && <Suspense fallback={null}><PlayerController key={runKey} visible={true} speed={speed} /></Suspense>}
       {showWorld && <Suspense fallback={null}><CameraController key={`camera-${runKey}`} /></Suspense>}
       {showWorld && <Suspense fallback={null}><FinishDirector key={`finish-${runKey}`} /></Suspense>}
-      {showWorld && <Suspense fallback={null}><WorldLevelManager key={`world-${runKey}`} /></Suspense>}
+      {showWorld && <WorldLevelManager key={`world-${runKey}`} />}
       {showWorld && <Suspense fallback={null}><SlideKnockoutEffect key={`knockouts-${runKey}`} /></Suspense>}
       <Suspense fallback={null}><RemotePlayer /></Suspense>
     </>
