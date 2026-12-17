@@ -249,7 +249,7 @@ export const BiologicEnemiesRenderer: React.FC<{
                     bacteriaMeshRef.current?.setColorAt(bacteriaCount, bacteriaColor);
                     bacteriaMeshRef.current?.setMatrixAt(bacteriaCount++, _dummy.matrix);
                 }
-                else if (type === ObjectType.VIRUS_KILLER_LOW || type === ObjectType.VIRUS_KILLER_HIGH || type === ObjectType.VIRUS_KILLER) {
+                else if ((type as ObjectType) === ObjectType.VIRUS_KILLER_LOW || type === ObjectType.VIRUS_KILLER_HIGH || type === ObjectType.VIRUS_KILLER) {
                     if (virusCount >= MAX_COUNT) continue;
 
                     if (type === ObjectType.VIRUS_KILLER_HIGH) {
