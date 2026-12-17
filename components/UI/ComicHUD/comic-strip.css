@@ -481,6 +481,6 @@
   .strip-powerup { min-width: 48px; font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .strip-hearts svg, .strip-pause, .strip-dash { transition: none; }
-  .strip-combo, .strip-powerup { animation: none; }
+  .strip-hearts svg, .strip-pause, .strip-dash, .strip-progress > span { transition: none; }
+  .strip-combo, .strip-powerup, .strip-quip { animation: none; }
 }
