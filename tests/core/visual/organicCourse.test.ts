@@ -1,23 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { INTRO_END } from "../../../components/System/IntroCourse";
-import { EGG_MIN_DISTANCE, EGG_START_DISTANCE, eggApproach, distantEggZ } from '../../../components/World/organicCourse';
+import { EGG_START_DISTANCE, distantEggZ } from '../../../components/World/organicCourse';
 import { createComicVirus } from '../../../components/World/comicVirusGeometry';
 import { ProceduralSystem } from '../../../components/System/Procedural';
 import { TYPE_MAP_KEYS } from '../../../components/System/PatternDefinitions';
 import { BiomeType } from '../../../types';
 
 describe('organic comic course', () => {
-  it('shows the egg only over the final 200m and keeps it ahead of the runner', () => {
-    expect(eggApproach(0)).toBe(0);
-    expect(eggApproach(2800)).toBe(0);
-    expect(eggApproach(2801)).toBeGreaterThan(0);
-    expect(distantEggZ(0)).toBe(-EGG_START_DISTANCE);
-    expect(distantEggZ(2900)).toBeGreaterThan(distantEggZ(2801));
-    expect(distantEggZ(3000)).toBe(-EGG_MIN_DISTANCE);
-    expect(distantEggZ(100_000)).toBe(-EGG_MIN_DISTANCE);
-    expect(distantEggZ(NaN)).toBe(-EGG_START_DISTANCE);
-    expect(eggApproach(6, 12)).toBe(0);
-    expect(eggApproach(11, 12)).toBeGreaterThan(0);
+  it('keeps the egg visible at a fixed horizon distance until the finish choreography', () => {
+    const horizon = -EGG_START_DISTANCE;
+    expect(distantEggZ(0)).toBe(horizon);
+    expect(distantEggZ(2800)).toBe(horizon);
+    expect(distantEggZ(2999)).toBe(horizon);
+    expect(distantEggZ(3000)).toBe(horizon);
+    expect(distantEggZ(100_000)).toBe(horizon);
+    expect(distantEggZ(NaN)).toBe(horizon);
+    expect(distantEggZ(0, 12)).toBe(horizon);
+    expect(distantEggZ(11, 12)).toBe(horizon);
   });
 
   it('builds finite meshes with four ink color layers', () => {
