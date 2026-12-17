@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Heart, Pause } from 'lucide-react';
 import { useStore } from '../../../store';
 import { WIN_DISTANCE } from '../../../constants';
@@ -30,12 +30,25 @@ export const ComicTopBar: React.FC = () => {
     const remaining = Math.max(0, WIN_DISTANCE - distance);
     const progressGoal = isEndless ? 1000 : WIN_DISTANCE;
     const progressDistance = isEndless ? distance % progressGoal : Math.min(distance, progressGoal);
+    const previousLives = useRef(lives);
+    const [lostHeartIndex, setLostHeartIndex] = useState(-1);
+    useEffect(() => {
+        const lostHeart = lives < previousLives.current;
+        previousLives.current = lives;
+        if (!lostHeart) return undefined;
+        const reveal = window.setTimeout(() => setLostHeartIndex(lives), 0);
+        const clear = window.setTimeout(() => setLostHeartIndex(-1), 320);
+        return () => {
+            window.clearTimeout(reveal);
+            window.clearTimeout(clear);
+        };
+    }, [lives]);
 
     return (
         <header className="strip-hud" aria-label="Перебіг забігу">
             <div className="strip-score strip-paper" data-testid="score-panel">
                 <small>Рахунок</small>
-                <strong data-testid="score" aria-label={readableScore.format(score)} title={readableScore.format(score)}>
+                <strong key={score} className="strip-score-value" data-testid="score" aria-label={readableScore.format(score)} title={readableScore.format(score)}>
                     {(score >= 100000 ? compactScore : readableScore).format(score)}
                 </strong>
                 {multiplier > 1 && <small className="strip-multiplier" data-testid="score-multiplier">×{multiplier}</small>}
@@ -51,7 +64,7 @@ export const ComicTopBar: React.FC = () => {
                 </div>
                 <div data-testid="health" className="strip-hearts" role="img" aria-label={`Життя: ${lives} з ${maxLives}`}>
                     {Array.from({ length: Math.min(10, Math.max(1, maxLives)) }, (_, i) => (
-                        <Heart key={i} size={14} fill={i < lives ? '#ef526d' : 'none'}
+                        <Heart key={i} className={i === lostHeartIndex ? 'strip-heart-hit' : undefined} size={14} fill={i < lives ? '#ef526d' : 'none'}
                             color={i < lives ? '#211020' : '#775d6a'} strokeWidth={2.3} aria-hidden="true" />
                     ))}
                 </div>

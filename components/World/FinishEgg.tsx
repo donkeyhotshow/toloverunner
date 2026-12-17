@@ -5,10 +5,11 @@ import { useRef, useMemo, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Vector2, type Group } from 'three';
 import { visualDelta } from '../../utils/visualTime';
+import { WIN_DISTANCE } from '../../constants';
 import { GameStatus } from '../../types';
 import { useStore } from '../../store';
 import { InkOutline } from './InkOutline';
-import { distantEggZ, EGG_HEIGHT, EGG_HORIZON_SCALE } from './organicCourse';
+import { distantEggZ, EGG_HEIGHT, EGG_HORIZON_SCALE, finishEggApproachProgress, horizonEggScale } from './organicCourse';
 import { EGG_MOUTH_Y, EGG_MOUTH_Z } from './finishChoreography';
 
 const profile = [
@@ -48,9 +49,13 @@ export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<numbe
         // the only approach animation once the finish state begins.
         if (status === GameStatus.FINISHING || status === GameStatus.VICTORY) return;
         landmark.visible = true;
-        landmark.position.z = distantEggZ(distanceRef.current);
-        landmark.position.y = EGG_HEIGHT + Math.sin(t.current * 1.45) * 0.21;
-        landmark.scale.setScalar(EGG_HORIZON_SCALE + Math.sin(t.current * 2.1) * .016);
+        const remainingDistance = Math.max(0, WIN_DISTANCE - distanceRef.current);
+        const approach = finishEggApproachProgress(remainingDistance);
+        const beaconScale = horizonEggScale(remainingDistance, WIN_DISTANCE);
+        const bob = Math.sin(t.current * 1.45) * 0.21 * (1 - approach);
+        landmark.position.z = distantEggZ(distanceRef.current) + ( -42 - distantEggZ(distanceRef.current)) * approach;
+        landmark.position.y = EGG_HEIGHT + (3.8 - EGG_HEIGHT) * approach + bob;
+        landmark.scale.setScalar(beaconScale + (1.1 - beaconScale) * approach + Math.sin(t.current * 2.1) * .006);
     });
 
     return (

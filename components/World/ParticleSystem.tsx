@@ -105,14 +105,14 @@ export const ParticleSystem: React.FC = () => {
         p.pos.set(px, py, pz);
         p.color.set(color || 'white');
 
-        const spd = type === 'hit' ? 6 : type === 'combat-kill' ? 12 : type === 'powerup' ? 3 : 2;
+        const spd = type === 'collect-flash' ? 0.45 : type === 'hit' ? 6 : type === 'combat-kill' ? 12 : type === 'powerup' ? 3 : 2;
         p.vel.set(
           (Math.random() - 0.5) * spd,
           (Math.random() - 0.5) * (spd * 0.8),
           (Math.random() - 0.5) * spd
         );
-        p.maxLife = type === 'hit' ? 0.5 : type === 'combat-kill' ? 0.4 : type === 'powerup' ? 0.6 : 0.4;
-        p.scale = type === 'combat-kill' ? 0.6 + Math.random() * 0.5 : 0.5 + Math.random() * 0.3;
+        p.maxLife = type === 'collect-flash' ? 0.14 : type === 'hit' ? 0.5 : type === 'combat-kill' ? 0.4 : type === 'powerup' ? 0.6 : 0.4;
+        p.scale = type === 'collect-flash' ? 1.35 : type === 'combat-kill' ? 0.6 + Math.random() * 0.5 : 0.5 + Math.random() * 0.3;
         p.color.set(color || (type === 'combat-kill' ? '#00ffff' : '#ffffff'));
 
         spawned++;

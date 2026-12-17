@@ -15,6 +15,12 @@ export const ASCENT_GRAVITY_MULTIPLIER = 1.15;
 export const FALL_GRAVITY_MULTIPLIER = 2;
 export const JUMP_FORCE_Y = 18;
 export const DOUBLE_JUMP_FORCE = 16;
+export const INPUT_BUFFER_SECONDS = 0.12;
+export const COYOTE_TIME_SECONDS = 0.12;
+export const APEX_HANG_SECONDS = 0.075;
+export const APEX_HANG_VELOCITY = 2.4;
+export const APEX_HANG_GRAVITY_MULTIPLIER = 0.24;
+export const FAST_FALL_VELOCITY = -27;
 
 export const PLAYER_PHYSICS = {
     SPRING_STIFFNESS: 280,

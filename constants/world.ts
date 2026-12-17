@@ -43,15 +43,15 @@ export const BIOME_CONFIG: Record<BiomeType, BiomeConfig> = {
   },
   [BiomeType.BIO_JUNGLE]: {
     color: '#0a2a1a', fogDensity: 0.005, roadColor: '#1a4d2a', wallColor: '#1a3d2a',
-    glowColor: '#405d37', accentColor: '#8EAD23', ambientColor: '#738B55', fogColor: '#0a2a1a',
+    glowColor: '#3B5135', accentColor: '#7E9630', ambientColor: '#6D7D51', fogColor: '#0a2a1a',
   },
   [BiomeType.VEIN_TUNNEL]: {
     color: '#2a0a1a', fogDensity: 0.006, roadColor: '#4d1a2a', wallColor: '#3d1a2a',
     glowColor: '#5d3740', accentColor: '#AD2337', ambientColor: '#8B5573', fogColor: '#2a0a1a',
   },
   [BiomeType.EGG_ZONE]: {
-    color: '#2a2a0a', fogDensity: 0.003, roadColor: '#4d4d1a', wallColor: '#3d3d2a',
-    glowColor: '#5d5d37', accentColor: '#D4AD23', ambientColor: '#8B8B55', fogColor: '#2a2a0a',
+    color: '#24240f', fogDensity: 0.003, roadColor: '#45452b', wallColor: '#34342b',
+    glowColor: '#45412D', accentColor: '#9F8744', ambientColor: '#6D684A', fogColor: '#252510',
   },
   [BiomeType.SPERM_DUCT]: {
     color: '#1a1a2a', fogDensity: 0.004, roadColor: '#2a2a4d', wallColor: '#2a2a3d',

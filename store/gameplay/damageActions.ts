@@ -81,7 +81,7 @@ export function createDamageActions(set: Set, get: Get) {
                     ),
                     // Invincibility frames only when the player survives the hit
                     isInvincible: !dying,
-                    invincibilityTimer: dying ? 0 : 2.5,
+                    invincibilityTimer: dying ? 0 : 1.5,
                     nearestEnemyDistance: 999,
                     ...(dying ? { deathTimer: 1.0 } : {}),
                 };

@@ -1,12 +1,12 @@
 import { useRef } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { useFrame } from '@react-three/fiber';
-import { Matrix4, PerspectiveCamera, Quaternion, Vector3, type Mesh, type Object3D } from 'three';
+import { Matrix4, PerspectiveCamera, Quaternion, ShaderMaterial, Vector3, type Mesh, type Object3D } from 'three';
 import { useStore } from '../../store';
 import { GameStatus } from '../../types';
 import { eventBus } from '../../utils/eventBus';
 import { blend, visualDelta } from '../../utils/visualTime';
-import { FINISH_DURATION, FINISH_DIVE_DURATION, eggAfterSwallow, finishChoreography } from './finishChoreography';
+import { FINISH_DURATION, FINISH_DIVE_DURATION, eggAfterSwallow, finishChoreography, finishShadowOpacity } from './finishChoreography';
 import { ROAD_SURFACE_Y } from './trackLayout';
 
 type Shot = {
@@ -17,6 +17,7 @@ type Shot = {
     eyes: Object3D[];
     eyeStartScales: number[];
     shadow?: Mesh;
+    shadowBaseOpacity: number;
     eggZ: number;
     eggY: number;
     eggStartScale: number;
@@ -73,10 +74,14 @@ export function FinishDirector() {
             runner.getWorldPosition(temp.origin);
             head?.getWorldPosition(temp.head);
             const eyes = [-1, 1].map(side => egg.getObjectByName(`EggExpression${side}`)).filter((obj): obj is Object3D => Boolean(obj));
+            const shadow = runner.getObjectByName('RunnerContactShadow') as Mesh | undefined;
+            const shadowMaterial = shadow?.material as ShaderMaterial | undefined;
+            const shadowOpacityUniform = shadowMaterial?.uniforms?.uOpacity as { value: number } | undefined;
             shot.current = {
                 egg, runner, pose, eyes, eyeStartScales: eyes.map(eye => eye.scale.y),
                 mouth: egg.getObjectByName('EggMouth'),
-                shadow: runner.getObjectByName('RunnerContactShadow') as Mesh | undefined,
+                shadow,
+                shadowBaseOpacity: shadowOpacityUniform?.value ?? 0.81,
                 eggZ: egg.position.z, eggY: egg.position.y, eggStartScale: egg.scale.x,
                 runnerX: runner.position.x, runnerY: runner.position.y,
                 headCenterY: head ? temp.head.y - temp.origin.y : .44,
@@ -108,10 +113,17 @@ export function FinishDirector() {
         s.runner.position.set(frame.runnerX, frame.runnerY, frame.runnerZ);
         s.runner.scale.setScalar(Math.max(.001, frame.runnerScale));
         s.runner.visible = frame.runnerScale > .018;
-        if (s.shadow && frame.runnerScale > .018) {
-            s.shadow.position.y = (ROAD_SURFACE_Y + .009 - frame.runnerY) / frame.runnerScale;
-            const grow = 1 + Math.min(.32, Math.max(0, frame.runnerY) * .15);
-            s.shadow.scale.x = s.shadow.scale.y = grow;
+        if (s.shadow) {
+            const shadowMaterial = s.shadow.material as ShaderMaterial;
+            const opacityUniform = shadowMaterial.uniforms?.uOpacity as { value: number } | undefined;
+            if (opacityUniform) {
+                opacityUniform.value = finishShadowOpacity(s.shadowBaseOpacity, frame.runnerScale);
+            }
+            if (frame.runnerScale > .018) {
+                s.shadow.position.y = (ROAD_SURFACE_Y + .009 - frame.runnerY) / frame.runnerScale;
+                const grow = 1 + Math.min(.32, Math.max(0, frame.runnerY) * .15);
+                s.shadow.scale.x = s.shadow.scale.y = grow;
+            }
         }
         if (s.pose) {
             s.pose.position.set(0, blend(s.poseY, 0, frame.lensBlend), blend(s.poseZ, 0, frame.lensBlend));
@@ -138,6 +150,7 @@ export function FinishDirector() {
         if (frame.entered && !s.entered) {
             s.entered = true;
             performance.mark('tolove:egg-entry');
+            if (typeof window !== 'undefined') window.dispatchEvent(new Event('tolove:egg-entry'));
             eventBus.emit('system:play-sound', { sound: 'squish', volume: .6 });
         }
         if (s.elapsed >= FINISH_DURATION) {

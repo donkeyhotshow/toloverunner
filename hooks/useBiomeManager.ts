@@ -4,7 +4,7 @@ import { Color } from 'three';
 import { useStore } from '../store';
 import { BiomeType } from '../types';
 import { BIOME_CONFIG } from '../constants';
-import { BIOME_TRANSITION_SECONDS, smoothstepTransition } from '../core/visual/biomeTransition';
+import { BIOME_TRANSITION_METERS, smoothstepTransition } from '../core/visual/biomeTransition';
 
 const _scratchColors = {
     primary: new Color(),
@@ -79,7 +79,9 @@ export function useBiomeTransition() {
         const next = BIOME_CONFIG[targetBiomeRef.current];
 
         if (progress < 1) {
-            const nextProgress = Math.min(1, progress + Math.max(0, delta) / BIOME_TRANSITION_SECONDS);
+            const speed = Math.max(0, useStore.getState().speed);
+            const traveledMeters = Math.max(0, delta) * speed;
+            const nextProgress = Math.min(1, progress + traveledMeters / BIOME_TRANSITION_METERS);
             const easedProgress = smoothstepTransition(nextProgress);
             const start = transitionStartColors.current;
 

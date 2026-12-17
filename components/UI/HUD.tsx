@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useStore } from '../../store';
 import { GameStatus } from '../../types';
 import { useIsGameActive } from '../../hooks/useIsPlaying';
@@ -20,6 +20,27 @@ import { ShopScreen } from './HUD/ShopScreen';
 import { MainMenuScreen } from './HUD/MainMenuScreen';
 import { ComicMoments } from './ComicHUD/ComicMoments';
 import './ComicHUD/comic-strip.css';
+
+const FinishCinematicControls: React.FC<{ onSkip: () => void }> = ({ onSkip }) => {
+    const [canSkip, setCanSkip] = useState(false);
+    useEffect(() => {
+        let timer: number | undefined;
+        const revealAfterReaction = () => {
+            timer = window.setTimeout(() => setCanSkip(true), 1500);
+        };
+        window.addEventListener('tolove:egg-entry', revealAfterReaction, { once: true });
+        return () => {
+            window.removeEventListener('tolove:egg-entry', revealAfterReaction);
+            if (timer !== undefined) window.clearTimeout(timer);
+        };
+    }, []);
+    return (
+        <div className="finish-caption" data-testid="finish-cinematic">
+            <strong className="strip-paper">Фініш!</strong>
+            {canSkip && <button type="button" className="strip-paper" onClick={onSkip}>До результату</button>}
+        </div>
+    );
+};
 
 const ScreenTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <div className="w-full h-full flex items-center justify-center pointer-events-auto strip-screen-transition">
@@ -90,10 +111,7 @@ export const HUD: React.FC = React.memo(() => {
                 )}
 
                 {status === GameStatus.FINISHING && (
-                    <div className="finish-caption" data-testid="finish-cinematic">
-                        <strong className="strip-paper">Фініш!</strong>
-                        <button type="button" className="strip-paper" onClick={skipFinish}>До результату</button>
-                    </div>
+                    <FinishCinematicControls onSkip={skipFinish} />
                 )}
 
                 {status === GameStatus.VICTORY && (

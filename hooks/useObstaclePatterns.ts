@@ -10,6 +10,7 @@ import { useStore } from '../store';
 import { patternIntegrator } from '../core/patterns/PatternIntegrator';
 import { obstaclePatternGenerator } from '../core/patterns/ObstaclePatternGenerator';
 import { GameObject, PatternCategory } from '../types';
+import { WIN_DISTANCE } from '../constants';
 
 export const useObstaclePatterns = () => {
   const isInitializedRef = useRef(false);
@@ -42,6 +43,8 @@ export const useObstaclePatterns = () => {
     chunkLength: number
   ): GameObject[] => {
     try {
+      // Keep the final 250 m clear so the player can read and complete the egg approach.
+      if (distance >= WIN_DISTANCE - 250) return [];
       return patternIntegrator.generateChunkWithPatterns(
         chunkStart,
         chunkLength,
@@ -53,7 +56,7 @@ export const useObstaclePatterns = () => {
       console.error('Error generating chunk with patterns:', error);
       return [];
     }
-  }, [speed, score, combo]);
+  }, [speed, score, combo, distance]);
 
   /**
    * Получает статистику системы паттернов

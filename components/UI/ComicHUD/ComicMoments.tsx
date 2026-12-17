@@ -3,7 +3,7 @@ import { useStore } from '../../../store';
 import { eventBus } from '../../../utils/eventBus';
 import { GameStatus } from '../../../types';
 
-const CALLOUT_MS = 2200;
+const CALLOUT_MS = 1000;
 type Kind = 'aside' | 'timing' | 'impact' | 'record';
 const priority: Record<Kind, number> = { aside: 0, timing: 1, impact: 2, record: 3 };
 
@@ -131,8 +131,7 @@ export function ComicMoments() {
     if (!item) return null;
     return (
         <div className="strip-callout-slot" role="status" aria-live="polite" aria-atomic="true"
-            data-testid="comic-context-panel">
-            <span className="strip-quip-header" aria-hidden="true">ПОДІЯ</span>
+            data-testid="comic-context-panel" style={{ pointerEvents: 'none' }}>
             <div key={item.key} className="strip-quip strip-paper"
                 data-testid="comic-quip" data-kind={item.kind}>
                 {item.text}

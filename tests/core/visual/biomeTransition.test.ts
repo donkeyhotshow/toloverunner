@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { BIOME_TRANSITION_SECONDS, smoothstepTransition } from '../../../core/visual/biomeTransition';
+import { BIOME_TRANSITION_METERS, smoothstepTransition } from '../../../core/visual/biomeTransition';
 
 describe('biome transition timing', () => {
-    it('uses a deliberate multi-second blend window', () => {
-        expect(BIOME_TRANSITION_SECONDS).toBe(4.2);
+    it('blends adjacent biome palettes over 135 meters', () => {
+        expect(BIOME_TRANSITION_METERS).toBe(135);
     });
 
     it('smooths both ends of the transition without overshooting', () => {

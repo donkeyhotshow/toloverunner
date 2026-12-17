@@ -232,9 +232,14 @@ export const useGamePhysics = () => {
 
                         if (distSq < magnetRadius * magnetRadius) {
                             const dist = Math.sqrt(distSq);
-                            const pull = (1.0 - dist / magnetRadius) * pullStrength * dt;
+                            const proximity = Math.max(0, 1.0 - dist / magnetRadius);
+                            // Exponential damping avoids overshoot at high speed. The
+                            // small sine lift makes pickups follow a shallow arc into
+                            // the runner instead of sliding flat along the road.
+                            const pull = Math.min(0.92, 1 - Math.exp(-pullStrength * proximity * dt));
+                            const arcHeight = Math.sin(proximity * Math.PI) * 0.42;
                             obj.position[0] += dx * pull;
-                            obj.position[1] += dy * pull;
+                            obj.position[1] += (py + arcHeight - oy) * pull;
                             obj.position[2] += dz * pull;
                         }
                     }
@@ -406,7 +411,7 @@ export const useGamePhysics = () => {
                         position: [obj.position[0], obj.position[1], obj.position[2] + totalDistanceRef.current],
                         color: isValuable ? '#00FFFF' : '#FFD700',
                         type: 'powerup',
-                        count: isValuable ? 20 : 10
+                        count: isValuable ? 20 : obj.type === ObjectType.COIN ? 0 : 10
                     });
 
                 // Batch all collection events
@@ -422,8 +427,14 @@ export const useGamePhysics = () => {
                             position: [obj.position[0], obj.position[1], obj.position[2] + totalDistanceRef.current],
                             color: '#40E0D0',
                             type: 'powerup',
-                            count: 15
+                            count: 4
                         });
+                    eventBus.emit('particle:burst', {
+                        position: [obj.position[0], obj.position[1] + 0.16, obj.position[2] + totalDistanceRef.current],
+                        color: '#FFF4B2',
+                        type: 'collect-flash',
+                        count: 1
+                    });
                 } else if (obj.type === ObjectType.SHIELD) {
                     store.activateShield();
                     eventBus.emit('system:play-sound', { sound: 'powerup-collect', volume: 0.7 });

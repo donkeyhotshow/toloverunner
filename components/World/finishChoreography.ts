@@ -1,5 +1,12 @@
 import { blend, easeInOut } from '../../utils/visualTime';
 
+/** Fade the ground shadow with the runner as the swallow completes. */
+export function finishShadowOpacity(baseOpacity: number, runnerScale: number): number {
+    const t = Math.max(0, Math.min(1, (runnerScale - .025) / .55));
+    const eased = t * t * (3 - 2 * t);
+    return Math.max(0, Number.isFinite(baseOpacity) ? baseOpacity : 0) * eased;
+}
+
 export const FINISH_DIVE_DURATION = 2.38;
 export const FINISH_REACTION_SECONDS = 1.72;
 export const FINISH_DURATION = FINISH_DIVE_DURATION + FINISH_REACTION_SECONDS;
@@ -21,7 +28,7 @@ export function eggAfterSwallow(elapsed: number, start: FinishStart) {
 export const EGG_MOUTH_Y = -.82;
 export const EGG_MOUTH_Z = 1.64;
 export const EGG_FINAL_Z = -14.5;
-export const EGG_FINAL_Y = 3.43;
+export const EGG_FINAL_Y = 3.8;
 const ENTRY = .82;
 
 type FinishStart = {
@@ -42,7 +49,7 @@ export function finishChoreography(progress: number, start: FinishStart) {
     const wobble = entered ? Math.sin(after * 39) * (1 - easeInOut(after / .18)) * .082 : 0;
     const eggZ = blend(start.eggZ, EGG_FINAL_Z, approach);
     const eggY = blend(start.eggY, EGG_FINAL_Y, approach);
-    const eggScale = blend(start.eggStartScale ?? 1, 1, approach);
+    const eggScale = blend(start.eggStartScale ?? 1, 1.1, approach);
     const mouthY = eggY + EGG_MOUTH_Y * (eggScale - wobble);
     const mouthZ = eggZ + EGG_MOUTH_Z * eggScale;
     // The body, rather than its ground-level origin, is aimed at the mouth.

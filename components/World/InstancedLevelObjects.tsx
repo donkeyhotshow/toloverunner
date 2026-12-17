@@ -6,7 +6,7 @@
  */
 
 import React, { useRef, useMemo, useEffect } from 'react';
-import { Object3D, MeshToonMaterial } from 'three';
+import { Color, MeshBasicMaterial, Object3D, MeshToonMaterial, TorusGeometry } from 'three';
 import { InstancedMesh } from 'three';
 import { createGenePickup } from './genePickup';
 import { InkOutline } from './InkOutline';
@@ -30,6 +30,7 @@ export const InstancedLevelObjects: React.FC<{
     const shieldMeshRef = useRef<InstancedMesh>(null);
     const boostMeshRef = useRef<InstancedMesh>(null);
     const magnetMeshRef = useRef<InstancedMesh>(null);
+    const powerupRingRef = useRef<InstancedMesh>(null);
 
     const MAX_COUNT = SAFETY_CONFIG.MAX_OBJECTS;
     const pm = getPerformanceManager();
@@ -47,6 +48,9 @@ export const InstancedLevelObjects: React.FC<{
     const shieldGeo = useMemo(() => createComicPickup('shield'), []);
     const boostGeo = useMemo(() => createComicPickup('boost'), []);
     const magnetGeo = useMemo(() => createComicPickup('magnet'), []);
+    const powerupRingGeo = useMemo(() => new TorusGeometry(0.72, 0.035, 8, 28), []);
+    const powerupRingMat = useMemo(() => new MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.94, depthWrite: false, toneMapped: false }), []);
+    const ringColors = useMemo(() => ({ shield: new Color('#63dfff'), boost: new Color('#ff9a32'), magnet: new Color('#d27aff') }), []);
 
     // MATERIALS
     // MATERIALS (Matte Cartoon Style)
@@ -54,7 +58,7 @@ export const InstancedLevelObjects: React.FC<{
         const mat = new MeshToonMaterial({
             color: '#FFFFFF', vertexColors: true,
             emissive: '#B8860B', // Dark Goldenrod shadow
-            emissiveIntensity: 0.2 // Low emission, just for color pop
+            emissiveIntensity: 0.34 // Higher value separation from the road
         });
         applyWorldBending(mat);
         return mat;
@@ -63,7 +67,7 @@ export const InstancedLevelObjects: React.FC<{
         const mat = new MeshToonMaterial({
             color: '#00CED1', // Dark Turquoise
             emissive: '#008B8B',
-            emissiveIntensity: 0.2
+            emissiveIntensity: 0.32
         });
         applyWorldBending(mat);
         return mat;
@@ -72,7 +76,7 @@ export const InstancedLevelObjects: React.FC<{
         const mat = new MeshToonMaterial({
             color: '#FFFFFF', vertexColors: true,
             emissive: '#00008B',
-            emissiveIntensity: 0.24
+            emissiveIntensity: 0.34
         });
         applyWorldBending(mat);
         return mat;
@@ -81,7 +85,7 @@ export const InstancedLevelObjects: React.FC<{
         const mat = new MeshToonMaterial({
             color: '#FFFFFF', vertexColors: true,
             emissive: '#8B0000',
-            emissiveIntensity: 0.2
+            emissiveIntensity: 0.32
         });
         applyWorldBending(mat);
         return mat;
@@ -90,7 +94,7 @@ export const InstancedLevelObjects: React.FC<{
         const mat = new MeshToonMaterial({
             color: '#FFFFFF', vertexColors: true,
             emissive: '#4B0082',
-            emissiveIntensity: 0.2
+            emissiveIntensity: 0.32
         });
         applyWorldBending(mat);
         return mat;
@@ -100,7 +104,7 @@ export const InstancedLevelObjects: React.FC<{
     // Make that contract explicit so pooled power-ups cannot inherit a stale hidden
     // flag or skip the first matrix/material upload on iOS/WebGL.
     useEffect(() => {
-        [coinMeshRef, geneMeshRef, shieldMeshRef, boostMeshRef, magnetMeshRef].forEach(ref => {
+        [coinMeshRef, geneMeshRef, shieldMeshRef, boostMeshRef, magnetMeshRef, powerupRingRef].forEach(ref => {
             const mesh = ref.current;
             if (!mesh) return;
             mesh.visible = true;
@@ -112,10 +116,10 @@ export const InstancedLevelObjects: React.FC<{
 
     useEffect(() => {
         return () => {
-            [coinGeo, shieldGeo, boostGeo, magnetGeo, geneGeo].forEach(g => g.dispose());
-            [coinMat, geneMat, shieldMat, boostMat, magnetMat].forEach(m => safeDispose(m));
+            [coinGeo, shieldGeo, boostGeo, magnetGeo, geneGeo, powerupRingGeo].forEach(g => g.dispose());
+            [coinMat, geneMat, shieldMat, boostMat, magnetMat, powerupRingMat].forEach(m => safeDispose(m));
         };
-    }, [coinGeo, geneGeo, shieldGeo, boostGeo, magnetGeo, coinMat, geneMat, shieldMat, boostMat, magnetMat]);
+    }, [coinGeo, geneGeo, shieldGeo, boostGeo, magnetGeo, powerupRingGeo, coinMat, geneMat, shieldMat, boostMat, magnetMat, powerupRingMat]);
 
     useEffect(() => {
         // PERF: Cache for curve calculations
@@ -141,7 +145,7 @@ export const InstancedLevelObjects: React.FC<{
             const CULL_BEHIND = cullBehind;
             const CULL_AHEAD = cullAhead;
 
-            let coinCount = 0, geneCount = 0, shieldCount = 0, boostCount = 0, magnetCount = 0;
+            let coinCount = 0, geneCount = 0, shieldCount = 0, boostCount = 0, magnetCount = 0, ringCount = 0;
 
             // PERF: Clear curve cache each frame
             curveCache.clear();
@@ -186,20 +190,36 @@ export const InstancedLevelObjects: React.FC<{
                     geneMeshRef.current?.setMatrixAt(geneCount++, _dummy.matrix);
                 } else if (obj.type === ObjectType.SHIELD) {
                     if (shieldCount >= MAX_COUNT / 8) continue;
-                    _dummy.scale.setScalar(1.2 * pulse);
+                    _dummy.scale.setScalar(1.34 * pulse);
                     _dummy.updateMatrix();
                     shieldMeshRef.current?.setMatrixAt(shieldCount++, _dummy.matrix);
+                    _dummy.scale.setScalar(1.72 * pulse);
+                    _dummy.rotation.set(.24, time * 2.4 + i * .3, .12);
+                    _dummy.updateMatrix();
+                    powerupRingRef.current?.setMatrixAt(ringCount, _dummy.matrix);
+                    powerupRingRef.current?.setColorAt(ringCount++, ringColors.shield);
                 } else if (obj.type === ObjectType.SPEED_BOOST) {
                     if (boostCount >= MAX_COUNT / 8) continue;
                     _dummy.rotation.set(.08 + Math.sin(phase) * .06, time * 1.8 + i * .4, -.14);
-                    _dummy.scale.setScalar(1.12 * pulse);
+                    _dummy.scale.setScalar(1.3 * pulse);
                     _dummy.updateMatrix();
                     boostMeshRef.current?.setMatrixAt(boostCount++, _dummy.matrix);
+                    _dummy.scale.setScalar(1.72 * pulse);
+                    _dummy.rotation.set(.28, time * 2.8 + i * .4, -.2);
+                    _dummy.updateMatrix();
+                    powerupRingRef.current?.setMatrixAt(ringCount, _dummy.matrix);
+                    powerupRingRef.current?.setColorAt(ringCount++, ringColors.boost);
                 } else if (obj.type === ObjectType.MAGNET) {
                     if (magnetCount >= MAX_COUNT / 8) continue;
                     _dummy.rotation.set(.06 + Math.sin(phase) * .07, time * 2.25 + i * .4, Math.sin(phase * .8) * .16);
+                    _dummy.scale.setScalar(1.3 * pulse);
                     _dummy.updateMatrix();
                     magnetMeshRef.current?.setMatrixAt(magnetCount++, _dummy.matrix);
+                    _dummy.scale.setScalar(1.72 * pulse);
+                    _dummy.rotation.set(.34, time * 3.1 + i * .4, .18);
+                    _dummy.updateMatrix();
+                    powerupRingRef.current?.setMatrixAt(ringCount, _dummy.matrix);
+                    powerupRingRef.current?.setColorAt(ringCount++, ringColors.magnet);
                 }
             }
 
@@ -208,35 +228,40 @@ export const InstancedLevelObjects: React.FC<{
             if (shieldMeshRef.current) shieldMeshRef.current.count = shieldCount;
             if (boostMeshRef.current) boostMeshRef.current.count = boostCount;
             if (magnetMeshRef.current) magnetMeshRef.current.count = magnetCount;
+            if (powerupRingRef.current) {
+                powerupRingRef.current.count = ringCount;
+                if (powerupRingRef.current.instanceColor) powerupRingRef.current.instanceColor.needsUpdate = true;
+            }
 
             // PERF: Batch matrix updates
-            [coinMeshRef, geneMeshRef, shieldMeshRef, boostMeshRef, magnetMeshRef].forEach(ref => {
+            [coinMeshRef, geneMeshRef, shieldMeshRef, boostMeshRef, magnetMeshRef, powerupRingRef].forEach(ref => {
                 if (ref.current) scheduleMatrixUpdate(ref.current);
             });
         };
 
         registerGameLoopCallback('renderUpdate', callback);
         return () => unregisterGameLoopCallback('renderUpdate', callback);
-    }, [pickupsRef, totalDistanceRef, MAX_COUNT, _dummy]);
+    }, [pickupsRef, totalDistanceRef, MAX_COUNT, _dummy, ringColors, pm]);
 
     return (
         <group>
             {/* Pickups */}
             <instancedMesh ref={coinMeshRef} args={[coinGeo, coinMat, MAX_COUNT / 2]} frustumCulled={false} renderOrder={8}>
-                <InkOutline name="CoinInk" pixels={1.8} />
+                <InkOutline name="CoinInk" pixels={2.3} />
             </instancedMesh>
             <instancedMesh ref={geneMeshRef} args={[geneGeo, geneMat, MAX_COUNT / 4]} frustumCulled={false} renderOrder={8}>
-                <InkOutline name="GeneInk" pixels={1.8} />
+                <InkOutline name="GeneInk" pixels={2.3} />
             </instancedMesh>
             <instancedMesh ref={shieldMeshRef} args={[shieldGeo, shieldMat, MAX_COUNT / 8]} frustumCulled={false} renderOrder={8}>
-                <InkOutline name="ShieldInk" pixels={1.8} />
+                <InkOutline name="ShieldInk" pixels={2.3} />
             </instancedMesh>
             <instancedMesh ref={boostMeshRef} args={[boostGeo, boostMat, MAX_COUNT / 8]} frustumCulled={false} renderOrder={8}>
-                <InkOutline name="BoostInk" pixels={1.8} />
+                <InkOutline name="BoostInk" pixels={2.3} />
             </instancedMesh>
             <instancedMesh ref={magnetMeshRef} args={[magnetGeo, magnetMat, MAX_COUNT / 8]} frustumCulled={false} renderOrder={8}>
-                <InkOutline name="MagnetInk" pixels={1.8} />
+                <InkOutline name="MagnetInk" pixels={2.3} />
             </instancedMesh>
+            <instancedMesh ref={powerupRingRef} args={[powerupRingGeo, powerupRingMat, MAX_COUNT / 2]} frustumCulled={false} renderOrder={9} />
         </group>
     );
 });
