@@ -341,7 +341,7 @@ export class ProceduralSystem {
             if (type === TYPE_MAP_KEYS.COIN) {
                 const blocked = hazards.some(hazard => {
                     if (Math.abs(hazard.x - x) > 0.001 || Math.abs(hazard.z - z) > COIN_HAZARD_BUFFER) return false;
-                    const jumpReward = hazard.type === TYPE_MAP_KEYS.OBSTACLE_JUMP && y >= 1.5;
+                    const jumpReward = hazard.type === TYPE_MAP_KEYS.OBSTACLE_JUMP && y >= 1.1;
                     const slideReward = hazard.type === TYPE_MAP_KEYS.OBSTACLE_SLIDE && y <= 0.38;
                     return !jumpReward && !slideReward;
                 });
