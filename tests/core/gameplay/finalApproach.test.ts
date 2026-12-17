@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ObjectType, type GameObject } from '../../../types';
-import { isFinalApproachPickup, retainFinalApproachPickups } from '../../../core/gameplay/finalApproach';
+import { isFinalApproachPickup, retainFinalApproachPickups, shouldDiscardFinalApproachSpawn } from '../../../core/gameplay/finalApproach';
+import { GameMode } from '../../../types';
 
 function object(id: string, type: ObjectType, active = true): GameObject {
     return { id, type, position: [0, 0, -10], active };
@@ -23,6 +24,13 @@ describe('final approach object cleanup', () => {
         expect(jump.active).toBe(false);
         expect(slide.active).toBe(false);
         expect(inactive.active).toBe(false);
+    });
+
+    it('rejects pending hazard spawns inside the final 250 m, but preserves pickups and endless mode', () => {
+        expect(shouldDiscardFinalApproachSpawn(ObjectType.OBSTACLE_JUMP, -2800, 2600, GameMode.CLASSIC_3KM)).toBe(true);
+        expect(shouldDiscardFinalApproachSpawn(ObjectType.BACTERIA_LOW, -2900, 2800, GameMode.CLASSIC_3KM)).toBe(true);
+        expect(shouldDiscardFinalApproachSpawn(ObjectType.COIN, -2900, 2800, GameMode.CLASSIC_3KM)).toBe(false);
+        expect(shouldDiscardFinalApproachSpawn(ObjectType.OBSTACLE_JUMP, -2900, 2800, GameMode.ENDLESS)).toBe(false);
     });
 
     it('classifies all supported pickup types explicitly', () => {
