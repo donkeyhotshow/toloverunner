@@ -30,7 +30,6 @@ export const useGamePhysics = () => {
     /** Tracks whether a dangerous enemy was already close last frame (prevents spamming player:fear). */
     const fearWasCloseRef = useRef(false);
     const checkedDistance = useRef(0);
-    const trackedObstacleIdsRef = useRef(new Set<string>());
 
     useEffect(() => {
         // Listen for jump input via eventBus (single event system — no window events)
@@ -52,7 +51,6 @@ export const useGamePhysics = () => {
         const unsubRunStart = useStore.subscribe((state, previous) => {
             if (state.status !== GameStatus.PLAYING || previous.status === GameStatus.PLAYING || previous.status === GameStatus.PAUSED) return;
             checkedDistance.current = 0;
-            trackedObstacleIdsRef.current.clear();
             endlessPerformanceTracker.reset();
         });
 
@@ -196,8 +194,7 @@ export const useGamePhysics = () => {
                 const cleared = collision?.jumpedOverObject;
                 if (cleared && !cleared.jumpBonusGiven) {
                     cleared.jumpBonusGiven = true;
-                    trackedObstacleIdsRef.current.add(cleared.id);
-                    endlessPerformanceTracker.recordObstaclePassed(true);
+                    endlessPerformanceTracker.recordObstaclePassed(true, cleared.id);
                     store.bacteriaJumpBonus();
                 }
 
@@ -269,15 +266,14 @@ export const useGamePhysics = () => {
         // Count each obstacle once after it safely crosses the player plane.
         // Collisions and successful jump/slide clears are recorded at their resolution sites.
         for (const obj of objects) {
-            if (!obj || !obj.active || trackedObstacleIdsRef.current.has(obj.id)) continue;
+            if (!obj || !obj.active) continue;
             const isHazard = obj.type === ObjectType.OBSTACLE ||
                 obj.type === ObjectType.OBSTACLE_JUMP || obj.type === ObjectType.OBSTACLE_SLIDE ||
                 obj.type === ObjectType.OBSTACLE_DODGE || VIRUS_TYPE_SET.has(obj.type) ||
                 WORM_TYPE_SET_GP.has(obj.type) || BACTERIUM_TYPE_SET_GP.has(obj.type) ||
                 IMMUNE_TYPE_SET_GP.has(obj.type) || MEMBRANE_TYPE_SET_GP.has(obj.type);
             if (isHazard && obj.position[2] + totalDistanceRef.current >= 1.5) {
-                trackedObstacleIdsRef.current.add(obj.id);
-                endlessPerformanceTracker.recordObstaclePassed(false);
+                endlessPerformanceTracker.recordObstaclePassed(false, obj.id);
             }
         }
 
@@ -337,8 +333,7 @@ export const useGamePhysics = () => {
 
             if (isObstacleType) {
                 if (slideKnockouts?.has(obj)) {
-                    trackedObstacleIdsRef.current.add(obj.id);
-                    endlessPerformanceTracker.recordObstaclePassed(true);
+                    endlessPerformanceTracker.recordObstaclePassed(true, obj.id);
                     const [x, y, z] = obj.position;
                     const points = 50;
                     store.incrementCombo();
@@ -369,7 +364,7 @@ export const useGamePhysics = () => {
                 }
 
                 // Логика урона и статов остаётся в store
-                store.takeDamage(fatalWall ? { type: obj.type, fatal: true } : obj);
+                store.takeDamage(fatalWall ? { type: obj.type, fatal: true, id: obj.id } : obj);
 
                 if (willTakeDamage) {
                     // Тяжёлый удар: отбрасывание, тряска, красные частицы и звук врага
