@@ -1,5 +1,5 @@
-/** Duration and easing shared by biome palette transitions. */
-export const BIOME_TRANSITION_SECONDS = 4.2;
+/** Distance and easing shared by biome palette transitions. */
+export const BIOME_TRANSITION_METERS = 135;
 
 export function smoothstepTransition(progress: number): number {
     const t = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0;
