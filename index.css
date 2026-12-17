@@ -440,3 +440,25 @@ canvas {
   .runner-dash .runner-dash-face { width: 48px; height: 48px; }
   .runner-dash .runner-dash-label { display: none; }
 }
+
+
+/* Respect reduced-motion preferences across gameplay callouts and UI feedback. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-comic-pop,
+  .animate-comic-pop-fast,
+  .animate-fly-fast,
+  .animate-bounce-impulse,
+  .animate-pop-in,
+  .animate-float,
+  .animate-score-fly,
+  .animate-glow-pulse,
+  .animate-slide-in-right,
+  .animate-slide-out-right {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .vitality-bar::after {
+    animation: none !important;
+  }
+}
