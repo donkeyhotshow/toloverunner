@@ -23,6 +23,7 @@ describe('critical task regressions', () => {
             magnetTimer: 8,
             speedBoostActive: true,
             speedBoostTimer: 5,
+            nitroCooldownTimer: 0,
             isSpeedBoostActive: true,
             isImmortalityActive: true,
             isInvincible: true,
@@ -47,6 +48,7 @@ describe('critical task regressions', () => {
         expect(state.shieldActive).toBe(false);
         expect(state.magnetActive).toBe(false);
         expect(state.speedBoostActive).toBe(false);
+        expect(state.nitroCooldownTimer).toBe(0);
         expect(state.isImmortalityActive).toBe(false);
         expect(state.deathTimer).toBe(0);
         expect(state.runRevives).toBe(0);
@@ -101,6 +103,52 @@ describe('critical task regressions', () => {
         useStore.getState().updateShieldTimer(60);
         expect(useStore.getState().shieldActive).toBe(false);
         expect(useStore.getState().isImmortalityActive).toBe(false);
+    });
+
+    it('uses a 5.5-second dash with a 30-second recharge and short protection window', () => {
+        useStore.setState({
+            status: GameStatus.PLAYING,
+            dashCooldown: 0,
+            isDashing: false,
+            isInvincible: false,
+            invincibilityTimer: 0,
+            gameClock: 10,
+        });
+
+        useStore.getState().dash();
+        expect(useStore.getState().dashCooldown).toBe(30);
+        expect(useStore.getState().isDashing).toBe(true);
+
+        useStore.getState().updateDashCooldown(5.5);
+        expect(useStore.getState().dashCooldown).toBeCloseTo(24.5);
+        expect(useStore.getState().isDashing).toBe(false);
+
+        useStore.getState().updateInvincibilityTimer(1.2);
+        expect(useStore.getState().isInvincible).toBe(false);
+    });
+
+    it('tracks distance progress without awarding genes for passive driving', () => {
+        useStore.setState({ runGenes: 0, distance: 0, timePlayed: 0 });
+        useStore.getState().increaseDistance(1000, 60);
+        expect(useStore.getState().distance).toBe(1000);
+        expect(useStore.getState().runGenes).toBe(0);
+    });
+
+    it('enforces a 30-second Nitro pickup cooldown and decrements it on game time', () => {
+        useStore.setState({ nitroCooldownTimer: 0, speedBoostActive: false, speedBoostTimer: 0 });
+        useStore.getState().activateSpeedBoost();
+        expect(useStore.getState().nitroCooldownTimer).toBe(0);
+        expect(useStore.getState().activateNitroPickup()).toBe(true);
+        expect(useStore.getState().nitroCooldownTimer).toBe(30);
+        useStore.getState().updateGameTimer(5);
+        expect(useStore.getState().nitroCooldownTimer).toBe(25);
+        const timerBeforeBlockedPickup = useStore.getState().speedBoostTimer;
+        expect(useStore.getState().activateNitroPickup()).toBe(false);
+        expect(useStore.getState().speedBoostTimer).toBe(timerBeforeBlockedPickup);
+        useStore.getState().updateGameTimer(25);
+        expect(useStore.getState().nitroCooldownTimer).toBe(0);
+        expect(useStore.getState().activateNitroPickup()).toBe(true);
+        expect(useStore.getState().nitroCooldownTimer).toBe(30);
     });
 
     it('uses the configured base boost factor for invalid Nitro upgrade levels', () => {

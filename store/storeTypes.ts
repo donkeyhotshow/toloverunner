@@ -155,6 +155,8 @@ export interface GameplaySlice {
   shieldTimer: number;
   speedBoostActive: boolean;
   speedBoostTimer: number;
+  /** Seconds until another Nitro pickup can activate. */
+  nitroCooldownTimer: number;
   isSpeedBoostActive: boolean; // Visual flag
   isImmortalityActive: boolean; // Visual flag
 
@@ -199,6 +201,7 @@ export interface GameplaySlice {
   updateDashCooldown: (delta: number) => void;
   activateShield: () => void;
   activateSpeedBoost: () => void;
+  activateNitroPickup: () => boolean;
   activateMagnet: () => void;
   updateShieldTimer: (delta: number) => void;
   updateMagnetTimer: (delta: number) => void;

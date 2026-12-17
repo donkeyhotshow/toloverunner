@@ -76,6 +76,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                 magnetTimer: 0,
                 speedBoostActive: false,
                 speedBoostTimer: 0,
+                nitroCooldownTimer: 0,
                 isSpeedBoostActive: false,
                 isImmortalityActive: false,
                 isInvincible: false,
@@ -136,6 +137,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                 magnetTimer: 0,
                 speedBoostActive: false,
                 speedBoostTimer: 0,
+                nitroCooldownTimer: 0,
                 lastCollectTime: 0,
                 lastGrazeTime: 0,
                 lastDashTime: undefined,
@@ -261,9 +263,9 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                     difficultyMultiplier
                 };
             });
-            const challengeReward = dailyChallengeTracker.record('distance', safeDelta);
-            const achievementReward = achievementTracker.record('distance', safeDelta).rewardGenes;
-            if (challengeReward + achievementReward > 0) get().rewardGenes(challengeReward + achievementReward);
+            // Distance advances progress only. Genes are awarded by actual collection.
+            dailyChallengeTracker.record('distance', safeDelta);
+            achievementTracker.record('distance', safeDelta);
         },
 
         setDistance: (dist) => set((s) => ({ distance: safeClamp(safeNumber(dist, 0), 0, Number.MAX_SAFE_INTEGER, s.distance) })),
@@ -272,11 +274,13 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
             // All event durations use the deterministic game clock, never wall-clock timers.
             const safeDt = Math.max(0, safeNumber(dt, 0));
             set(s => {
+                const nitroCooldownTimer = Math.max(0, s.nitroCooldownTimer - safeDt);
                 const perfectZoneTimer = Math.max(0, s.perfectZoneTimer - safeDt);
                 const comboEventTimer = Math.max(0, s.comboEventTimer - safeDt);
                 return {
                     momentum: safeClamp(s.momentum - safeDt * 0.05, 0, 2.0, 1.0),
                     gameClock: s.gameClock + safeDt,
+                    nitroCooldownTimer,
                     perfectZoneTimer,
                     perfectZoneBonus: perfectZoneTimer > 0 ? s.perfectZoneBonus : 0,
                     comboEventTimer,

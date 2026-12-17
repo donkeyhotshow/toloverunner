@@ -71,27 +71,65 @@
 .strip-powerup[data-tone="rose"] { background: #fa9cae; }
 .strip-powerup[data-tone="mint"] { background: #a7ecd0; }
 .strip-callout-slot {
-  position: absolute; right: max(12px, env(safe-area-inset-right, 0px));
-  top: clamp(108px, 34%, 345px); max-width: min(37vw, 168px); z-index: 80;
+  position: absolute;
+  left: 50%;
+  right: auto;
+  top: auto;
+  bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 88px);
+  width: min(86vw, 420px);
+  max-width: min(86vw, 420px);
+  transform: translateX(-50%);
+  z-index: 120;
+  pointer-events: none;
+  text-align: center;
+  filter: drop-shadow(3px 4px 0 #211020);
+}
+.strip-quip-header {
+  display: inline-block;
+  margin: 0 auto -2px;
+  padding: 2px 9px;
+  color: #fff4dc;
+  background: #342034;
+  border: 2px solid #211020;
+  border-bottom: 0;
+  border-radius: 7px 7px 0 0;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .14em;
 }
 .strip-quip {
-  position: relative; padding: 5px 7px; font-size: clamp(10px, 2.9vw, 13px); line-height: 1.2;
-  text-wrap: pretty; animation: strip-quip-in 1.2s ease both;
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px 12px;
+  font-size: clamp(12px, 3.4vw, 16px);
+  line-height: 1.25;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  animation: strip-quip-in 2.2s ease both;
+  border-radius: 8px 5px 10px 6px;
 }
 .strip-quip[data-kind="impact"] { background: #ffb1ac; }
 .strip-quip[data-kind="timing"] { background: #ffdc89; }
 .strip-quip[data-kind="record"] { background: #b4f2db; }
 .strip-quip::after {
-  content: ''; position: absolute; bottom: -5px; left: 10px; width: 7px; height: 7px;
-  background: inherit; border-right: 2px solid #211020; border-bottom: 2px solid #211020;
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  left: calc(50% - 6px);
+  width: 12px;
+  height: 12px;
+  background: inherit;
+  border-right: 2px solid #211020;
+  border-bottom: 2px solid #211020;
   transform: rotate(45deg);
 }
 @media (min-width: 620px) {
   .strip-hud { right: auto; width: min(calc(100% - 20px), 520px); }
-  .strip-callout-slot { right: max(16px, 15%); }
+  .strip-callout-slot { width: min(64vw, 420px); max-width: min(64vw, 420px); }
 }
 @media (max-height: 450px) {
-  .strip-callout-slot { top: max(105px, 31%); }
+  .strip-callout-slot { bottom: calc(max(8px, env(safe-area-inset-bottom, 0px)) + 72px); width: min(76vw, 380px); max-width: min(76vw, 380px); }
 }
 .strip-finish-frame { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .strip-finish-tape {

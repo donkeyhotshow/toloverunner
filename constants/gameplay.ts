@@ -70,5 +70,5 @@ export const GAMEPLAY_CONFIG = {
   SPEED_RAMP_DISTANCE: 500,
   DIFFICULTY_SPEED_BONUS: 2.0,
 };
-/** Dash refreshes on active simulation time, not wall time. */
-export const DASH_RECHARGE_SECONDS = 2;
+/** Nitro/dash: long cooldown, meaningful duration (player request). */
+export const DASH_RECHARGE_SECONDS = 30;

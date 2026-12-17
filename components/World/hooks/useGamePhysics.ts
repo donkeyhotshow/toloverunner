@@ -406,8 +406,9 @@ export const useGamePhysics = () => {
                     store.activateShield();
                     eventBus.emit('system:play-sound', { sound: 'powerup-collect', volume: 0.7 });
                 } else if (obj.type === ObjectType.SPEED_BOOST) {
-                    store.activateSpeedBoost();
-                    eventBus.emit('system:play-sound', { sound: 'powerup-collect', volume: 0.7 });
+                    if (store.activateNitroPickup()) {
+                        eventBus.emit('system:play-sound', { sound: 'powerup-collect', volume: 0.7 });
+                    }
                 } else if (obj.type === ObjectType.MAGNET) {
                     store.activateMagnet();
                     eventBus.emit('system:play-sound', { sound: 'powerup-collect', volume: 0.7 });

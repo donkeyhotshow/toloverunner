@@ -16,17 +16,15 @@ describe('dash uses simulation time', () => {
     useStore.setState({ status: GameStatus.PAUSED });
     vi.advanceTimersByTime(5000);
     expect(useStore.getState().isDashing).toBe(true);
-    expect(useStore.getState().dashCooldown).toBe(2);
+    expect(useStore.getState().dashCooldown).toBe(30);
 
     useStore.setState({ status: GameStatus.PLAYING });
     const tick = (delta: number) => {
       useStore.getState().updateDashCooldown(delta);
       useStore.getState().updateInvincibilityTimer(delta);
     };
-    tick(0.4);
+    tick(5.5);
     expect(useStore.getState().isDashing).toBe(false);
-    expect(useStore.getState().isInvincible).toBe(true);
-    tick(0.14);
     expect(useStore.getState().isInvincible).toBe(false);
   });
 
@@ -36,8 +34,8 @@ describe('dash uses simulation time', () => {
     useStore.setState({ gameClock: 1 });
     useStore.getState().dash();
     expect(useStore.getState().dashChainCount).toBe(1);
-    useStore.getState().updateDashCooldown(2);
-    useStore.setState({ gameClock: 2.2 });
+    useStore.getState().updateDashCooldown(30);
+    useStore.setState({ gameClock: 30.2 });
     useStore.getState().dash();
     expect(useStore.getState().dashChainCount).toBe(2);
   });

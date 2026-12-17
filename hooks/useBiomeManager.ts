@@ -1,12 +1,47 @@
-import { useState, useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Color } from 'three';
 import { useStore } from '../store';
 import { BiomeType } from '../types';
 import { BIOME_CONFIG } from '../constants';
+import { BIOME_TRANSITION_SECONDS, smoothstepTransition } from '../core/visual/biomeTransition';
 
-// Module-level scratch Color — reused every frame to avoid per-frame GC pressure
-const _scratchColor = new Color();
+const _scratchColors = {
+    primary: new Color(),
+    secondary: new Color(),
+    accent: new Color(),
+    fog: new Color(),
+    light: new Color(),
+};
+
+type BiomeColorSet = {
+    primary: Color;
+    secondary: Color;
+    accent: Color;
+    fog: Color;
+    light: Color;
+};
+
+function createBiomeColors(biome: BiomeType): BiomeColorSet {
+    const config = BIOME_CONFIG[biome];
+    return {
+        primary: new Color(config.color),
+        secondary: new Color(config.roadColor),
+        accent: new Color(config.accentColor),
+        fog: new Color(config.fogColor ?? config.color),
+        light: new Color(config.light ?? config.ambientColor ?? '#ffffff'),
+    };
+}
+
+function cloneBiomeColors(colors: BiomeColorSet): BiomeColorSet {
+    return {
+        primary: colors.primary.clone(),
+        secondary: colors.secondary.clone(),
+        accent: colors.accent.clone(),
+        fog: colors.fog.clone(),
+        light: colors.light.clone(),
+    };
+}
 
 export interface BiomeVisuals {
     primary: string;
@@ -19,80 +54,73 @@ export interface BiomeVisuals {
 }
 
 export function useBiomeTransition() {
-    const store = useStore();
-    const currentBiome = (store.biome as BiomeType) || BiomeType.BIO_JUNGLE;
-    // useRef instead of useState: transition progress is written every frame during a
-    // 2-second window — using state would trigger ~120 unnecessary React re-renders.
-    // Consumers read it inside useFrame closures, where the ref is always fresh.
-    const transitionProgressRef = useRef<number>(1);
-    const [_prevBiome, setPrevBiome] = useState<BiomeType>(currentBiome);
-    const [targetBiome, setTargetBiome] = useState<BiomeType>(currentBiome);
-    // Lerp colors for smooth transitions
-    const colors = useRef({
-        primary: new Color(BIOME_CONFIG[currentBiome].color),
-        secondary: new Color(BIOME_CONFIG[currentBiome].roadColor),
-        accent: new Color(BIOME_CONFIG[currentBiome].accentColor),
-        fog: new Color(BIOME_CONFIG[currentBiome].fogColor ?? BIOME_CONFIG[currentBiome].color),
-        light: new Color(BIOME_CONFIG[currentBiome].light ?? BIOME_CONFIG[currentBiome].ambientColor ?? '#ffffff')
-    });
+    const storedBiome = useRef(useStore.getState().biome as BiomeType).current;
+    const initialBiome = BIOME_CONFIG[storedBiome] ? storedBiome : BiomeType.BIO_JUNGLE;
+    const [targetBiome, setTargetBiome] = useState<BiomeType>(initialBiome);
+    const targetBiomeRef = useRef<BiomeType>(initialBiome);
+    const transitionProgressRef = useRef(1);
+    const colors = useRef(createBiomeColors(initialBiome));
+    const transitionStartColors = useRef(cloneBiomeColors(colors.current));
+    const lastTriggerDistance = useRef(0);
 
-    const triggerTransition = useCallback((newBiome: BiomeType) => {
-        if (newBiome === targetBiome) return;
-        setPrevBiome(targetBiome);
-        setTargetBiome(newBiome);
+    const triggerTransition = useCallback((nextBiome: BiomeType) => {
+        if (nextBiome === targetBiomeRef.current || !BIOME_CONFIG[nextBiome]) return;
+
+        // Start from the currently rendered colors. This also makes a second
+        // transition safe if a future biome schedule changes before completion.
+        transitionStartColors.current = cloneBiomeColors(colors.current);
+        targetBiomeRef.current = nextBiome;
+        setTargetBiome(nextBiome);
         transitionProgressRef.current = 0;
-        // Note: Store update happens after transition complete or immediately
-        // For visual smoothness, we keep the store biome but lerp our local colors
-    }, [targetBiome]);
+    }, []);
 
     useFrame((_state, delta) => {
-        if (transitionProgressRef.current < 1) {
-            transitionProgressRef.current = Math.min(transitionProgressRef.current + delta * 0.5, 1); // 2 second transition
-            
-            if (transitionProgressRef.current >= 1) {
-                // Finalize in store
-                useStore.setState({ biome: targetBiome });
-            }
-        }
+        const progress = transitionProgressRef.current;
+        const next = BIOME_CONFIG[targetBiomeRef.current];
 
-        // Always lerp colors towards target — use a single scratch Color to avoid
-        // allocating 5 × new Color() per frame (5 × 60fps = 300 GC objects/sec).
-        const targetData = BIOME_CONFIG[targetBiome];
-        const lerpFactor = 0.05; // Smoothing factor
-        
-        _scratchColor.set(targetData.color);
-        colors.current.primary.lerp(_scratchColor, lerpFactor);
-        _scratchColor.set(targetData.roadColor);
-        colors.current.secondary.lerp(_scratchColor, lerpFactor);
-        _scratchColor.set(targetData.accentColor);
-        colors.current.accent.lerp(_scratchColor, lerpFactor);
-        _scratchColor.set(targetData.fogColor ?? targetData.color);
-        colors.current.fog.lerp(_scratchColor, lerpFactor);
-        _scratchColor.set(targetData.ambientColor ?? targetData.light ?? '#ffffff');
-        colors.current.light.lerp(_scratchColor, lerpFactor);
+        if (progress < 1) {
+            const nextProgress = Math.min(1, progress + Math.max(0, delta) / BIOME_TRANSITION_SECONDS);
+            const easedProgress = smoothstepTransition(nextProgress);
+            const start = transitionStartColors.current;
+
+            colors.current.primary.copy(start.primary).lerp(_scratchColors.primary.set(next.color), easedProgress);
+            colors.current.secondary.copy(start.secondary).lerp(_scratchColors.secondary.set(next.roadColor), easedProgress);
+            colors.current.accent.copy(start.accent).lerp(_scratchColors.accent.set(next.accentColor), easedProgress);
+            colors.current.fog.copy(start.fog).lerp(_scratchColors.fog.set(next.fogColor ?? next.color), easedProgress);
+            colors.current.light.copy(start.light).lerp(_scratchColors.light.set(next.light ?? next.ambientColor ?? '#ffffff'), easedProgress);
+
+            transitionProgressRef.current = nextProgress;
+            if (nextProgress >= 1) useStore.setState({ biome: targetBiomeRef.current });
+        } else {
+            // Keep exact target colors after the transition; do not asymptotically
+            // approach the target with a frame-rate-dependent lerp factor.
+            colors.current.primary.set(next.color);
+            colors.current.secondary.set(next.roadColor);
+            colors.current.accent.set(next.accentColor);
+            colors.current.fog.set(next.fogColor ?? next.color);
+            colors.current.light.set(next.light ?? next.ambientColor ?? '#ffffff');
+        }
     });
 
-    // Auto-trigger biome changes every 500 units for testing/infinite feel
-    const lastTriggerDist = useRef(0);
-    useFrame((_state) => {
-        const dist = useStore.getState().distance;
-        if (Math.floor(dist / 500) > Math.floor(lastTriggerDist.current / 500)) {
-            lastTriggerDist.current = dist;
-            if (targetBiome) {
-                const biomes = Object.keys(BIOME_CONFIG) as BiomeType[];
-                const currentIdx = biomes.indexOf(targetBiome);
-                if (currentIdx !== -1) {
-                    const nextIdx = (currentIdx + 1) % biomes.length;
-                    triggerTransition(biomes[nextIdx] as BiomeType);
-                }
-            }
-        }
+    // Biome changes are scheduled by distance. Reset the cursor when a new run
+    // starts so a previous run cannot delay the first transition.
+    useFrame(() => {
+        const distance = useStore.getState().distance;
+        if (distance < lastTriggerDistance.current) lastTriggerDistance.current = 0;
+
+        if (Math.floor(distance / 500) <= Math.floor(lastTriggerDistance.current / 500)) return;
+        lastTriggerDistance.current = distance;
+
+        const biomes = Object.keys(BIOME_CONFIG) as BiomeType[];
+        const currentIndex = biomes.indexOf(targetBiomeRef.current);
+        if (currentIndex < 0 || biomes.length < 2) return;
+        triggerTransition(biomes[(currentIndex + 1) % biomes.length] as BiomeType);
     });
 
     return {
         currentBiome: targetBiome,
         transitionProgress: transitionProgressRef,
         colors: colors.current,
-        biomeData: BIOME_CONFIG[targetBiome]
+        biomeData: BIOME_CONFIG[targetBiome],
     };
 }

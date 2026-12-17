@@ -127,6 +127,14 @@ export function createSpeedActions(set: Set, get: Get, _registerGameplayTimeout:
             eventBus.emit('player:boost', undefined);
         },
 
+        /** Activate Nitro from a world pickup, enforcing the pickup-only cooldown. */
+        activateNitroPickup: () => {
+            if (get().nitroCooldownTimer > 0) return false;
+            set({ nitroCooldownTimer: 30 });
+            get().activateSpeedBoost();
+            return true;
+        },
+
         updateSpeedBoostTimer: (delta: number) => {
             if (!get().speedBoostActive) return;
             // Compute newTimer inside set() so concurrent activateSpeedBoost() resets are

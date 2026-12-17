@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateEndlessDifficulty } from '../../../core/endless/EndlessDifficultyDirector';
+import { calculateEndlessDifficulty, calculatePatternDifficultyWeights } from '../../../core/endless/EndlessDifficultyDirector';
 
 describe('EndlessDifficultyDirector', () => {
     it('continues progressing beyond the classic finish distance', () => {
@@ -13,6 +13,25 @@ describe('EndlessDifficultyDirector', () => {
         const struggling = calculateEndlessDifficulty(8000, { obstaclesPassed: 20, hitsTaken: 12, perfectActions: 0 });
         expect(clean.intensity).toBeGreaterThan(baseline.intensity);
         expect(struggling.intensity).toBeLessThan(baseline.intensity);
+    });
+
+    it('ramps challenge earlier and keeps obstacle waves within the revised reaction window', () => {
+        expect(calculateEndlessDifficulty(1000).intensity).toBeGreaterThan(0.15);
+        const early = calculateEndlessDifficulty(1000);
+        const late = calculateEndlessDifficulty(12000);
+        expect(late.intensity).toBeGreaterThan(early.intensity);
+        expect(early.minimumWaveGap).toBeLessThanOrEqual(44);
+        expect(early.minimumWaveGap).toBeGreaterThanOrEqual(38);
+    });
+
+    it('shifts pattern selection toward harder families as distance increases', () => {
+        const early = calculatePatternDifficultyWeights(1000, calculateEndlessDifficulty(1000).intensity);
+        const mid = calculatePatternDifficultyWeights(3000, calculateEndlessDifficulty(3000).intensity);
+        const total = Object.values(mid).reduce((sum, weight) => sum + weight, 0);
+        expect(early.easy).toBeGreaterThan(0.9);
+        expect(mid.hard + mid.insane).toBeGreaterThan(early.hard + early.insane);
+        expect(mid.med).toBeGreaterThan(early.med);
+        expect(total).toBeCloseTo(1, 10);
     });
 
     it('keeps density and wave spacing within playable bounds', () => {
