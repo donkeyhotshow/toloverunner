@@ -57,6 +57,11 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     await expect(magnet).toBeVisible();
     await expect(speed).toBeVisible();
     expect(await page.getByTestId('powerup-stack').evaluate(e => getComputedStyle(e).gap)).toBe('6px');
+    // Measure layout after the entrance transform completes; boundingBox includes
+    // active CSS transforms and otherwise reports a transient visual gap.
+    await Promise.all([shield, magnet, speed].map(locator => locator.evaluate(async element => {
+        await Promise.all(element.getAnimations().map(animation => animation.finished.catch(() => undefined)));
+    })));
     const [sb, mb, vb, cb] = (await Promise.all([shield, magnet, speed, combo].map(locator => locator.boundingBox())))!;
     expect(mb!.y - sb!.y - sb!.height).toBeCloseTo(6, 0);
     expect(vb!.y - mb!.y - mb!.height).toBeCloseTo(6, 0);
