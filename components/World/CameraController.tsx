@@ -71,7 +71,7 @@ const CameraController: React.FC = () => {
       useCameraShake.getState().shake(intensity, duration);
     });
     const unsubHit = eventBus.on('player:hit', () => {
-      useCameraShake.getState().shake(0.22, 0.18);
+      useCameraShake.getState().shake(0.24, 0.07);
     });
     const unsubCollect = eventBus.on('player:collect', () => {
       useCameraShake.getState().shake(0.08, 0.08);
