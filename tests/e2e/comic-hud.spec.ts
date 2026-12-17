@@ -66,7 +66,7 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     const dash = page.getByTestId('dash-button');
     await page.evaluate(() => {
         const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
-        (store as unknown as { setState: (state: Partial<GameState>) => void }).setState({ status: 'PLAYING' as GameState['status'] });
+        (store as unknown as { setState: (state: Partial<GameState>) => void }).setState({ status: 'PLAYING' as GameState['status'], dashCooldown: 0 });
     });
     await dash.tap();
     await expect(dash).toHaveAttribute('aria-disabled', 'true');
