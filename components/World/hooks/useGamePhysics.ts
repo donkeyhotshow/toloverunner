@@ -429,6 +429,12 @@ export const useGamePhysics = () => {
                             type: 'powerup',
                             count: 4
                         });
+                    eventBus.emit('particle:burst', {
+                        position: [obj.position[0], obj.position[1] + 0.16, obj.position[2] + totalDistanceRef.current],
+                        color: '#FFF4B2',
+                        type: 'collect-flash',
+                        count: 1
+                    });
                 } else if (obj.type === ObjectType.SHIELD) {
                     store.activateShield();
                     eventBus.emit('system:play-sound', { sound: 'powerup-collect', volume: 0.7 });
