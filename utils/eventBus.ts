@@ -86,7 +86,7 @@ type GameEvents = {
     'particle:burst': {
         position: [number, number, number];
         color?: string;
-        type: 'hit' | 'powerup' | 'dust' | 'combat-kill';
+        type: 'hit' | 'powerup' | 'dust' | 'combat-kill' | 'collect-flash';
         count?: number;
     };
 };
