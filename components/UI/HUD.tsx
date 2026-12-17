@@ -21,14 +21,19 @@ import { MainMenuScreen } from './HUD/MainMenuScreen';
 import { ComicMoments } from './ComicHUD/ComicMoments';
 import './ComicHUD/comic-strip.css';
 
-const FINISH_SKIP_DELAY_MS = 3450;
-
 const FinishCinematicControls: React.FC<{ onSkip: () => void }> = ({ onSkip }) => {
     const [canSkip, setCanSkip] = useState(false);
     useEffect(() => {
         setCanSkip(false);
-        const timer = window.setTimeout(() => setCanSkip(true), FINISH_SKIP_DELAY_MS);
-        return () => window.clearTimeout(timer);
+        let timer: number | undefined;
+        const revealAfterReaction = () => {
+            timer = window.setTimeout(() => setCanSkip(true), 1500);
+        };
+        window.addEventListener('tolove:egg-entry', revealAfterReaction, { once: true });
+        return () => {
+            window.removeEventListener('tolove:egg-entry', revealAfterReaction);
+            if (timer !== undefined) window.clearTimeout(timer);
+        };
     }, []);
     return (
         <div className="finish-caption" data-testid="finish-cinematic">
