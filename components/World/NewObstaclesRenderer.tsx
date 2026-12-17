@@ -103,8 +103,12 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
               markDistance = min(length(vCoord - vec2(.34,.50)), length(vCoord - vec2(.66,.50))) - .055;
             }
             float actionMark = 1.0 - smoothstep(.018, .048, markDistance);
-            float alpha = fade * (border * .82 + inside * (.10 + stripe * .38 + actionMark * .82));
-            gl_FragColor = vec4(mix(uTint, vec3(0.02, 0.01, 0.03), border * 0.78), clamp(alpha, 0.0, .96));
+            float actionInk = 1.0 - smoothstep(.055, .09, markDistance);
+            float alpha = fade * (border * .82 + inside * (.10 + stripe * .24 + actionMark * .96));
+            vec3 cueColor = mix(uTint, vec3(0.02, 0.01, 0.03), border * 0.78);
+            cueColor = mix(cueColor, vec3(0.025, 0.01, 0.03), actionInk * .94);
+            cueColor = mix(cueColor, vec3(1.0, 0.20, 0.035), actionMark);
+            gl_FragColor = vec4(cueColor, clamp(alpha, 0.0, .98));
             #include <colorspace_fragment>
           }`,
       }),
@@ -211,7 +215,7 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
     {assets.map(({ kind, geometry, materials, cueGeometry, cueMaterial }, i) => (
       <React.Fragment key={kind}>
         <instancedMesh ref={refs[kind]} name={`ComicVirus-${kind}`} args={[geometry, materials, MAX_COUNT]} count={0} frustumCulled={false}>
-          <InkOutline name={`ComicVirusInk-${kind}`} pixels={kind === 'jump' ? 4.3 : 2.65} />
+          <InkOutline name={`ComicVirusInk-${kind}`} pixels={2.3} />
         </instancedMesh>
         <instancedMesh ref={mesh => { footprints.current[i] = mesh; }} name={`VirusRoadCue-${kind}`}
           args={[cueGeometry, cueMaterial, MAX_COUNT]} count={0} frustumCulled={false} renderOrder={3} />
