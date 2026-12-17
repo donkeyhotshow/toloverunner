@@ -30,7 +30,7 @@ const Sticker: React.FC<StickerProps> = ({ text, color, rotation, delay, positio
         style={{ left: position.x, top: position.y }}
     >
         <div
-            className="font-bangers text-4xl px-3 py-1 border-[4px] border-black shadow-[4px_4px_0_#000]"
+            className="font-bangers text-4xl px-3 py-1 border-[3px] border-black rounded-md shadow-[4px_4px_0_#000]"
             style={{
                 backgroundColor: color,
                 transform: `rotate(${rotation}deg)`,
