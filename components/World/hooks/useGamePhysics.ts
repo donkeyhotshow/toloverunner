@@ -8,10 +8,11 @@ import { useStore } from '../../../store';
 import { SAFETY_CONFIG, PLAYER_PHYSICS, SHOP_BALANCE } from '../../../constants';
 import { safeDeltaTime } from '../../../utils/safeMath';
 import { validateLane } from '../../../utils/laneUtils';
-import { GameObject, ObjectType, VirusTypes, WormTypes, BacteriumTypes, ImmuneTypes, MembraneTypes } from '../../../types';
+import { GameObject, ObjectType, GameStatus, VirusTypes, WormTypes, BacteriumTypes, ImmuneTypes, MembraneTypes } from '../../../types';
 import { gameObjectPool } from '../SharedPool';
 // import { getPerformanceManager } from '../../../infrastructure/performance/PerformanceManager'; // Unused
 import { eventBus } from '../../../utils/eventBus';
+import { endlessPerformanceTracker } from '../../../core/endless/EndlessPerformanceTracker';
 
 /** GDD: all VirusTypes are lethal obstacles. Pre-built Set for O(1) lookup in hot collision path. */
 const VIRUS_TYPE_SET = new Set<string>(VirusTypes);
@@ -29,6 +30,7 @@ export const useGamePhysics = () => {
     /** Tracks whether a dangerous enemy was already close last frame (prevents spamming player:fear). */
     const fearWasCloseRef = useRef(false);
     const checkedDistance = useRef(0);
+    const trackedObstacleIdsRef = useRef(new Set<string>());
 
     useEffect(() => {
         // Listen for jump input via eventBus (single event system — no window events)
@@ -47,6 +49,12 @@ export const useGamePhysics = () => {
         const unsubRelease = eventBus.on('player:stop_slide', () => physicsEngine.getPlayerPhysics().releaseSlide());
         const unsubClear = eventBus.on('player:clear_input', () => physicsEngine.getPlayerPhysics().clearInput());
         const unsubOrigin = eventBus.on('world:origin-reset', ({ offset }) => { checkedDistance.current -= offset; });
+        const unsubRunStart = useStore.subscribe((state, previous) => {
+            if (state.status !== GameStatus.PLAYING || previous.status === GameStatus.PLAYING || previous.status === GameStatus.PAUSED) return;
+            checkedDistance.current = 0;
+            trackedObstacleIdsRef.current.clear();
+            endlessPerformanceTracker.reset();
+        });
 
         return () => {
             physicsEngine.dispose();
@@ -56,6 +64,7 @@ export const useGamePhysics = () => {
             unsubRelease();
             unsubClear();
             unsubOrigin();
+            unsubRunStart();
         };
     }, [physicsEngine]);
 
@@ -187,6 +196,8 @@ export const useGamePhysics = () => {
                 const cleared = collision?.jumpedOverObject;
                 if (cleared && !cleared.jumpBonusGiven) {
                     cleared.jumpBonusGiven = true;
+                    trackedObstacleIdsRef.current.add(cleared.id);
+                    endlessPerformanceTracker.recordObstaclePassed(true);
                     store.bacteriaJumpBonus();
                 }
 
@@ -255,6 +266,21 @@ export const useGamePhysics = () => {
 
         // Decay momentum/timers — gameClock updated inside the fixed-step callback above
 
+        // Count each obstacle once after it safely crosses the player plane.
+        // Collisions and successful jump/slide clears are recorded at their resolution sites.
+        for (const obj of objects) {
+            if (!obj || !obj.active || trackedObstacleIdsRef.current.has(obj.id)) continue;
+            const isHazard = obj.type === ObjectType.OBSTACLE ||
+                obj.type === ObjectType.OBSTACLE_JUMP || obj.type === ObjectType.OBSTACLE_SLIDE ||
+                obj.type === ObjectType.OBSTACLE_DODGE || VIRUS_TYPE_SET.has(obj.type) ||
+                WORM_TYPE_SET_GP.has(obj.type) || BACTERIUM_TYPE_SET_GP.has(obj.type) ||
+                IMMUNE_TYPE_SET_GP.has(obj.type) || MEMBRANE_TYPE_SET_GP.has(obj.type);
+            if (isHazard && obj.position[2] + totalDistanceRef.current >= 1.5) {
+                trackedObstacleIdsRef.current.add(obj.id);
+                endlessPerformanceTracker.recordObstaclePassed(false);
+            }
+        }
+
         // 🔍 FEAR MECHANIC: Find nearest obstacle in current lane
         let nearestDist = 999;
         const px = pos.x;
@@ -311,6 +337,8 @@ export const useGamePhysics = () => {
 
             if (isObstacleType) {
                 if (slideKnockouts?.has(obj)) {
+                    trackedObstacleIdsRef.current.add(obj.id);
+                    endlessPerformanceTracker.recordObstaclePassed(true);
                     const [x, y, z] = obj.position;
                     const points = 50;
                     store.incrementCombo();
