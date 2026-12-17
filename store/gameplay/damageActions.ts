@@ -30,7 +30,7 @@ function dashProtects(cooldown: number) {
 
 export function createDamageActions(set: Set, get: Get) {
     return {
-        takeDamage: (obj?: { type?: string | number; fatal?: boolean }) => {
+        takeDamage: (obj?: { type?: string | number; fatal?: boolean; id?: string }) => {
             const protection = get();
             const { shieldActive } = protection;
 
@@ -90,7 +90,7 @@ export function createDamageActions(set: Set, get: Get) {
             // Guard: updater returned {} because lives was already 0 — no events to fire.
             if (hitLives < 0) return;
 
-            endlessPerformanceTracker.recordObstacleHit();
+            endlessPerformanceTracker.recordObstacleHit(obj?.id);
             eventBus.emit('player:hit', { lives: hitLives, damage: 1 });
             if (willDie) {
                 eventBus.emit('player:death', { score: get().score, distance: get().distance });
