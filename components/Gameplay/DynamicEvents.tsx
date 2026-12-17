@@ -10,6 +10,7 @@ import { safeDispose } from '../../utils/errorHandler';
 import { eventBus } from '../../utils/eventBus';
 import { createSeededRng, seedFromString } from '../../utils/seededRng';
 import { selectWeightedEvent } from '../../core/gameplay/selectWeightedEvent';
+import { WIN_DISTANCE } from '../../constants';
 
 interface GameEvent {
     id: string;
@@ -75,7 +76,7 @@ export const DynamicEvents: React.FC = () => {
         const eventProbabilities = {
             speed_boost: combo > 5 ? 0.3 : 0.1,
             coin_rain: score > 1000 ? 0.25 : 0.15,
-            obstacle_wave: progress > 0.3 ? 0.2 : 0.1,
+            obstacle_wave: distance < WIN_DISTANCE - 250 ? (progress > 0.3 ? 0.2 : 0.1) : 0,
             perfect_zone: combo > 10 ? 0.4 : 0.2,
             combo_multiplier: combo > 3 ? 0.3 : 0.1
         };
