@@ -179,10 +179,10 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         const breath = hazardBreath(kind, time, obj.id.length * .23 + obj.position[2] * .31, motion.matches);
         const centerY = (kind === 'slide' ? RUNNER_HAZARDS.slide.clearance : 0) + height * breath * .5;
         const phase = obj.id.length * 0.23 + obj.position[2] * 0.31;
-        const motion = motion.matches ? 0 : 1;
+        const motionFactor = motion.matches ? 0 : 1;
         dummy.position.set(
-          obj.position[0] + Math.sin(time * (kind === 'dodge' ? 1.35 : 0.82) + phase) * 0.035 * motion,
-          obj.position[1] + centerY + Math.sin(time * 1.7 + phase) * 0.025 * motion,
+          obj.position[0] + Math.sin(time * (kind === 'dodge' ? 1.35 : 0.82) + phase) * 0.035 * motionFactor,
+          obj.position[1] + centerY + Math.sin(time * 1.7 + phase) * 0.025 * motionFactor,
           z
         );
         const squash = 1 + Math.sin(time * 2.15 + phase) * 0.025 * motion;
