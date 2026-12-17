@@ -13,6 +13,7 @@ export interface ToonSpermProps {
   isJumping?: boolean;
   animState?: React.MutableRefObject<AnimState>;
   landSquash?: React.MutableRefObject<number>;
+  takeoffStretch?: React.MutableRefObject<number>;
   lateralTilt?: React.MutableRefObject<number>;
   sliding?: React.MutableRefObject<boolean>;
   dash?: React.MutableRefObject<boolean>;
@@ -61,6 +62,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
   isJumping = false,
   animState,
   landSquash,
+  takeoffStretch,
   lateralTilt,
   sliding,
   dash,
@@ -154,7 +156,8 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
 
     if (bodyRef.current) {
       const squeeze = landSquash?.current ?? 0;
-      const targetY = runnerScaleY(anim, isSliding, isDashing, squeeze);
+      const jumpPulse = takeoffStretch?.current ?? 0;
+      const targetY = runnerScaleY(anim, isSliding, isDashing, squeeze) * (1 + jumpPulse * 0.11);
       const targetWidth = Math.min(1.18, 1 / Math.sqrt(targetY));
       const rate = isSliding ? 44 : squeeze > 0 ? 29 : 13;
       const pose = bodyRef.current;
@@ -163,7 +166,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
         damp(pose.scale.y, targetY, rate, dt),
         damp(pose.scale.z, isDashing ? 1.22 : isSliding ? 1.18 : targetWidth, rate, dt)
       );
-      pose.rotation.z = damp(pose.rotation.z, -turn * (inAir ? 0.29 : 0.21), 12, dt);
+      pose.rotation.z = damp(pose.rotation.z, -turn * (inAir ? 0.33 : 0.24), 14, dt);
       // Keep the lowest point of the actual scaled head just above the road
       // through crouches, banks and landing recovery.
       const sin = Math.sin(pose.rotation.z);
@@ -194,7 +197,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
 
     const style = styleRef.current;
     style.amplitude = damp(style.amplitude, isDashing ? 0.20 : isSliding ? 0.13 : inAir ? 0.27 : 0.38, 12, dt);
-    style.drag = damp(style.drag, turn, 8, dt);
+    style.drag = damp(style.drag, turn, 18, dt);
     style.length = damp(style.length, TAIL_LENGTH * (isDashing ? 1.18 : isSliding ? 0.93 : 1), 10, dt);
     style.lift = damp(style.lift, isSliding ? -0.14 : anim === 'jump' ? -0.22 : anim === 'fall' ? 0.24 : 0.035, 10, dt);
     // Both head and tail are children of the same squash rig. Keep the
@@ -247,7 +250,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
 
       <group ref={bodyRef} position={[0, HEAD_RADIUS * HEAD_OUTLINE_SCALE + 0.026, 0]}>
         <mesh ref={headRef} name="RunnerHead" geometry={headGeo} material={bodyMat} position={[0, 0, -0.015]} renderOrder={11} frustumCulled={false}>
-          <InkOutline name="RunnerHeadInk" pixels={2.9} />
+          <InkOutline name="RunnerHeadInk" pixels={2.5} />
           {/* Rounded rear markings read from the chase camera without exposing eyes. */}
           <group name="RunnerRearMarkings">
             <mesh geometry={stripeGeo} material={membraneMat} position={[.236,-.23,.484]}
@@ -284,7 +287,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
           </group>
         </mesh>
         <mesh name="RunnerTail" geometry={tailGeo} material={tailMat} frustumCulled={false}>
-          <InkOutline name="RunnerTailInk" pixels={1.55} />
+          <InkOutline name="RunnerTailInk" pixels={2.1} />
         </mesh>
       </group>
     </group>
