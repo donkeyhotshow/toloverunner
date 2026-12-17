@@ -132,7 +132,6 @@ export function ComicMoments() {
     return (
         <div className="strip-callout-slot" role="status" aria-live="polite" aria-atomic="true"
             data-testid="comic-context-panel" style={{ pointerEvents: 'none' }}>
-            <span className="strip-quip-header" aria-hidden="true">
             <div key={item.key} className="strip-quip strip-paper"
                 data-testid="comic-quip" data-kind={item.kind}>
                 {item.text}
