@@ -51,7 +51,6 @@ export const useGamePhysics = () => {
         const unsubRunStart = useStore.subscribe((state, previous) => {
             if (state.status !== GameStatus.PLAYING || previous.status === GameStatus.PLAYING || previous.status === GameStatus.PAUSED) return;
             checkedDistance.current = 0;
-            endlessPerformanceTracker.reset();
         });
 
         return () => {
