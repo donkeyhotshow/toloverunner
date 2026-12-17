@@ -50,12 +50,6 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         vertexShader: `
           varying vec2 vCoord;
           varying float vDepth;
-          float segmentDistance(vec2 p, vec2 a, vec2 b) {
-            vec2 pa = p - a;
-            vec2 ba = b - a;
-            float h = clamp(dot(pa, ba) / max(dot(ba, ba), 0.0001), 0.0, 1.0);
-            return length(pa - ba * h);
-          }
           void main() {
             vCoord = uv;
             vec4 view = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
@@ -67,6 +61,12 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
           uniform float uKind;
           varying vec2 vCoord;
           varying float vDepth;
+          float segmentDistance(vec2 p, vec2 a, vec2 b) {
+            vec2 pa = p - a;
+            vec2 ba = b - a;
+            float h = clamp(dot(pa, ba) / max(dot(ba, ba), 0.0001), 0.0, 1.0);
+            return length(pa - ba * h);
+          }
           void main() {
             vec2 p = abs(vCoord - 0.5);
             float borderDist = max(p.x * 0.94, p.y);
