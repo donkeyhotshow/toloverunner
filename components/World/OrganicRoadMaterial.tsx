@@ -102,7 +102,7 @@ const OrganicRoadMaterial = shaderMaterial(
       float value = 0.0;
       float amplitude = 0.5;
       float frequency = 1.0;
-      for (int i = 0; i < 4; i++) {
+      for (int i = 0; i < 3; i++) {
         value += amplitude * valueNoise(p * frequency);
         frequency *= 2.0;
         amplitude *= 0.5;
@@ -118,7 +118,6 @@ const OrganicRoadMaterial = shaderMaterial(
         for (int x = -1; x <= 1; x++) {
           vec2 neighbor = vec2(float(x), float(y));
           vec2 point = hash2(i + neighbor);
-          point = 0.5 + 0.5 * sin(uTime * 0.3 + 6.2831 * point);
           vec2 diff = neighbor + point - f;
           minDist = min(minDist, length(diff));
         }
@@ -169,8 +168,9 @@ const OrganicRoadMaterial = shaderMaterial(
       float str = stripes(uv, uTime);
 
       // Cellular texture
-      float cells = voronoi(uv * uCellScale);
-      float cells2 = voronoi(uv * uCellScale * 2.0 + uTime * 0.05);
+      // Translate the cellular field instead of animating nine feature points
+      // independently; this keeps the organic motion while reducing fragment ALU.
+      float cells = voronoi(uv * uCellScale + vec2(uTime * 0.012, -uTime * 0.02));
 
       // Pulse
       float pulse = bioPulse(uTime);
@@ -201,7 +201,7 @@ const OrganicRoadMaterial = shaderMaterial(
       baseColor *= fade;
 
       // Micro noise
-      float slime = mix(valueNoise(uv * 80.0 + uTime * 0.5), valueNoise(uv * 120.0 - uTime * 0.3), 0.5);
+      float slime = valueNoise(uv * 96.0 + vec2(uTime * 0.18, -uTime * 0.11));
       baseColor *= 0.92 + slime * 0.16;
 
       // Final
