@@ -177,8 +177,10 @@ export const BiologicEnemiesRenderer: React.FC<{
             }
             for (let i = 0; i < activeBacteria.length; i++) {
                 const a = activeBacteria[i];
+                if (!a) continue;
                 for (let j = i + 1; j < activeBacteria.length; j++) {
                     const b = activeBacteria[j];
+                    if (!b) continue;
                     if (Math.abs(a.position[0] - b.position[0]) > 0.55) continue;
                     const dz = b.position[2] - a.position[2];
                     if (Math.abs(dz) >= 2.8) continue;
