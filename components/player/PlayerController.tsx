@@ -21,6 +21,7 @@ import { comicRunnerPose, type ComicBeat } from './comicRunnerPose';
 import { ROAD_SURFACE_Y } from '../World/trackLayout';
 import { runnerOpeningPose } from './runnerOpening';
 import { visualDelta } from '../../utils/visualTime';
+import { powerupAuraOpacity } from '../World/powerupAura';
 
 interface PlayerControllerProps {
   visible?: boolean;
@@ -50,6 +51,8 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
   const groupRef = useRef<THREE.Group>(null);
   const animStateRef = useRef<AnimState>('run');
   const landSquashRef = useRef(0);
+  const takeoffStretchRef = useRef(0);
+  const powerupAuraRef = useRef<THREE.Group>(null);
   const lateralTiltRef = useRef(0);
   const slidingRef = useRef(false);
   const dashRef = useRef(false);
@@ -78,6 +81,24 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
     const { status } = state;
     const invincible = state.isInvincible && state.invincibilityTimer > 0;
     const flashPhase = Math.floor(state.gameClock * 14) % 2 === 0;
+    const powerupTimers = { shield: state.shieldActive ? state.shieldTimer : 0, magnet: state.magnetActive ? state.magnetTimer : 0, nitro: state.speedBoostActive ? state.speedBoostTimer : 0 };
+    if (powerupAuraRef.current) {
+      powerupAuraRef.current.visible = Object.values(powerupTimers).some(value => value > 0);
+      powerupAuraRef.current.children.forEach(child => {
+        if (!(child instanceof THREE.Mesh)) return;
+        const type = child.userData.powerupType as keyof typeof powerupTimers | undefined;
+        if (!type) return;
+        const remaining = powerupTimers[type];
+        child.visible = remaining > 0;
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        materials.forEach(material => {
+          const baseOpacity = typeof material.userData.powerupBaseOpacity === 'number' ? material.userData.powerupBaseOpacity : material.opacity;
+          material.userData.powerupBaseOpacity = baseOpacity;
+          material.opacity = powerupAuraOpacity(baseOpacity, remaining, state.gameClock);
+        });
+        child.rotation.y += visualDelta(rawDelta) * (type === 'magnet' ? 2.8 : type === 'nitro' ? 3.6 : 0.8);
+      });
+    }
     if (costumeRef.current) {
       costumeRef.current.traverse((node) => {
         if (!(node instanceof THREE.Mesh)) return;
@@ -159,7 +180,9 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
     const onGround = interpolated ? interpolated.isGrounded : !storeState.isJumping;
 
     if (onGround && !lastGrounded.current) landSquashRef.current = 1;
+    if (!onGround && lastGrounded.current) takeoffStretchRef.current = 1;
     lastGrounded.current = onGround;
+    if (takeoffStretchRef.current > 0) takeoffStretchRef.current = Math.max(0, takeoffStretchRef.current - delta * 8.5);
     animStateRef.current = getRunnerPhase(onGround, velY, animStateRef.current);
 
     if (landSquashRef.current > 0) {
@@ -172,7 +195,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
     groupRef.current.position.set(physX, physY, 0);
     const shadow = shadowRef.current;
     if (shadow) {
-      shadow.position.y = ROAD_SURFACE_Y + 0.009 - physY;
+      shadow.position.y = ROAD_SURFACE_Y + 0.02 - physY;
       shadowUniforms.current.uOpacity.value = shadowOpacity(physY);
       const size = 1 + Math.min(0.40, physY * 0.08);
       shadow.scale.set(size, size, 1);
@@ -186,9 +209,28 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
     <group ref={groupRef} name="PlayerController" frustumCulled={false}>
       <mesh name="RunnerContactShadow" ref={shadowRef} position={[0, ROAD_SURFACE_Y + 0.009, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={4}>
         <planeGeometry args={[1.52, 1.9]} />
-        <shaderMaterial {...SHADOW_SHADER} uniforms={shadowUniforms.current} transparent depthWrite={false} />
+        <shaderMaterial {...SHADOW_SHADER} uniforms={shadowUniforms.current} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
       </mesh>
       <group ref={costumeRef} name="RunnerComicPose">
+      <group ref={powerupAuraRef} name="RunnerPowerupAuras" visible={false}>
+        <mesh userData={{ powerupType: 'shield' }} scale={1.2}>
+          <sphereGeometry args={[0.66, 24, 18]} />
+          <meshBasicMaterial color="#67dcff" transparent opacity={0.24} wireframe depthWrite={false} />
+        </mesh>
+        <mesh userData={{ powerupType: 'magnet' }} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.78, 0.035, 8, 36]} />
+          <meshBasicMaterial color="#d27aff" transparent opacity={0.78} depthWrite={false} />
+        </mesh>
+        <mesh userData={{ powerupType: 'magnet' }} rotation={[0.45, 0, Math.PI / 2]}>
+          <torusGeometry args={[0.9, 0.025, 8, 36]} />
+          <meshBasicMaterial color="#f2b2ff" transparent opacity={0.62} depthWrite={false} />
+        </mesh>
+        <mesh userData={{ powerupType: 'nitro' }} rotation={[0, 0, Math.PI / 2]}>
+          <torusGeometry args={[0.88, 0.045, 8, 36]} />
+          <meshBasicMaterial color="#ffb52e" transparent opacity={0.84} depthWrite={false} />
+        </mesh>
+      </group>
+
         <group ref={headingRef} name="RunnerHeading" rotation-y={counting ? Math.PI : 0}>
       {/* Keep the opening controller mounted while the character's async assets load. */}
       <Suspense fallback={null}>
@@ -200,6 +242,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
           frozen={frozen && !cinematic}
           animState={animStateRef}
           landSquash={landSquashRef}
+          takeoffStretch={takeoffStretchRef}
           lateralTilt={lateralTiltRef}
         />
       </Suspense>
