@@ -50,8 +50,8 @@ export const BIOME_CONFIG: Record<BiomeType, BiomeConfig> = {
     glowColor: '#5d3740', accentColor: '#AD2337', ambientColor: '#8B5573', fogColor: '#2a0a1a',
   },
   [BiomeType.EGG_ZONE]: {
-    color: '#2a2a0a', fogDensity: 0.003, roadColor: '#4d4d1a', wallColor: '#3d3d2a',
-    glowColor: '#5d5d37', accentColor: '#D4AD23', ambientColor: '#8B8B55', fogColor: '#2a2a0a',
+    color: '#24240f', fogDensity: 0.003, roadColor: '#45452b', wallColor: '#34342b',
+    glowColor: '#4e4a2b', accentColor: '#b69a36', ambientColor: '#77734c', fogColor: '#252510',
   },
   [BiomeType.SPERM_DUCT]: {
     color: '#1a1a2a', fogDensity: 0.004, roadColor: '#2a2a4d', wallColor: '#2a2a3d',
