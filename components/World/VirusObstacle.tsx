@@ -63,7 +63,7 @@ export const VirusObstacles: React.FC<VirusObstaclesProps> = React.memo(({ objec
     ), [geoPool, settings.segmentsMultiplier]);
 
     // Eye geometry
-    const eyeGeo = useMemo(() => geoPool.getSphereGeometry(0.12, 8, 8), [geoPool]);
+    const eyeGeo = useMemo(() => geoPool.getSphereGeometry(0.15, 10, 8), [geoPool]);
 
     // Pulse geometry
     const pulseGeo = useMemo(() => geoPool.getTorusGeometry(
@@ -215,7 +215,7 @@ export const VirusObstacles: React.FC<VirusObstaclesProps> = React.memo(({ objec
                 }
 
                 // 🌊 FLOATING ANIMATION (position follows curve)
-                const floatOffset = Math.sin(time * 1.0 + i * 0.5) * 0.45; // 🐌 MEASURED: speed 1.8 -> 1.0
+                const floatOffset = Math.sin(time * 1.15 + i * 0.5) * 0.16; // 🐌 MEASURED: speed 1.8 -> 1.0
                 const baseLocalY = (obj.position && obj.position[1]) ? obj.position[1] : 0;
                 // Position on X follows curve.x + local X offset
                 const virusX = curve.x + (obj.position ? obj.position[0] : 0);
@@ -223,7 +223,7 @@ export const VirusObstacles: React.FC<VirusObstaclesProps> = React.memo(({ objec
                 const virusY = curve.y + baseLocalY + 0.8 + floatOffset;
 
                 // Scale & Rotation - MEASURED BREATHING
-                const breathingScale = 1.0 + Math.sin(time * 1.2 + i) * 0.43; // 🐌 MEASURED: freq 2.5 -> 1.2
+                const breathingScale = 1.0 + Math.sin(time * 1.35 + i * 0.73) * 0.12; // 🐌 MEASURED: freq 2.5 -> 1.2
                 const s = breathingScale * 0.35 * spawnScale; 
 
                 // Rotations
@@ -256,7 +256,7 @@ export const VirusObstacles: React.FC<VirusObstaclesProps> = React.memo(({ objec
                     _dummy.translateY(y);
                     _dummy.translateZ(z);
 
-                    _dummy.scale.set(s * sx * spawnScale, s * sy * spawnScale, s * sz * spawnScale);
+                    _dummy.scale.set(s * sx, s * sy, s * sz);
                     _dummy.updateMatrix();
                     mesh.setMatrixAt(count, _dummy.matrix);
                 };
@@ -272,7 +272,7 @@ export const VirusObstacles: React.FC<VirusObstaclesProps> = React.memo(({ objec
                 _dummy.translateX(1.21);
                 _dummy.translateY(-0.1);
                 _dummy.rotateY(Math.PI / 2);
-                _dummy.scale.set(s * spawnScale, s * spawnScale, s * spawnScale);
+                _dummy.scale.setScalar(s);
                 _dummy.updateMatrix();
                 validRefs.voidRef.setMatrixAt(count, _dummy.matrix);
 
@@ -302,7 +302,7 @@ export const VirusObstacles: React.FC<VirusObstaclesProps> = React.memo(({ objec
 
                     const radius = s * 0.95;
                     _spikeVec.set(sx, sy, sz);
-                    _spikeEuler.set(rotX, rotY, rotZ);
+                    _spikeEuler.set(rotX, currentRotY, rotZ);
                     _spikeVec.applyEuler(_spikeEuler);
 
                     const spikeX = virusX + _spikeVec.x * radius;
