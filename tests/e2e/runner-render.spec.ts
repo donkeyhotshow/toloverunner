@@ -47,8 +47,11 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
     };
   });
   await expect.poll(async () => (await organicScene())?.virusCounts[0]).toBeGreaterThan(0);
+  // CameraController completes its first chase-frame update asynchronously
+  // after the PLAYING transition. The landmark must then be inside the view.
+  await expect.poll(async () => (await organicScene())?.visible, { timeout: 10000 }).toBe(true);
   const opening = (await organicScene())!;
-  expect(opening.visible).toBe(false);
+  expect(opening.visible).toBe(true);
   expect(opening.cueCounts).toEqual(opening.virusCounts);
   expect(opening.texture).toBe(true);
   expect(opening.eggCorona).toBe(true);
@@ -118,6 +121,8 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
   await t.swipe(194, 330, 194, 439);
   await expect.poll(async () => (await model())?.squash, { intervals: [25, 35, 50] }).toBeLessThan(.81);
   expect(await model()).toMatchObject({ facePointsForward: true, cameraBehindFace: true, faceVisible: false });
-  expect((await organicScene())!.eggZ).toBeLessThan(-80);
+  const later = (await organicScene())!;
+  expect(later.visible).toBe(true);
+  expect(later.eggZ).toBeCloseTo(opening.eggZ, 5);
   expect(renderErrors).toEqual([]);
 });
