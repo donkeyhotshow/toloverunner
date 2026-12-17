@@ -34,11 +34,12 @@ export const WarningIndicator: React.FC<WarningIndicatorProps> = React.memo(({ o
 
     const geometry = useMemo(() => getGeometryPool().getOctahedronGeometry(0.5, 0), []);
     const material = useMemo(() => new MeshBasicMaterial({
-        color: '#FFFF00', // Bright Yellow
+        color: '#FFE36E', // Warm warning yellow with stronger contrast against organic environments
         transparent: true,
         opacity: 0.9,
         toneMapped: false,
-        depthTest: false
+        depthTest: false,
+        depthWrite: false
     }), []);
 
     useEffect(() => {
@@ -73,11 +74,12 @@ export const WarningIndicator: React.FC<WarningIndicatorProps> = React.memo(({ o
                     const x = obj.position[0] + curve.x;
                     const y = obj.position[1] + curve.y + 3.5; // Float above
 
-                    const pulse = 1.0 + Math.sin(time * 8) * 0.15;
+                    const pulse = 1.0 + Math.sin(time * 5.2) * 0.12;
+                    material.opacity = 0.78 + (Math.sin(time * 5.2) + 1) * 0.07;
                     translation.makeTranslation(x, y, worldZ + 2);
                     // Billboard rotation (facing camera)
                     translation.multiply(rotation.makeRotationY(curve.rotY + Math.PI));
-                    translation.scale(scale.setScalar(pulse * 0.7));
+                    translation.scale(scale.setScalar(pulse * 0.78));
 
                     meshRef.current.setMatrixAt(count, translation);
                     count++;

@@ -94,7 +94,11 @@ export const BiologicEnemiesRenderer: React.FC<{
     const settings = getPerformanceManager().getQualitySettings();
     const segmentsMultiplier = settings.segmentsMultiplier;
 
-    const wormBodyGeo = useMemo(() => geoPool.getDodecahedronGeometry(1.0, 0), [geoPool]);
+    const wormBodyGeo = useMemo(() => geoPool.getSphereGeometry(
+        1,
+        Math.max(16, Math.round(16 * segmentsMultiplier)),
+        Math.max(12, Math.round(12 * segmentsMultiplier))
+    ), [geoPool, segmentsMultiplier]);
     const bacteriaBodyGeo = useMemo(() => geoPool.getDodecahedronGeometry(1, 0), [geoPool]);
     const virusGeo = useMemo(() => createSpikedVirusGeometry(), []);
     const immuneCellGeo = useMemo(() => geoPool.getSphereGeometry(
@@ -216,8 +220,15 @@ export const BiologicEnemiesRenderer: React.FC<{
                     const baseY = isBossWorm ? 2.0 : isClassicWorm ? 1.5 : 1.15;
                     const baseZ = isBossWorm ? 12.0 : isClassicWorm ? 8.0 : 4.8;
                     const peek = PEEKING_WORM_TYPES.has(type) ? parasitePeek(worldZ, time, phase) : 1;
-                    _dummy.scale.set(baseX * (0.06 + peek * 0.94), baseY * (0.72 + peek * 0.28), baseZ);
-                    _dummy.position.y = curve.y + (isBossWorm ? 1.0 : isClassicWorm ? 0.75 : 0.58);
+                    const bodyPulse = 1 + Math.sin(time * 2.15 + phase) * 0.035;
+                    _dummy.scale.set(
+                        baseX * (0.06 + peek * 0.94) * bodyPulse,
+                        baseY * (0.72 + peek * 0.28) / bodyPulse,
+                        baseZ * bodyPulse
+                    );
+                    _dummy.position.y = curve.y + (isBossWorm ? 1.0 : isClassicWorm ? 0.75 : 0.58)
+                        + Math.sin(time * 1.65 + phase) * 0.035;
+                    _dummy.rotation.x = Math.sin(time * 0.72 + phase) * 0.035;
                     _dummy.rotation.z = 0;
 
                     if (type === ObjectType.GLOBUS_ANGRY || type === ObjectType.GLOBUS_IRRITATUS) {

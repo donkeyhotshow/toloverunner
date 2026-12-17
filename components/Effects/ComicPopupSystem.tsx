@@ -152,8 +152,22 @@ function FloatingPopup({ popup, remove }: { popup: Popup; remove: (id: number) =
         <Html center pointerEvents="none" zIndexRange={[30, 0]}>
             <span ref={label} className="comic-world-popup" aria-hidden="true" style={{
                 display: 'block', pointerEvents: 'none', whiteSpace: 'nowrap',
-                fontSize: `${Math.round(popup.scale * 16)}px`,
-                color: popup.color, transform: `rotate(${popup.rotation}rad)`,
+                fontSize: `${Math.round(popup.scale * 19)}px`,
+                color: '#FFF9EA',
+                fontFamily: 'Fredoka One, system-ui, sans-serif',
+                fontWeight: 900,
+                letterSpacing: '0.055em',
+                lineHeight: 1.05,
+                padding: '4px 10px 5px',
+                background: 'rgba(24, 14, 31, 0.94)',
+                border: `2px solid ${popup.color}`,
+                borderRadius: '7px 9px 6px 8px',
+                boxShadow: `3px 3px 0 rgba(0,0,0,.78), 0 0 12px ${popup.color}55`,
+                WebkitTextStroke: '0.65px #160D1B',
+                paintOrder: 'stroke fill',
+                textShadow: '1.5px 1.5px 0 #160D1B',
+                transform: `rotate(${popup.rotation}rad) scale(${0.92 + (1 - life.current) * 0.12})`,
+                transformOrigin: 'center bottom',
             }}>{popup.text}</span>
         </Html>
     </group>;

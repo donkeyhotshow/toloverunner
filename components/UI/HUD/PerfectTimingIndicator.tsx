@@ -43,9 +43,9 @@ export const PerfectTimingIndicator: React.FC = () => {
 
     return (
         <div className="absolute top-[8.15rem] left-2 sm:left-4 z-50 pointer-events-none animate-bounce-impulse">
-            <div className="rounded-lg border-2 border-black bg-[#ffda74] px-2 py-1 text-center text-[#2b1730] shadow-[2px_3px_0_#120817]">
-                <div className="text-[9px] font-black uppercase tracking-wide">Вчасно!</div>
-                <div className="text-lg font-black leading-none">+{displayBonus}</div>
+            <div className="rounded-md border-[3px] border-[#211329] bg-[#FFE08A] px-3 py-2 text-center text-[#28152F] shadow-[4px_4px_0_#120817]">
+                <div className="font-comic text-[10px] font-black uppercase tracking-[0.12em]">Вчасно!</div>
+                <div className="font-comic text-xl font-black leading-none tabular-nums">+{displayBonus}</div>
             </div>
         </div>
     );

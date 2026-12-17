@@ -37,11 +37,11 @@ export const GrazeFeedback: React.FC = () => {
             {messages.map(m => (
                 <div
                     key={m.id}
-                    className="absolute animate-comic-pop text-[#00FF00] font-black text-4xl italic"
+                    className="absolute animate-comic-pop rounded-md border-[3px] border-[#172014] bg-[#E9F3B0] px-3 py-1.5 font-comic text-2xl font-black italic text-[#263C19] shadow-[4px_4px_0_rgba(0,0,0,.82)] sm:text-3xl"
                     style={{
                         left: `${m.x}%`,
                         top: `${m.y}%`,
-                        textShadow: '3px 3px 0px #000, -1px -1px 0px #000, 1px -1px 0px #000, -1px 1px 0px #000, 1px 1px 0px #000'
+                        textShadow: '1px 1px 0 rgba(255,255,255,.55)'
                     }}
                 >
                     ЛЕДЬ НЕ!
