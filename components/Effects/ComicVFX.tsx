@@ -133,6 +133,9 @@ const ComicEffectSprite: React.FC<{ effect: ComicEffect }> = ({ effect }) => {
                     70%  { opacity: 0.7; }
                     100% { opacity: 0; }
                 }
+                @media (prefers-reduced-motion: reduce) {
+                    .comic-vfx { animation: none !important; }
+                }
             `}</style>
         </Html>
     );
