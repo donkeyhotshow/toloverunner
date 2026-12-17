@@ -263,9 +263,9 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                     difficultyMultiplier
                 };
             });
-            const challengeReward = dailyChallengeTracker.record('distance', safeDelta);
-            const achievementReward = achievementTracker.record('distance', safeDelta).rewardGenes;
-            if (challengeReward + achievementReward > 0) get().rewardGenes(challengeReward + achievementReward);
+            // Distance advances progress only. Genes are awarded by actual collection.
+            dailyChallengeTracker.record('distance', safeDelta);
+            achievementTracker.record('distance', safeDelta);
         },
 
         setDistance: (dist) => set((s) => ({ distance: safeClamp(safeNumber(dist, 0), 0, Number.MAX_SAFE_INTEGER, s.distance) })),
