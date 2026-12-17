@@ -9,7 +9,7 @@ import { Color } from 'three';
 import { WEAK_BACTERIUM } from '../../../core/physics/slideKnockout';
 import { CHUNK_SIZE } from '../../../core/track/TrackSystem';
 import { eventBus } from '../../../utils/eventBus';
-import { isFinalApproachPickup } from '../../../core/gameplay/finalApproach';
+import { shouldDiscardFinalApproachSpawn } from '../../../core/gameplay/finalApproach';
 
 /** Дистанція впереди игрока, которую держим сгенерированной */
 const CHUNK_REQUEST_MARGIN = 110;
@@ -98,10 +98,12 @@ export const useChunkSystem = (
                     data[idx + 2] ?? 0,
                     data[idx + 3] ?? 0
                 ];
-                const classicRun = useStore.getState().gameMode === GameMode.CLASSIC_3KM;
-                const spawnInsideFinishCorridor = classicRun && -rawPosition[2] >= WIN_DISTANCE - 250;
-                const finishCorridorEntered = classicRun && totalDistanceRef.current >= WIN_DISTANCE - 250;
-                if (!isFinalApproachPickup(type) && (spawnInsideFinishCorridor || finishCorridorEntered)) continue;
+                if (shouldDiscardFinalApproachSpawn(
+                    type,
+                    rawPosition[2],
+                    totalDistanceRef.current,
+                    useStore.getState().gameMode,
+                )) continue;
 
                 const objectId = `obj_${objectSequence.current++}`;
                 const validatedScale = validateScale(1, SAFETY_CONFIG.MIN_SCALE, SAFETY_CONFIG.MAX_SCALE);
@@ -144,7 +146,7 @@ export const useChunkSystem = (
         }
 
         isProcessingChunk.current = false;
-    }, [objectsRef, obstaclesRef, pickupsRef]);
+    }, [objectsRef, obstaclesRef, pickupsRef, totalDistanceRef]);
 
     useEffect(() => {
         procGen.setCallback(handleChunkGenerated);
