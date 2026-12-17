@@ -5,7 +5,7 @@
  * handles its own pose and floor clearance without changing collision state.
  */
 
-import React, { useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
@@ -161,16 +161,19 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
       </mesh>
       <group ref={costumeRef} name="RunnerComicPose">
         <group ref={headingRef} name="RunnerHeading" rotation-y={counting ? Math.PI : 0}>
-      <ToonSperm
-        speed={speed}
-        scale={1}
-        sliding={slidingRef}
-        dash={dashRef}
-        frozen={frozen && !cinematic}
-        animState={animStateRef}
-        landSquash={landSquashRef}
-        lateralTilt={lateralTiltRef}
-      />
+      {/* Keep the opening controller mounted while the character's async assets load. */}
+      <Suspense fallback={null}>
+        <ToonSperm
+          speed={speed}
+          scale={1}
+          sliding={slidingRef}
+          dash={dashRef}
+          frozen={frozen && !cinematic}
+          animState={animStateRef}
+          landSquash={landSquashRef}
+          lateralTilt={lateralTiltRef}
+        />
+      </Suspense>
         </group>
       </group>
     </group>
