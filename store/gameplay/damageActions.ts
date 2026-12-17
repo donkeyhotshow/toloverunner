@@ -13,6 +13,7 @@ import { DASH_RECHARGE_SECONDS, GAMEPLAY_CONFIG } from '../../constants';
 import { eventBus } from '../../utils/eventBus';
 import { safeClamp } from '../../utils/safeMath';
 import { activeHitProtection } from '../../core/physics/runnerProtection';
+import { endlessPerformanceTracker } from '../../core/endless/EndlessPerformanceTracker';
 
 type Set = Parameters<StateCreator<GameState>>[0];
 type Get = Parameters<StateCreator<GameState>>[1];
@@ -89,6 +90,7 @@ export function createDamageActions(set: Set, get: Get) {
             // Guard: updater returned {} because lives was already 0 — no events to fire.
             if (hitLives < 0) return;
 
+            endlessPerformanceTracker.recordObstacleHit();
             eventBus.emit('player:hit', { lives: hitLives, damage: 1 });
             if (willDie) {
                 eventBus.emit('player:death', { score: get().score, distance: get().distance });
