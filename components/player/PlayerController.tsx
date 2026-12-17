@@ -76,6 +76,34 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
   useFrame(({ camera }, rawDelta) => {
     const state = useStore.getState();
     const { status } = state;
+    const invincible = state.isInvincible && state.invincibilityTimer > 0;
+    const flashPhase = Math.floor(state.gameClock * 14) % 2 === 0;
+    if (costumeRef.current) {
+      costumeRef.current.traverse((node) => {
+        if (!(node instanceof THREE.Mesh)) return;
+        const materials = Array.isArray(node.material) ? node.material : [node.material];
+        materials.forEach((material) => {
+          const data = material.userData as { runnerBaseOpacity?: number; runnerBaseTransparent?: boolean; runnerFlashApplied?: boolean };
+          if (invincible) {
+            if (data.runnerBaseOpacity === undefined) data.runnerBaseOpacity = material.opacity;
+            if (data.runnerBaseTransparent === undefined) data.runnerBaseTransparent = material.transparent;
+            if (!data.runnerFlashApplied) {
+              material.transparent = true;
+              material.depthWrite = false;
+              data.runnerFlashApplied = true;
+              material.needsUpdate = true;
+            }
+            material.opacity = flashPhase ? 0.32 : 0.88;
+          } else if (data.runnerFlashApplied) {
+            material.opacity = data.runnerBaseOpacity ?? 1;
+            material.transparent = data.runnerBaseTransparent ?? false;
+            material.depthWrite = true;
+            data.runnerFlashApplied = false;
+            material.needsUpdate = true;
+          }
+        });
+      });
+    }
     if (status === GameStatus.COUNTDOWN) {
       // Keep physics and the opening animation separate. Paused/hidden tabs do not eat the face reveal.
       groupRef.current?.position.set(0, 0, 0);
