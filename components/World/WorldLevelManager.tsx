@@ -5,7 +5,7 @@
  * WorldLevelManager - Refactored with Hooks
  */
 
-import React, { useRef, useEffect } from 'react';
+import React, { Suspense, useRef, useEffect } from 'react';
 import { useStore } from '../../store';
 import { GameStatus, GameObject, ObjectType, WormTypes, BacteriumTypes, VirusTypes, ImmuneTypes, MembraneTypes } from '../../types';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
@@ -315,22 +315,24 @@ export const WorldLevelManager: React.FC = React.memo(() => {
 
     return (
         <group name="WorldLevel">
-            <ParallaxTunnel distanceRef={visualDistanceRef} />
-            <IntestinalScenery distanceRef={visualDistanceRef} roadWidth={laneCount * LANE_WIDTH} />
-            <BioInfiniteTrack distanceRef={visualDistanceRef} width={laneCount * LANE_WIDTH} laneCount={laneCount} />
+            {/* Rendering assets suspend independently; the simulation hooks above
+                must commit immediately so the countdown and physics loop can advance. */}
+            <Suspense fallback={null}><ParallaxTunnel distanceRef={visualDistanceRef} /></Suspense>
+            <Suspense fallback={null}><IntestinalScenery distanceRef={visualDistanceRef} roadWidth={laneCount * LANE_WIDTH} /></Suspense>
+            <Suspense fallback={null}><BioInfiniteTrack distanceRef={visualDistanceRef} width={laneCount * LANE_WIDTH} laneCount={laneCount} /></Suspense>
 
             {/* 🛡️ DECORATION (New Biome Decor) */}
-            <BiomeDecorRenderer biome={biome} totalDistanceRef={totalDistanceRef} />
+            <Suspense fallback={null}><BiomeDecorRenderer biome={biome} totalDistanceRef={totalDistanceRef} /></Suspense>
 
             <group name="InteractiveTrackObjects" visible={!clearFinishView}>
-                <InstancedLevelObjects pickupsRef={pickupsRef} totalDistanceRef={totalDistanceRef} />
-                <VirusObstacles objectsRef={obstaclesRef} totalDistanceRef={totalDistanceRef} />
-                <NewObstaclesRenderer objectsRef={specialObstaclesRef} totalDistanceRef={totalDistanceRef} />
-                <BiologicEnemiesRenderer objectsRef={biologicEnemiesRef} totalDistanceRef={totalDistanceRef} />
-                <WarningIndicator objectsRef={obstaclesRef} totalDistanceRef={totalDistanceRef} />
+                <Suspense fallback={null}><InstancedLevelObjects pickupsRef={pickupsRef} totalDistanceRef={totalDistanceRef} /></Suspense>
+                <Suspense fallback={null}><VirusObstacles objectsRef={obstaclesRef} totalDistanceRef={totalDistanceRef} /></Suspense>
+                <Suspense fallback={null}><NewObstaclesRenderer objectsRef={specialObstaclesRef} totalDistanceRef={totalDistanceRef} /></Suspense>
+                <Suspense fallback={null}><BiologicEnemiesRenderer objectsRef={biologicEnemiesRef} totalDistanceRef={totalDistanceRef} /></Suspense>
+                <Suspense fallback={null}><WarningIndicator objectsRef={obstaclesRef} totalDistanceRef={totalDistanceRef} /></Suspense>
             </group>
 
-            <FinishEgg distanceRef={visualDistanceRef} />
+            <Suspense fallback={null}><FinishEgg distanceRef={visualDistanceRef} /></Suspense>
         </group>
     );
 });
