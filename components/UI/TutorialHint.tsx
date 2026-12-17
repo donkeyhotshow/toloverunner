@@ -60,6 +60,7 @@ export const TutorialHint: React.FC = () => {
       clearTimers();
       setSuccess(true);
       successTimeoutRef.current = setTimeout(() => {
+        actionRef.current = null;
         setAction(null);
         setSuccess(false);
         successTimeoutRef.current = null;
