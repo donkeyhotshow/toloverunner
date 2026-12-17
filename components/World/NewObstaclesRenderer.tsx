@@ -185,7 +185,7 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
           obj.position[1] + centerY + Math.sin(time * 1.7 + phase) * 0.025 * motionFactor,
           z
         );
-        const squash = 1 + Math.sin(time * 2.15 + phase) * 0.025 * motion;
+        const squash = 1 + Math.sin(time * 2.15 + phase) * 0.025 * motionFactor;
         dummy.scale.set(width * squash, height * breath / squash, style.halfDepth * 2 * squash);
         dummy.rotation.set(
           Math.sin(time * 0.7 + phase) * 0.025 * motion,
