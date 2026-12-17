@@ -266,7 +266,8 @@ export const BiologicEnemiesRenderer: React.FC<{
                             ? 'nervous'
                             : type === ObjectType.BACTERIA_WALL ? 'confident' : 'playful';
                     const breathe = bacteriaBreath(temperament, time, phase);
-                    const interactionBump = bacteriaBumps.get(obj.id) ?? 0;\n                    _dummy.position.x += bacteriaSway(temperament, time, phase) + interactionBump;
+                    const interactionBump = bacteriaBumps.get(obj.id) ?? 0;
+                    _dummy.position.x += bacteriaSway(temperament, time, phase) + interactionBump;
                     if (type === ObjectType.BACTERIA_HAPPY) {
                         _dummy.scale.set(WEAK_BACTERIUM.width / 2 * breathe, WEAK_BACTERIUM.height / 2 * breathe, WEAK_BACTERIUM.halfDepth);
                         _dummy.position.y = curve.y + WEAK_BACTERIUM.height / 2;
