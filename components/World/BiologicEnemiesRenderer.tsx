@@ -87,6 +87,7 @@ export const BiologicEnemiesRenderer: React.FC<{
     const MAX_COUNT = 60;
     const _dummy = useMemo(() => new Object3D(), []);
     const bacteriaBumpRef = useRef(new Map<string, number>());
+    const bacteriaBumpRef = useRef(new Map<string, number>());
 
     // Geometries
     const geoPool = getGeometryPool();
@@ -164,6 +165,26 @@ export const BiologicEnemiesRenderer: React.FC<{
 
             let wormCount = 0, bacteriaCount = 0, virusCount = 0, immuneCount = 0, membraneCount = 0;
 
+            // Pair nearby bacteria in the same lane. Tiny render offsets only;
+            // gameplay positions and collision bounds remain authoritative.
+            const bacteriaBumps = bacteriaBumpRef.current;
+            bacteriaBumps.clear();
+            for (let i = 0; i < objects.length; i++) {
+                const a = objects[i];
+                if (!a?.active || !BACTERIA_TYPE_SET.has(a.type)) continue;
+                for (let j = i + 1; j < objects.length; j++) {
+                    const b = objects[j];
+                    if (!b?.active || !BACTERIA_TYPE_SET.has(b.type)) continue;
+                    if (Math.abs(a.position[0] - b.position[0]) > 0.55) continue;
+                    const dz = b.position[2] - a.position[2];
+                    if (Math.abs(dz) >= 2.8) continue;
+                    const side: -1 | 1 = String(a.id) < String(b.id) ? -1 : 1;
+                    const offset = bacteriaInteractionOffset(dz, side);
+                    bacteriaBumps.set(a.id, Math.max(-0.14, Math.min(0.14, (bacteriaBumps.get(a.id) ?? 0) + offset)));
+                    bacteriaBumps.set(b.id, Math.max(-0.14, Math.min(0.14, (bacteriaBumps.get(b.id) ?? 0) - offset)));
+                }
+            }
+
             for (let i = 0; i < objects.length; i++) {
                 const obj = objects[i];
                 if (!obj || !obj.active) continue;
@@ -183,24 +204,28 @@ export const BiologicEnemiesRenderer: React.FC<{
                 if (WORM_TYPE_SET.has(type)) {
                     if (wormCount >= MAX_COUNT) continue;
 
-                    if (type === ObjectType.GLOBUS_BOSS) {
-                        _dummy.scale.set(4.5, 2.0, 12.0);
-                        _dummy.position.y = curve.y + 1.0;
-                    } else {
-                        _dummy.scale.set(2.2, 1.5, 8.0);
-                        _dummy.position.y = curve.y + 0.75;
-                    }
+                    const isBossWorm = type === ObjectType.GLOBUS_BOSS || type === ObjectType.GLOBUS_MAXIMUS;
+                    const isClassicWorm = type === ObjectType.GLOBUS_NORMAL || type === ObjectType.GLOBUS_ANGRY;
+                    const baseX = isBossWorm ? 4.5 : isClassicWorm ? 2.2 : 1.55;
+                    const baseY = isBossWorm ? 2.0 : isClassicWorm ? 1.5 : 1.15;
+                    const baseZ = isBossWorm ? 12.0 : isClassicWorm ? 8.0 : 4.8;
+                    const peek = PEEKING_WORM_TYPES.has(type) ? parasitePeek(worldZ, time, phase) : 1;
+                    _dummy.scale.set(baseX * (0.06 + peek * 0.94), baseY * (0.72 + peek * 0.28), baseZ);
+                    _dummy.position.y = curve.y + (isBossWorm ? 1.0 : isClassicWorm ? 0.75 : 0.58);
 
-                    if (type === ObjectType.GLOBUS_ANGRY) {
+                    if (type === ObjectType.GLOBUS_ANGRY || type === ObjectType.GLOBUS_IRRITATUS) {
                         _dummy.position.x += Math.sin(time * 10 + phase) * 0.1;
+                        _dummy.rotation.z = Math.sin(time * 5 + phase) * 0.07;
+                    } else if (PEEKING_WORM_TYPES.has(type)) {
+                        _dummy.rotation.z = (1 - peek) * Math.sin(time * 2.1 + phase) * 0.12;
                     }
 
                     _dummy.rotation.y = curve.rotY;
                     _dummy.updateMatrix();
                     const wormIndex = wormCount++;
-                    const wormColor = type === ObjectType.GLOBUS_BOSS
+                    const wormColor = isBossWorm
                         ? wormBossColor
-                        : type === ObjectType.GLOBUS_ANGRY ? wormAngryColor : wormNormalColor;
+                        : type === ObjectType.GLOBUS_ANGRY || type === ObjectType.GLOBUS_IRRITATUS ? wormAngryColor : wormNormalColor;
                     wormMeshRef.current?.setColorAt(wormIndex, wormColor);
                     wormMeshRef.current?.setMatrixAt(wormIndex, _dummy.matrix);
 
