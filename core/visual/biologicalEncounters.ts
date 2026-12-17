@@ -6,7 +6,7 @@ export const BACTERIA_INTERACTION_DISTANCE = 2.8;
 export const BACTERIA_INTERACTION_MAX_OFFSET = 0.14;
 
 export function bacteriaInteractionOffset(distanceDelta: number, side: -1 | 1): number {
-  if (!Number.isFinite(distanceDelta) || !Number.isFinite(side)) return 0;
+  if (!Number.isFinite(distanceDelta)) return 0;
   const distance = Math.abs(distanceDelta);
   if (distance >= BACTERIA_INTERACTION_DISTANCE) return 0;
   const proximity = 1 - distance / BACTERIA_INTERACTION_DISTANCE;
