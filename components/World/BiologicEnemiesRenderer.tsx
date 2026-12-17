@@ -7,6 +7,15 @@ import { WEAK_BACTERIUM } from '../../core/physics/slideKnockout';
 
 const normalBacterium = new Color('#3d6b3d');
 const weakBacterium = new Color(WEAK_BACTERIUM.color);
+const bacteriaLowColor = new Color('#F2A541');
+const bacteriaMidColor = new Color('#57C7B6');
+const bacteriaWallColor = new Color('#A66CDE');
+const wormNormalColor = new Color('#D94B56');
+const wormAngryColor = new Color('#FF654F');
+const wormBossColor = new Color('#F6C85F');
+const virusLowColor = new Color('#F2A541');
+const virusHighColor = new Color('#F04F67');
+const virusBossColor = new Color('#A94BE0');
 import { getGeometryPool } from '../../infrastructure/rendering/GeometryPool';
 import { scheduleMatrixUpdate } from '../System/InstanceUpdateScheduler';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
@@ -62,7 +71,7 @@ export const BiologicEnemiesRenderer: React.FC<{
     // Materials - MATTE COMIC COLORS (No emissive glow)
     const wormMat = useMemo(() => {
         const mat = new MeshToonMaterial({ 
-            color: '#8B2323', // Matte dark red
+            color: '#ffffff', // Per-instance archetype colors
         }); // RED GLOBUS - no emissive
         applyWorldBending(mat); return mat;
     }, []);
@@ -74,7 +83,7 @@ export const BiologicEnemiesRenderer: React.FC<{
     }, []);
     const virusMat = useMemo(() => {
         const mat = new MeshToonMaterial({ 
-            color: '#4a7a4a', // Matte green
+            color: '#ffffff', // Per-instance archetype colors
         }); // GREEN VIRUS - no emissive
         applyWorldBending(mat); return mat;
     }, []);
@@ -159,7 +168,12 @@ export const BiologicEnemiesRenderer: React.FC<{
 
                     _dummy.rotation.y = curve.rotY;
                     _dummy.updateMatrix();
-                    wormMeshRef.current?.setMatrixAt(wormCount++, _dummy.matrix);
+                    const wormIndex = wormCount++;
+                    const wormColor = type === ObjectType.GLOBUS_BOSS
+                        ? wormBossColor
+                        : type === ObjectType.GLOBUS_ANGRY ? wormAngryColor : wormNormalColor;
+                    wormMeshRef.current?.setColorAt(wormIndex, wormColor);
+                    wormMeshRef.current?.setMatrixAt(wormIndex, _dummy.matrix);
 
                     // 👹 ADD FACE (GLOBUS)
                     const eyeIdx = (wormCount - 1) * 2;
@@ -213,7 +227,12 @@ export const BiologicEnemiesRenderer: React.FC<{
                     }
 
                     _dummy.updateMatrix();
-                    bacteriaMeshRef.current?.setColorAt(bacteriaCount, type === ObjectType.BACTERIA_HAPPY ? weakBacterium : normalBacterium);
+                    const bacteriaColor = type === ObjectType.BACTERIA_HAPPY
+                        ? weakBacterium
+                        : type === ObjectType.BACTERIA_WALL
+                            ? bacteriaWallColor
+                            : type === ObjectType.BACTERIA_LOW ? bacteriaLowColor : bacteriaMidColor;
+                    bacteriaMeshRef.current?.setColorAt(bacteriaCount, bacteriaColor);
                     bacteriaMeshRef.current?.setMatrixAt(bacteriaCount++, _dummy.matrix);
                 }
                 // 🔴 ПАТОГЕНИ (ВИРУСЫ)
@@ -230,6 +249,10 @@ export const BiologicEnemiesRenderer: React.FC<{
 
                     _dummy.rotation.set(time * 2, time * 2.5, 0);
                     _dummy.updateMatrix();
+                    const virusColor = type === ObjectType.VIRUS_KILLER_HIGH
+                        ? virusHighColor
+                        : type === ObjectType.VIRUS_KILLER ? virusBossColor : virusLowColor;
+                    virusMeshRef.current?.setColorAt(virusCount, virusColor);
                     virusMeshRef.current?.setMatrixAt(virusCount++, _dummy.matrix);
                 }
                 // ⚪ ЗАХИСНИКИ
@@ -256,13 +279,21 @@ export const BiologicEnemiesRenderer: React.FC<{
                 }
             }
 
-            if (wormMeshRef.current) { wormMeshRef.current.count = wormCount; scheduleMatrixUpdate(wormMeshRef.current); }
+            if (wormMeshRef.current) {
+                wormMeshRef.current.count = wormCount;
+                if (wormMeshRef.current.instanceColor) wormMeshRef.current.instanceColor.needsUpdate = true;
+                scheduleMatrixUpdate(wormMeshRef.current);
+            }
             if (bacteriaMeshRef.current) {
                 bacteriaMeshRef.current.count = bacteriaCount;
                 if (bacteriaMeshRef.current.instanceColor) bacteriaMeshRef.current.instanceColor.needsUpdate = true;
                 scheduleMatrixUpdate(bacteriaMeshRef.current);
             }
-            if (virusMeshRef.current) { virusMeshRef.current.count = virusCount; scheduleMatrixUpdate(virusMeshRef.current); }
+            if (virusMeshRef.current) {
+                virusMeshRef.current.count = virusCount;
+                if (virusMeshRef.current.instanceColor) virusMeshRef.current.instanceColor.needsUpdate = true;
+                scheduleMatrixUpdate(virusMeshRef.current);
+            }
             if (immuneMeshRef.current) { immuneMeshRef.current.count = immuneCount; scheduleMatrixUpdate(immuneMeshRef.current); }
             if (membraneMeshRef.current) { membraneMeshRef.current.count = membraneCount; scheduleMatrixUpdate(membraneMeshRef.current); }
             
