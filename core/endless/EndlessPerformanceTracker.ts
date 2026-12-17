@@ -35,6 +35,7 @@ export class EndlessPerformanceTracker {
             const existingIndex = this.outcomes.findIndex(item => item.id === outcome.id);
             if (existingIndex >= 0) {
                 const existing = this.outcomes[existingIndex];
+                if (!existing) return;
                 // Keep one resolution per obstacle. A hit always wins; a later
                 // slide/jump confirmation may upgrade an ordinary pass to perfect.
                 if (outcome.hit && !existing.hit) {
