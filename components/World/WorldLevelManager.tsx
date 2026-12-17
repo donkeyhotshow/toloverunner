@@ -48,6 +48,7 @@ import { BiologicEnemiesRenderer } from './BiologicEnemiesRenderer';
 import { BiomeDecorRenderer } from './BiomeDecorRenderer';
 import { getDynamicCullingManager } from '../../infrastructure/rendering/DynamicCullingManager';
 import { reachesDistanceFinish } from '../../core/gameplay/runMode';
+import { BioEventDirector } from '../../core/events/BioEventDirector';
 
 export const WorldLevelManager: React.FC = React.memo(() => {
     const isPlaying = useIsPlaying();
@@ -58,6 +59,8 @@ export const WorldLevelManager: React.FC = React.memo(() => {
 
     // Core Refs
     const totalDistanceRef = useRef(0);
+    // Monotonic run distance is independent of floating-origin local coordinates.
+    const bioEventDistanceRef = useRef(0);
     const visualDistanceRef = useRef(0);
     const objectsRef = useRef<GameObject[]>([]);
     const obstaclesRef = useRef<GameObject[]>([]);
@@ -72,6 +75,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
     // Fixed-timestep game loop (replaces manual timerAccumulator + while-loop)
     const gameLoopRef = useRef(new GameLoop());
     const diagnosticsRef = useRef(new EndlessRunDiagnostics());
+    const bioEventDirectorRef = useRef(new BioEventDirector());
     const lastDiagnosticDistanceRef = useRef(0);
     const diagnosticsFinishedRef = useRef(false);
 
@@ -108,11 +112,14 @@ export const WorldLevelManager: React.FC = React.memo(() => {
             performance.mark('tolove:world-loop-ready');
             trackSystem.reset();
             totalDistanceRef.current = 0;
+            bioEventDistanceRef.current = 0;
             visualDistanceRef.current = 0;
             accumulatedScoreDistance.current = 0;
             accumulatedScoreDt.current = 0;
             gameLoopRef.current.reset();
-            diagnosticsRef.current.begin(useStore.getState().seed);
+            const runSeed = useStore.getState().seed;
+            diagnosticsRef.current.begin(runSeed);
+            bioEventDirectorRef.current.reset(runSeed);
             lastDiagnosticDistanceRef.current = 0;
             diagnosticsFinishedRef.current = false;
         }
@@ -151,6 +158,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
 
                 if (isValidNumber(moveDist) && moveDist > 0) {
                     totalDistanceRef.current += moveDist;
+                    bioEventDistanceRef.current += moveDist;
                     visualDistanceRef.current += moveDist;
                     accumulatedScoreDistance.current += moveDist;
                     accumulatedScoreDt.current += safeDelta;
@@ -159,6 +167,10 @@ export const WorldLevelManager: React.FC = React.memo(() => {
                 if (!isValidNumber(totalDistanceRef.current)) {
                     totalDistanceRef.current = 0;
                 }
+
+                // World flavor events are distance-driven and seeded; they never alter collision state.
+                const bioWorldEvent = bioEventDirectorRef.current.update(bioEventDistanceRef.current);
+                if (bioWorldEvent) eventBus.emit('bio:world-event', bioWorldEvent);
 
                 // Floating origin reset: shift all Z coordinates to preserve float32 precision
                 if (totalDistanceRef.current >= ORIGIN_RESET_THRESHOLD) {
