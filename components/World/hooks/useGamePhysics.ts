@@ -411,7 +411,7 @@ export const useGamePhysics = () => {
                         position: [obj.position[0], obj.position[1], obj.position[2] + totalDistanceRef.current],
                         color: isValuable ? '#00FFFF' : '#FFD700',
                         type: 'powerup',
-                        count: isValuable ? 20 : 10
+                        count: isValuable ? 20 : obj.type === ObjectType.COIN ? 0 : 10
                     });
 
                 // Batch all collection events
@@ -427,7 +427,7 @@ export const useGamePhysics = () => {
                             position: [obj.position[0], obj.position[1], obj.position[2] + totalDistanceRef.current],
                             color: '#40E0D0',
                             type: 'powerup',
-                            count: 15
+                            count: 4
                         });
                 } else if (obj.type === ObjectType.SHIELD) {
                     store.activateShield();
