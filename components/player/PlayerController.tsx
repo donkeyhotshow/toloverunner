@@ -83,10 +83,11 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
         if (!(node instanceof THREE.Mesh)) return;
         const materials = Array.isArray(node.material) ? node.material : [node.material];
         materials.forEach((material) => {
-          const data = material.userData as { runnerBaseOpacity?: number; runnerBaseTransparent?: boolean; runnerFlashApplied?: boolean };
+          const data = material.userData as { runnerBaseOpacity?: number; runnerBaseTransparent?: boolean; runnerBaseDepthWrite?: boolean; runnerFlashApplied?: boolean };
           if (invincible) {
             if (data.runnerBaseOpacity === undefined) data.runnerBaseOpacity = material.opacity;
             if (data.runnerBaseTransparent === undefined) data.runnerBaseTransparent = material.transparent;
+            if (data.runnerBaseDepthWrite === undefined) data.runnerBaseDepthWrite = material.depthWrite;
             if (!data.runnerFlashApplied) {
               material.transparent = true;
               material.depthWrite = false;
@@ -97,7 +98,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
           } else if (data.runnerFlashApplied) {
             material.opacity = data.runnerBaseOpacity ?? 1;
             material.transparent = data.runnerBaseTransparent ?? false;
-            material.depthWrite = true;
+            material.depthWrite = data.runnerBaseDepthWrite ?? true;
             data.runnerFlashApplied = false;
             material.needsUpdate = true;
           }
