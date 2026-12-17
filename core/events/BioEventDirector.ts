@@ -86,10 +86,9 @@ export class BioEventDirector {
 
     private nextRandom(): number {
         // Mulberry32: deterministic across browsers and JS runtimes.
-        let value = this.randomState += 0x6D2B79F5;
+        let value = this.randomState = (this.randomState + 0x6D2B79F5) >>> 0;
         value = Math.imul(value ^ (value >>> 15), value | 1);
         value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
-        this.randomState = value >>> 0;
         return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
     }
 }
