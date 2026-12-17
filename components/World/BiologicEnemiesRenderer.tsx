@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 import { GameObject, ObjectType } from '../../types';
 import { WEAK_BACTERIUM } from '../../core/physics/slideKnockout';
+import { bacteriaBreath, bacteriaLean, bacteriaSway, virusAttackMorph, type BacteriaTemperament } from '../../core/visual/enemyPersonality';
 
 const weakBacterium = new Color(WEAK_BACTERIUM.color);
 const bacteriaLowColor = new Color('#F2A541');
@@ -223,21 +224,29 @@ export const BiologicEnemiesRenderer: React.FC<{
                          type === ObjectType.BACTERIA_WALL || type === ObjectType.BACTERIA_HAPPY) {
                     if (bacteriaCount >= MAX_COUNT) continue;
 
-                    const breathe = 1.0 + Math.sin(time * 3 + phase) * 0.1;
+                    const temperament: BacteriaTemperament = type === ObjectType.BACTERIA_LOW
+                        ? 'lazy'
+                        : type === ObjectType.BACTERIA_MID
+                            ? 'nervous'
+                            : type === ObjectType.BACTERIA_WALL ? 'confident' : 'playful';
+                    const breathe = bacteriaBreath(temperament, time, phase);
+                    _dummy.position.x += bacteriaSway(temperament, time, phase);
                     if (type === ObjectType.BACTERIA_HAPPY) {
                         _dummy.scale.set(WEAK_BACTERIUM.width / 2 * breathe, WEAK_BACTERIUM.height / 2 * breathe, WEAK_BACTERIUM.halfDepth);
                         _dummy.position.y = curve.y + WEAK_BACTERIUM.height / 2;
-                        _dummy.rotation.z = Math.sin(time * 4 + phase) * 0.18;
+                        _dummy.rotation.z = bacteriaLean(temperament, time, phase);
                     } else if (type === ObjectType.BACTERIA_WALL) {
                         _dummy.scale.set(3.0 * breathe, 4.0 * breathe, 2.0 * breathe);
                         _dummy.position.y = curve.y + 2.0;
-                        _dummy.rotation.z = Math.sin(time + phase) * 0.1;
+                        _dummy.rotation.z = bacteriaLean(temperament, time, phase);
                     } else if (type === ObjectType.BACTERIA_LOW) {
                         _dummy.scale.set(1.5 * breathe, 0.8 * breathe, 1.5 * breathe);
                         _dummy.position.y = curve.y + 0.4;
+                        _dummy.rotation.z = bacteriaLean(temperament, time, phase);
                     } else {
                         _dummy.scale.set(1.8 * breathe, 1.2 * breathe, 1.8 * breathe);
                         _dummy.position.y = curve.y + 0.6;
+                        _dummy.rotation.z = bacteriaLean(temperament, time, phase);
                     }
 
                     _dummy.updateMatrix();
@@ -260,7 +269,13 @@ export const BiologicEnemiesRenderer: React.FC<{
                         _dummy.position.y = curve.y + 1.0;
                     }
 
-                    _dummy.rotation.set(time * 2, time * 2.5, 0);
+                    const morph = virusAttackMorph(worldZ, time, phase);
+                    _dummy.scale.set(
+                        _dummy.scale.x * (1 + morph * 0.18),
+                        _dummy.scale.y * (1 - morph * 0.14),
+                        _dummy.scale.z * (1 + morph * 0.12)
+                    );
+                    _dummy.rotation.set(time * 2 + morph * 0.08, time * 2.5, morph * 0.06);
                     _dummy.updateMatrix();
                     const virusColor = type === ObjectType.VIRUS_KILLER_HIGH
                         ? virusHighColor
