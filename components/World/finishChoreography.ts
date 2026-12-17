@@ -1,5 +1,12 @@
 import { blend, easeInOut } from '../../utils/visualTime';
 
+/** Fade the ground shadow with the runner as the swallow completes. */
+export function finishShadowOpacity(baseOpacity: number, runnerScale: number): number {
+    const t = Math.max(0, Math.min(1, (runnerScale - .025) / .55));
+    const eased = t * t * (3 - 2 * t);
+    return Math.max(0, Number.isFinite(baseOpacity) ? baseOpacity : 0) * eased;
+}
+
 export const FINISH_DIVE_DURATION = 2.38;
 export const FINISH_REACTION_SECONDS = 1.72;
 export const FINISH_DURATION = FINISH_DIVE_DURATION + FINISH_REACTION_SECONDS;
