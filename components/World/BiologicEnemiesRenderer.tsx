@@ -3,9 +3,10 @@ import React, { useRef, useMemo, useEffect } from 'react';
 import { BufferGeometry, Color, ConeGeometry, IcosahedronGeometry, InstancedMesh, Object3D, MeshToonMaterial, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-import { GameObject, ObjectType } from '../../types';
+import { BacteriumTypes, GameObject, ObjectType, WormTypes } from '../../types';
 import { WEAK_BACTERIUM } from '../../core/physics/slideKnockout';
 import { bacteriaBreath, bacteriaLean, bacteriaSway, virusAttackMorph, type BacteriaTemperament } from '../../core/visual/enemyPersonality';
+import { bacteriaInteractionOffset, parasitePeek } from '../../core/visual/biologicalEncounters';
 
 const weakBacterium = new Color(WEAK_BACTERIUM.color);
 const bacteriaLowColor = new Color('#F2A541');
@@ -18,6 +19,15 @@ const virusLowColor = new Color('#F2A541');
 const virusHighColor = new Color('#F04F67');
 
 const virusBossColor = new Color('#A94BE0');
+const WORM_TYPE_SET = new Set<string>(WormTypes);
+const BACTERIA_TYPE_SET = new Set<string>(BacteriumTypes);
+const PEEKING_WORM_TYPES = new Set<ObjectType>([
+    ObjectType.GLOBUS_WORM,
+    ObjectType.GLOBUS_VULGARIS,
+    ObjectType.GLOBUS_IRRITATUS,
+    ObjectType.VERMIS_ELECTRICUS,
+    ObjectType.VERMIS_OSCILLANS,
+]);
 
 /** Low-poly capsid with a stable radial spike layout; built once, then instanced. */
 function createSpikedVirusGeometry(): BufferGeometry {
@@ -76,6 +86,7 @@ export const BiologicEnemiesRenderer: React.FC<{
 
     const MAX_COUNT = 60;
     const _dummy = useMemo(() => new Object3D(), []);
+    const bacteriaBumpRef = useRef(new Map<string, number>());
 
     // Geometries
     const geoPool = getGeometryPool();
@@ -169,7 +180,7 @@ export const BiologicEnemiesRenderer: React.FC<{
                 const phase = (obj.id?.length ?? i) % 10;
                 const type = obj.type;
 
-                if (type === ObjectType.GLOBUS_NORMAL || type === ObjectType.GLOBUS_ANGRY || type === ObjectType.GLOBUS_BOSS) {
+                if (WORM_TYPE_SET.has(type)) {
                     if (wormCount >= MAX_COUNT) continue;
 
                     if (type === ObjectType.GLOBUS_BOSS) {
@@ -230,11 +241,11 @@ export const BiologicEnemiesRenderer: React.FC<{
                             ? 'nervous'
                             : type === ObjectType.BACTERIA_WALL ? 'confident' : 'playful';
                     const breathe = bacteriaBreath(temperament, time, phase);
-                    _dummy.position.x += bacteriaSway(temperament, time, phase);
+                    const interactionBump = bacteriaBumps.get(obj.id) ?? 0;\n                    _dummy.position.x += bacteriaSway(temperament, time, phase) + interactionBump;
                     if (type === ObjectType.BACTERIA_HAPPY) {
                         _dummy.scale.set(WEAK_BACTERIUM.width / 2 * breathe, WEAK_BACTERIUM.height / 2 * breathe, WEAK_BACTERIUM.halfDepth);
                         _dummy.position.y = curve.y + WEAK_BACTERIUM.height / 2;
-                        _dummy.rotation.z = bacteriaLean(temperament, time, phase);
+                        _dummy.rotation.z = bacteriaLean(temperament, time, phase) + interactionBump * 0.35;
                     } else if (type === ObjectType.BACTERIA_WALL) {
                         _dummy.scale.set(3.0 * breathe, 4.0 * breathe, 2.0 * breathe);
                         _dummy.position.y = curve.y + 2.0;
