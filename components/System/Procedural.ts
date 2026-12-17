@@ -231,7 +231,7 @@ export class ProceduralSystem {
 
         // Keep adding patterns until we cover the batch length
         // Prefer whole road chunks for clearer prototype flow
-        const USE_CHUNK_PROB = 0.7;
+        const USE_CHUNK_PROB = 0.45;
 
         while (currentZ > targetZ) {
             const useChunk = this.generator.random() < USE_CHUNK_PROB && ROAD_CHUNKS.length > 0;
