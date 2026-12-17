@@ -1,22 +1,21 @@
 /**
  * Rolling, run-local obstacle outcomes used by endless difficulty adaptation.
- * A bounded window prevents one early mistake from being diluted by a very long run.
+ * The sample is bounded to the latest 20 resolved obstacles.
  */
 import type { EndlessPerformanceSample } from './EndlessDifficultyDirector';
 
-type Outcome = { hit: boolean; perfect: boolean };
+type Outcome = { id?: string; hit: boolean; perfect: boolean };
 const WINDOW_SIZE = 20;
 
 export class EndlessPerformanceTracker {
     private outcomes: Outcome[] = [];
 
-    recordObstaclePassed(perfect = false): void {
-        this.push({ hit: false, perfect });
+    recordObstaclePassed(perfect = false, obstacleId?: string): void {
+        this.push({ id: obstacleId, hit: false, perfect });
     }
 
-    recordObstacleHit(): void {
-        // A collision resolves an obstacle attempt even though it was not passed cleanly.
-        this.push({ hit: true, perfect: false });
+    recordObstacleHit(obstacleId?: string): void {
+        this.push({ id: obstacleId, hit: true, perfect: false });
     }
 
     getSample(): EndlessPerformanceSample {
@@ -32,6 +31,21 @@ export class EndlessPerformanceTracker {
     }
 
     private push(outcome: Outcome): void {
+        if (outcome.id !== undefined) {
+            const existingIndex = this.outcomes.findIndex(item => item.id === outcome.id);
+            if (existingIndex >= 0) {
+                const existing = this.outcomes[existingIndex];
+                // Keep one resolution per obstacle. A hit always wins; a later
+                // slide/jump confirmation may upgrade an ordinary pass to perfect.
+                if (outcome.hit && !existing.hit) {
+                    this.outcomes[existingIndex] = { ...existing, hit: true, perfect: false };
+                } else if (outcome.perfect && !existing.hit) {
+                    this.outcomes[existingIndex] = { ...existing, perfect: true };
+                }
+                return;
+            }
+        }
+
         this.outcomes.push(outcome);
         if (this.outcomes.length > WINDOW_SIZE) this.outcomes.shift();
     }
