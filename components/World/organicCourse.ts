@@ -13,6 +13,12 @@ export function horizonEggScale(remainingDistance: number, totalDistance = 3000)
   return 0.6 + eased * 0.4;
 }
 
+/** Smoothly collapse the horizon gap during the final 250 m. */
+export function finishEggApproachProgress(remainingDistance: number): number {
+  const t = Math.max(0, Math.min(1, (250 - remainingDistance) / 250));
+  return t * t * (3 - 2 * t);
+}
+
 /** Fixed horizon landmark. It never advances toward the runner during gameplay. */
 export function distantEggZ(_runDistance = 0, _goal = 3000): number {
   return -EGG_START_DISTANCE;
