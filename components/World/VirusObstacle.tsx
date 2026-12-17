@@ -365,7 +365,7 @@ export const VirusObstacles: React.FC<VirusObstaclesProps> = React.memo(({ objec
                 receiveShadow
                 renderOrder={5}
             >
-                <InkOutline name="VirusBodyInk" pixels={1.85} />
+                <InkOutline name="VirusBodyInk" pixels={2.3} />
             </instancedMesh>
 
 
