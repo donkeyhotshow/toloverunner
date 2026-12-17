@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { LANE_WIDTH } from '../../constants';
-import { GRAVITY_Y, JUMP_FORCE_Y, DOUBLE_JUMP_FORCE, ASCENT_GRAVITY_MULTIPLIER, FALL_GRAVITY_MULTIPLIER } from '../../constants/physicsConfig';
+import { GRAVITY_Y, JUMP_FORCE_Y, DOUBLE_JUMP_FORCE, ASCENT_GRAVITY_MULTIPLIER, FALL_GRAVITY_MULTIPLIER, INPUT_BUFFER_SECONDS, COYOTE_TIME_SECONDS, APEX_HANG_SECONDS, APEX_HANG_VELOCITY, APEX_HANG_GRAVITY_MULTIPLIER, FAST_FALL_VELOCITY } from '../../constants/physicsConfig';
 import { safeDeltaTime } from '../../utils/safeMath';
 import { validateLane } from '../../utils/laneUtils';
 import { logger } from '../../utils/logger';
@@ -39,6 +39,8 @@ export class PlayerPhysics {
     private diveQueued = false;
     private jumpOnLanding = false;
     private jumpReleased = false;
+    private apexHangTimer = 0;
+    private apexHangUsed = false;
 
     public config = {
         gravity: GRAVITY_Y,
@@ -47,8 +49,8 @@ export class PlayerPhysics {
         laneSpeed: 31,
         maxVelocity: 200,
         groundY: 0,
-        jumpBuffer: 0.15,
-        coyoteTime: 0.14,
+        jumpBuffer: INPUT_BUFFER_SECONDS,
+        coyoteTime: COYOTE_TIME_SECONDS,
         airControl: 0.8,
         recoilForce: 18,
         recoilDamping: 0.90,
@@ -86,6 +88,8 @@ export class PlayerPhysics {
         this.slideHeld = this.pulseSlide = this.jumpReleased = false;
         this.slideBuffer = 0;
         this.diveQueued = this.jumpOnLanding = false;
+        this.apexHangTimer = 0;
+        this.apexHangUsed = false;
         this.updateCount = 0;
     }
 
@@ -150,7 +154,9 @@ export class PlayerPhysics {
             this.startSlide();
         } else {
             // Down in the air is a fast fall, not immunity to a hanging hazard.
-            this.velocity.y = Math.min(this.velocity.y, -27);
+            this.velocity.y = Math.min(this.velocity.y, FAST_FALL_VELOCITY);
+            this.apexHangTimer = 0;
+            this.apexHangUsed = true;
             this.slideBuffer = .15;
             this.diveQueued = true;
         }
@@ -194,6 +200,8 @@ export class PlayerPhysics {
 
         if (canJumpFromGround && this.jumpsRemaining === 2) {
             this.velocity.y = this.config.jumpForce;
+            this.apexHangTimer = 0;
+            this.apexHangUsed = false;
             this.isGrounded = false;
             this.isJumping = true;
             this.isSliding = false;
@@ -204,6 +212,8 @@ export class PlayerPhysics {
             return true;
         } else if (this.jumpsRemaining > 0 && (isDouble || !canJumpFromGround)) {
             this.velocity.y = this.config.doubleJumpForce;
+            this.apexHangTimer = 0;
+            this.apexHangUsed = false;
             this.isDoubleJumping = true;
             this.isSliding = false;
             this.slideTimer = 0;
@@ -278,9 +288,21 @@ export class PlayerPhysics {
 
         if (!this.isGrounded) {
             const isFalling = this.velocity.y < 0;
-            const gravityMult = isFalling ? FALL_GRAVITY_MULTIPLIER : ASCENT_GRAVITY_MULTIPLIER;
+            let gravityMult = isFalling ? FALL_GRAVITY_MULTIPLIER : ASCENT_GRAVITY_MULTIPLIER;
+            // A single short low-gravity window softens the apex without changing
+            // the jump's clear height or weakening the accelerated descent.
+            if (!isFalling && !this.apexHangUsed && this.velocity.y <= APEX_HANG_VELOCITY) {
+                this.apexHangUsed = true;
+                this.apexHangTimer = APEX_HANG_SECONDS;
+            }
+            if (this.apexHangTimer > 0) {
+                this.apexHangTimer = Math.max(0, this.apexHangTimer - safeDt);
+                gravityMult *= APEX_HANG_GRAVITY_MULTIPLIER;
+            }
             this.velocity.y -= (this.config.gravity * gravityMult) * safeDt;
             this.velocity.y = Math.max(this.velocity.y, -55);
+        } else {
+            this.apexHangTimer = 0;
         }
 
         this.position.y += this.velocity.y * safeDt;
