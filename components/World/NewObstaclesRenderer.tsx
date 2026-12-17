@@ -178,9 +178,20 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         // lower edge of the floating ciliate stays exactly at its clearance.
         const breath = hazardBreath(kind, time, obj.id.length * .23 + obj.position[2] * .31, motion.matches);
         const centerY = (kind === 'slide' ? RUNNER_HAZARDS.slide.clearance : 0) + height * breath * .5;
-        dummy.position.set(obj.position[0], obj.position[1] + centerY, z);
-        dummy.scale.set(width, height * breath, style.halfDepth * 2);
-        dummy.rotation.set(0, 0, 0);
+        const phase = obj.id.length * 0.23 + obj.position[2] * 0.31;
+        const motion = motion.matches ? 0 : 1;
+        dummy.position.set(
+          obj.position[0] + Math.sin(time * (kind === 'dodge' ? 1.35 : 0.82) + phase) * 0.035 * motion,
+          obj.position[1] + centerY + Math.sin(time * 1.7 + phase) * 0.025 * motion,
+          z
+        );
+        const squash = 1 + Math.sin(time * 2.15 + phase) * 0.025 * motion;
+        dummy.scale.set(width * squash, height * breath / squash, style.halfDepth * 2 * squash);
+        dummy.rotation.set(
+          Math.sin(time * 0.7 + phase) * 0.025 * motion,
+          Math.sin(time * 0.55 + phase) * (kind === 'dodge' ? 0.09 : 0.045) * motion,
+          Math.sin(time * (kind === 'slide' ? 1.25 : 0.8) + phase) * (kind === 'slide' ? 0.035 : 0.055) * motion
+        );
         dummy.updateMatrix();
         const index = counts[kind]++;
         mesh.setMatrixAt(index, dummy.matrix);
