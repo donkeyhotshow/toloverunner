@@ -107,7 +107,7 @@
   line-height: 1.25;
   text-wrap: pretty;
   overflow-wrap: anywhere;
-  animation: strip-quip-in 2.2s ease both;
+  animation: strip-quip-in 1s ease both;
   border-radius: 8px 5px 10px 6px;
 }
 .strip-quip[data-kind="impact"] { background: #ffb1ac; }
