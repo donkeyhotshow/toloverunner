@@ -59,6 +59,7 @@ const SceneMountMarker: React.FC = () => {
 import { EnhancedControls } from './components/Input/EnhancedControls';
 import { AssetShowcase } from './components/Debug/AssetShowcase';
 import { VintageOverlay } from './components/UI/VintageOverlay';
+import { TutorialHint } from './components/UI/TutorialHint';
 import { UIStack } from './components/UI/UIStack';
 // import { MicroPlankton } from './components/Effects/MicroPlankton'; // Moved to Environment.tsx
 
@@ -197,6 +198,7 @@ const AppContent: React.FC = () => {
             {showDebug && <DebugOverlay enabled={showDebug} position="top-left" />}
 
             <VintageOverlay />
+            <TutorialHint />
 
           <Suspense fallback={null}>
             <Canvas
