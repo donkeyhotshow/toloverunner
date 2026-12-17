@@ -6,7 +6,7 @@ import { useStore } from '../../store';
 import { GameStatus } from '../../types';
 import { eventBus } from '../../utils/eventBus';
 import { blend, visualDelta } from '../../utils/visualTime';
-import { FINISH_DURATION, FINISH_DIVE_DURATION, eggAfterSwallow, finishChoreography } from './finishChoreography';
+import { FINISH_DURATION, FINISH_DIVE_DURATION, eggAfterSwallow, finishChoreography, finishShadowOpacity } from './finishChoreography';
 import { ROAD_SURFACE_Y } from './trackLayout';
 
 type Shot = {
@@ -117,9 +117,7 @@ export function FinishDirector() {
             const shadowMaterial = s.shadow.material as ShaderMaterial;
             const opacityUniform = shadowMaterial.uniforms?.uOpacity as { value: number } | undefined;
             if (opacityUniform) {
-                const fadeT = Math.max(0, Math.min(1, (frame.runnerScale - .025) / .55));
-                const fade = fadeT * fadeT * (3 - 2 * fadeT);
-                opacityUniform.value = s.shadowBaseOpacity * fade;
+                opacityUniform.value = finishShadowOpacity(s.shadowBaseOpacity, frame.runnerScale);
             }
             if (frame.runnerScale > .018) {
                 s.shadow.position.y = (ROAD_SURFACE_Y + .009 - frame.runnerY) / frame.runnerScale;
