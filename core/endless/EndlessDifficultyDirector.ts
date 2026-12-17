@@ -52,13 +52,16 @@ export function calculatePatternDifficultyWeights(
     const safeDistance = Number.isFinite(distance) ? Math.max(0, distance) : 0;
     const t = clamp(Number.isFinite(intensity) ? intensity : 0, 0, 1);
     const ease = t * t * (3 - 2 * t);
-    const pressure = clamp(Number.isFinite(eventPressure) ? eventPressure : 0, 0, 0.25);
+    // IntroCourse teaches the required actions through 374m. Begin the
+    // stronger pattern mix after that authored lesson, reaching full pressure
+    // over the next 500m instead of injecting expert patterns into the opening.
+    const rampProgress = clamp((safeDistance - 374) / 500, 0, 1);
+    const challengeRamp = rampProgress * rampProgress * (3 - 2 * rampProgress);
+    const pressure = clamp(Number.isFinite(eventPressure) ? eventPressure : 0, 0, 0.25) * challengeRamp;
 
-    // Start demanding active movement shortly after the tutorial, then
-    // shift toward expert patterns without making the opening unavoidable.
-    const hardBase = Math.min(0.58, 0.18 + 0.52 * ease + pressure * 0.55);
-    const insaneBase = 0.12 + 0.18 * ease;
-    const easyBase = Math.max(0.12, 0.64 - 0.40 * ease - pressure * 0.65);
+    const hardBase = challengeRamp * Math.min(0.58, 0.18 + 0.52 * ease + pressure * 0.55);
+    const insaneBase = challengeRamp * (0.12 + 0.18 * ease);
+    const easyBase = 1 - challengeRamp * (0.36 + 0.40 * ease + pressure * 0.65);
     const medBase = Math.max(0, 1 - easyBase - hardBase - insaneBase);
 
     // Alternate intense and recovery stretches without changing total probability.
