@@ -444,17 +444,16 @@
 .comic-world-popup {
   box-sizing: border-box;
   padding: 3px 9px 4px;
-  border: 2px solid #211020;
+  border: 2px solid #ffc86b;
   border-radius: 7px 4px 8px 5px;
-  background: linear-gradient(145deg, #fff5df, #ffd27b);
-  box-shadow: 2px 3px 0 rgba(33,16,32,.9);
-  color: #211020;
+  background: linear-gradient(145deg, #39213f, #211020);
+  box-shadow: 2px 3px 0 rgba(33,16,32,.9), inset 0 1px rgba(255,255,255,.14);
   font-family: var(--runner-ui-font);
   font-weight: 900;
   letter-spacing: .025em;
   line-height: 1;
-  text-shadow: 0 1px rgba(255,255,255,.7);
-  -webkit-text-stroke: .25px #211020;
+  text-shadow: 0 1px 2px rgba(0,0,0,.75);
+  -webkit-text-stroke: .3px rgba(18,8,22,.9);
   will-change: opacity, transform;
 }
 
