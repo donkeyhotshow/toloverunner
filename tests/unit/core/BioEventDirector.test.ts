@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BioEventDirector } from '../../../core/events/BioEventDirector';
+import { BioEventDirector, type BioWorldEvent } from '../../../core/events/BioEventDirector';
 
 describe('BioEventDirector', () => {
     it('does not schedule an event during the opening tutorial distance', () => {
@@ -35,7 +35,7 @@ describe('BioEventDirector', () => {
 
     it('continues scheduling events across long runs beyond floating-origin reset distances', () => {
         const director = new BioEventDirector('long-run');
-        const events = [];
+        const events: BioWorldEvent[] = [];
         for (let distance = 0; distance <= 12000; distance += 100) {
             const event = director.update(distance);
             if (event) events.push(event);
