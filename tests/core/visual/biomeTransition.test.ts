@@ -3,7 +3,7 @@ import { BIOME_TRANSITION_SECONDS, smoothstepTransition } from '../../../core/vi
 
 describe('biome transition timing', () => {
     it('uses a deliberate multi-second blend window', () => {
-        expect(BIOME_TRANSITION_SECONDS).toBe(3.2);
+        expect(BIOME_TRANSITION_SECONDS).toBe(4.2);
     });
 
     it('smooths both ends of the transition without overshooting', () => {
