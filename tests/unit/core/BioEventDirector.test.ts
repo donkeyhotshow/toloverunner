@@ -41,7 +41,10 @@ describe('BioEventDirector', () => {
             if (event) events.push(event);
         }
         expect(events.length).toBeGreaterThan(10);
-        expect(events.every((event, index) => index === 0 || event.distance > events[index - 1].distance)).toBe(true);
+        expect(events.every((event, index) => {
+            const previous = events[index - 1];
+            return index === 0 || (previous !== undefined && event.distance > previous.distance);
+        })).toBe(true);
     });
 
     it('resets sequence and schedule when a new run starts', () => {
