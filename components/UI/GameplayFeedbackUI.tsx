@@ -11,16 +11,22 @@ export function GameplayFeedbackUI() {
     const shield = useStore(s => s.shieldActive ? Math.max(0, Math.ceil(s.shieldTimer)) : 0);
     const magnet = useStore(s => s.magnetActive ? Math.max(0, Math.ceil(s.magnetTimer)) : 0);
     const speed = useStore(s => s.speedBoostActive ? Math.max(0, Math.ceil(s.speedBoostTimer)) : 0);
-    const seconds = { shield, magnet, speed };
+    const seconds = { shield: Math.ceil(shield), magnet: Math.ceil(magnet), speed: Math.ceil(speed) };
+    const progress = { shield: Math.min(1, shield / 13), magnet: Math.min(1, magnet / 13), speed: Math.min(1, speed / 8) };
     return (
+        <>
+        {speed > 0 && <div className="strip-speed-lines" aria-hidden="true" />}
         <div className="strip-powerups" data-testid="powerup-stack" role="group" aria-label="Активні бонуси">
             {bonuses.map(({ id, name, Icon, tone }) => seconds[id] > 0 && (
                 <span key={id} className="strip-powerup strip-paper" data-tone={tone} data-testid={`powerup-${id}`}
                     role="img" aria-label={`${name}: ${seconds[id]} с`}>
-                    <Icon size={15} strokeWidth={2.5} aria-hidden="true" />
+                    <span className="strip-powerup-glyph" style={{ background: `conic-gradient(currentColor ${progress[id] * 360}deg, rgba(36,19,34,.16) 0deg)` }}>
+                        <Icon size={13} strokeWidth={2.6} aria-hidden="true" />
+                    </span>
                     <span>{seconds[id]} с</span>
                 </span>
             ))}
         </div>
+        </>
     );
 }
