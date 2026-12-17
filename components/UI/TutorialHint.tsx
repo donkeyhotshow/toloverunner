@@ -59,12 +59,18 @@ export const TutorialHint: React.FC = () => {
       if (!matchesAction(activeAction, detail.direction as SwipeDirection)) return;
       clearTimers();
       setSuccess(true);
+      if (activeAction === 'jump') {
+        actionRef.current = null;
+        setAction(null);
+        setSuccess(false);
+        return;
+      }
       successTimeoutRef.current = setTimeout(() => {
         actionRef.current = null;
         setAction(null);
         setSuccess(false);
         successTimeoutRef.current = null;
-      }, 850);
+      }, 350);
     };
 
     window.addEventListener('tolove:tutorial-hint', onHint);
@@ -92,12 +98,13 @@ export const TutorialHint: React.FC = () => {
         left: '50%',
         bottom: 'max(22px, env(safe-area-inset-bottom))',
         transform: 'translateX(-50%)',
-        width: 'min(280px, calc(100vw - 36px))',
+        width: '52px',
+        height: '52px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 13,
-        padding: '12px 18px',
+        gap: 0,
+        padding: '2px',
         border: '2px solid #21142c',
         borderRadius: 16,
         background: success ? '#d8ff7a' : '#fff3cf',
@@ -105,7 +112,7 @@ export const TutorialHint: React.FC = () => {
         boxShadow: '0 5px 0 #21142c, 0 10px 24px #0007',
         fontFamily: 'inherit',
         pointerEvents: 'none',
-        textAlign: 'left',
+        textAlign: 'center',
         transition: 'background 140ms ease, opacity 140ms ease',
       }}
     >
@@ -124,9 +131,9 @@ export const TutorialHint: React.FC = () => {
         style={{
           display: 'grid',
           placeItems: 'center',
-          width: 48,
-          height: 48,
-          flex: '0 0 48px',
+          width: 44,
+          height: 44,
+          flex: '0 0 44px',
           borderRadius: 12,
           background: '#21142c',
           color: '#fff3cf',
@@ -138,7 +145,7 @@ export const TutorialHint: React.FC = () => {
       >
         {success ? '✓' : copy.symbol}
       </span>
-      <span style={{ display: 'grid', gap: 3 }}>
+      <span style={{ display: 'none', gap: 3 }}>
         <strong style={{ fontSize: 15, lineHeight: 1.1, letterSpacing: '.04em' }}>
           {success ? 'ЧУДОВО!' : copy.title}
         </strong>
