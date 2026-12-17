@@ -87,7 +87,7 @@ export const BiologicEnemiesRenderer: React.FC<{
     const MAX_COUNT = 60;
     const _dummy = useMemo(() => new Object3D(), []);
     const bacteriaBumpRef = useRef(new Map<string, number>());
-    const bacteriaBumpRef = useRef(new Map<string, number>());
+    const activeBacteriaRef = useRef<GameObject[]>([]);
 
     // Geometries
     const geoPool = getGeometryPool();
@@ -168,13 +168,17 @@ export const BiologicEnemiesRenderer: React.FC<{
             // Pair nearby bacteria in the same lane. Tiny render offsets only;
             // gameplay positions and collision bounds remain authoritative.
             const bacteriaBumps = bacteriaBumpRef.current;
+            const activeBacteria = activeBacteriaRef.current;
             bacteriaBumps.clear();
+            activeBacteria.length = 0;
             for (let i = 0; i < objects.length; i++) {
-                const a = objects[i];
-                if (!a?.active || !BACTERIA_TYPE_SET.has(a.type)) continue;
-                for (let j = i + 1; j < objects.length; j++) {
-                    const b = objects[j];
-                    if (!b?.active || !BACTERIA_TYPE_SET.has(b.type)) continue;
+                const candidate = objects[i];
+                if (candidate?.active && BACTERIA_TYPE_SET.has(candidate.type)) activeBacteria.push(candidate);
+            }
+            for (let i = 0; i < activeBacteria.length; i++) {
+                const a = activeBacteria[i];
+                for (let j = i + 1; j < activeBacteria.length; j++) {
+                    const b = activeBacteria[j];
                     if (Math.abs(a.position[0] - b.position[0]) > 0.55) continue;
                     const dz = b.position[2] - a.position[2];
                     if (Math.abs(dz) >= 2.8) continue;
@@ -212,6 +216,7 @@ export const BiologicEnemiesRenderer: React.FC<{
                     const peek = PEEKING_WORM_TYPES.has(type) ? parasitePeek(worldZ, time, phase) : 1;
                     _dummy.scale.set(baseX * (0.06 + peek * 0.94), baseY * (0.72 + peek * 0.28), baseZ);
                     _dummy.position.y = curve.y + (isBossWorm ? 1.0 : isClassicWorm ? 0.75 : 0.58);
+                    _dummy.rotation.z = 0;
 
                     if (type === ObjectType.GLOBUS_ANGRY || type === ObjectType.GLOBUS_IRRITATUS) {
                         _dummy.position.x += Math.sin(time * 10 + phase) * 0.1;
