@@ -67,7 +67,7 @@ export const InstancedLevelObjects: React.FC<{
         const mat = new MeshToonMaterial({
             color: '#00CED1', // Dark Turquoise
             emissive: '#008B8B',
-            emissiveIntensity: 0.2
+            emissiveIntensity: 0.32
         });
         applyWorldBending(mat);
         return mat;
@@ -85,7 +85,7 @@ export const InstancedLevelObjects: React.FC<{
         const mat = new MeshToonMaterial({
             color: '#FFFFFF', vertexColors: true,
             emissive: '#8B0000',
-            emissiveIntensity: 0.2
+            emissiveIntensity: 0.32
         });
         applyWorldBending(mat);
         return mat;
@@ -94,7 +94,7 @@ export const InstancedLevelObjects: React.FC<{
         const mat = new MeshToonMaterial({
             color: '#FFFFFF', vertexColors: true,
             emissive: '#4B0082',
-            emissiveIntensity: 0.2
+            emissiveIntensity: 0.32
         });
         applyWorldBending(mat);
         return mat;
