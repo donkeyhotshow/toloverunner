@@ -320,9 +320,39 @@ export class ProceduralSystem {
             currentZ = Math.floor(currentZ);
         }
 
-        const finalBuffer = buffer.slice(0, offset);
+        // Pattern seams can overlap authored items with different segment lengths.
+        // Validate the completed batch, not only each pattern in isolation, so a
+        // coin from one segment cannot be placed inside a hazard from its neighbour.
+        const hazards: Array<{ type: number; x: number; z: number }> = [];
+        for (let i = 0; i < offset; i += 7) {
+            const type = buffer[i] ?? -1;
+            if (type >= TYPE_MAP_KEYS.OBSTACLE_JUMP && type <= TYPE_MAP_KEYS.BACTERIA_HAPPY) {
+                hazards.push({ type, x: buffer[i + 1] ?? 0, z: buffer[i + 3] ?? 0 });
+            }
+        }
+
+        const finalBuffer = new Float32Array(offset);
+        let finalOffset = 0;
+        for (let i = 0; i < offset; i += 7) {
+            const type = buffer[i] ?? -1;
+            const x = buffer[i + 1] ?? 0;
+            const y = buffer[i + 2] ?? 0;
+            const z = buffer[i + 3] ?? 0;
+            if (type === TYPE_MAP_KEYS.COIN) {
+                const blocked = hazards.some(hazard => {
+                    if (Math.abs(hazard.x - x) > 0.001 || Math.abs(hazard.z - z) > COIN_HAZARD_BUFFER) return false;
+                    const jumpReward = hazard.type === TYPE_MAP_KEYS.OBSTACLE_JUMP && y >= 1.5;
+                    const slideReward = hazard.type === TYPE_MAP_KEYS.OBSTACLE_SLIDE && y <= 0.38;
+                    return !jumpReward && !slideReward;
+                });
+                if (blocked) continue;
+            }
+            finalBuffer.set(buffer.subarray(i, i + 7), finalOffset);
+            finalOffset += 7;
+        }
+
         if (this.callback) {
-            this.callback(finalBuffer);
+            this.callback(finalBuffer.slice(0, finalOffset));
         }
     }
 
