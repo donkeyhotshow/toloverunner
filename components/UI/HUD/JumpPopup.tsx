@@ -26,7 +26,7 @@ export const JumpPopup: React.FC = () => {
             <div className="absolute left-[15%] top-[40%] pointer-events-none z-[75] animate-fly-fast rounded-md border-[3px] border-[#1B1020] bg-[#F7D44A] px-2 py-1 font-comic text-3xl font-black tracking-wide text-[#241426] shadow-[4px_4px_0_#1B1020] sm:text-5xl md:text-6xl">
                 СТРИБОК!
             </div>
-            <div className="absolute right-[15%] top-[40%] pointer-events-none z-[75] animate-fly-fast font-bangers text-6xl text-comic-yellow text-stroke-thick drop-shadow-md">
+            <div className="absolute right-[15%] top-[40%] pointer-events-none z-[75] animate-fly-fast rounded-md border-[3px] border-[#1B1020] bg-[#F7D44A] px-2 py-1 font-comic text-3xl font-black tracking-wide text-[#241426] shadow-[4px_4px_0_#1B1020] sm:text-5xl md:text-6xl">
                 СТРИБОК!
             </div>
         </>
