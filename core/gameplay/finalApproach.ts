@@ -1,4 +1,4 @@
-import { GameMode, type GameObject, type ObjectType } from '../../types';
+import { GameMode, ObjectType, type GameObject } from '../../types';
 import { WIN_DISTANCE } from '../../constants';
 
 const PICKUP_TYPES = new Set<ObjectType>([
