@@ -98,12 +98,12 @@ export const ComicPopupSystem: React.FC = () => {
                 else if (Math.random() > 0.6) spawn("ДЗЕНЬ!", "#FFD700", 0.8);
             }),
             eventBus.on('player:membrane_pop', () => spawn("ХЛЯП!", "#00BFFF", 2.5)),
-            eventBus.on('player:death', () => spawn("ШЛЬОП!", "#8B0000", 3.0)),
-            eventBus.on('player:wasted', () => spawn("ШЛЬОП!", "#8B0000", 3.0)),
+            eventBus.on('player:death', () => spawn("ШЛЬОП!", "#FF6B6B", 3.0)),
+            eventBus.on('player:wasted', () => spawn("ШЛЬОП!", "#FF6B6B", 3.0)),
             // === COMBAT SYSTEM v2.4.0 ===
             eventBus.on('combat:attack_up', () => spawn("БАЦ!", "#FF4500", 2.5)),
             eventBus.on('combat:attack_down', () => spawn("ШЛЬОП!", "#32CD32", 2.5)),
-            eventBus.on('combat:damage', () => spawn("ХРУСЬ!", "#DC143C", 2.0)),
+            eventBus.on('combat:damage', () => spawn("ХРУСЬ!", "#FF5B72", 2.0)),
             eventBus.on('combat:boss_hit', () => spawn("ГЕП!", "#FFD700", 3.0)),
         ];
 
