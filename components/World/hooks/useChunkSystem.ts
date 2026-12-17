@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { useStore } from '../../../store';
-import { GameObject, ObjectType } from '../../../types';
-import { SAFETY_CONFIG } from '../../../constants';
+import { GameMode, GameObject, ObjectType } from '../../../types';
+import { SAFETY_CONFIG, WIN_DISTANCE } from '../../../constants';
 import { debugError } from '../../../utils/debug';
 import { validatePosition, validateScale } from '../../../utils/validation';
 import { gameObjectPool } from '../SharedPool';
@@ -9,6 +9,7 @@ import { Color } from 'three';
 import { WEAK_BACTERIUM } from '../../../core/physics/slideKnockout';
 import { CHUNK_SIZE } from '../../../core/track/TrackSystem';
 import { eventBus } from '../../../utils/eventBus';
+import { isFinalApproachPickup } from '../../../core/gameplay/finalApproach';
 
 /** Дистанція впереди игрока, которую держим сгенерированной */
 const CHUNK_REQUEST_MARGIN = 110;
@@ -37,7 +38,8 @@ export const useChunkSystem = (
     hasStarted: boolean,
     objectsRef: React.MutableRefObject<GameObject[]>,
     obstaclesRef: React.MutableRefObject<GameObject[]>,
-    pickupsRef: React.MutableRefObject<GameObject[]>
+    pickupsRef: React.MutableRefObject<GameObject[]>,
+    totalDistanceRef: React.MutableRefObject<number>
 ) => {
     const procGen = useStore(state => state.procGen);
     const laneCount = useStore(state => state.laneCount);
@@ -96,6 +98,10 @@ export const useChunkSystem = (
                     data[idx + 2] ?? 0,
                     data[idx + 3] ?? 0
                 ];
+                const classicRun = useStore.getState().gameMode === GameMode.CLASSIC_3KM;
+                const spawnInsideFinishCorridor = classicRun && -rawPosition[2] >= WIN_DISTANCE - 250;
+                const finishCorridorEntered = classicRun && totalDistanceRef.current >= WIN_DISTANCE - 250;
+                if (!isFinalApproachPickup(type) && (spawnInsideFinishCorridor || finishCorridorEntered)) continue;
 
                 const objectId = `obj_${objectSequence.current++}`;
                 const validatedScale = validateScale(1, SAFETY_CONFIG.MIN_SCALE, SAFETY_CONFIG.MAX_SCALE);
@@ -148,6 +154,7 @@ export const useChunkSystem = (
     }, [procGen, handleChunkGenerated]);
 
     const checkChunkGeneration = useCallback((currentTotalDistance: number) => {
+        if (useStore.getState().gameMode === GameMode.CLASSIC_3KM && currentTotalDistance >= WIN_DISTANCE - 250) return;
         const threshold = lastChunkDistance.current - CHUNK_REQUEST_MARGIN;
         if (currentTotalDistance <= threshold || isProcessingChunk.current) return;
         isProcessingChunk.current = true;
