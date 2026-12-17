@@ -115,6 +115,15 @@ export const DynamicEvents: React.FC = () => {
         if (event.type === 'combo_multiplier') game.activateComboMultiplier(durationSeconds, event.intensity);
     }, [activateSpeedBoost, activateMagnet]);
 
+    useEffect(() => eventBus.on('world:final-approach', () => {
+        const events = activeEventsRef.current;
+        let kept = 0;
+        for (const event of events) {
+            if (event.type !== 'obstacle_wave') events[kept++] = event;
+        }
+        events.length = kept;
+    }), []);
+
     useEffect(() => {
         const callback = (delta: number) => {
             const game = useStore.getState();
