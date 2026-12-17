@@ -11,6 +11,9 @@ export function GameplayFeedbackUI() {
     const shield = useStore(s => s.shieldActive ? Math.max(0, Math.ceil(s.shieldTimer)) : 0);
     const magnet = useStore(s => s.magnetActive ? Math.max(0, Math.ceil(s.magnetTimer)) : 0);
     const speed = useStore(s => s.speedBoostActive ? Math.max(0, Math.ceil(s.speedBoostTimer)) : 0);
+    const shieldMax = useStore(s => 10 + s.endlessUpgrades.shieldDuration * 1.5);
+    const magnetMax = useStore(s => 10 + s.endlessUpgrades.magnetDuration * 1.5);
+    const speedMax = useStore(s => Math.min(6, 5 + s.endlessUpgrades.nitroDuration * 0.5));
     const seconds = { shield: Math.ceil(shield), magnet: Math.ceil(magnet), speed: Math.ceil(speed) };
     const progress = { shield: Math.min(1, shield / Math.max(1, shieldMax)), magnet: Math.min(1, magnet / Math.max(1, magnetMax)), speed: Math.min(1, speed / Math.max(1, speedMax)) };
     return (
