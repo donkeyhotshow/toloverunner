@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { ProceduralSystem } from '../../../components/System/Procedural';
 import { TYPE_MAP_KEYS } from '../../../components/System/PatternDefinitions';
 import { BiomeType } from '../../../types';
-import { LANE_WIDTH } from '../../../constants';
 
 const HAZARD_TYPES = new Set<number>([
   TYPE_MAP_KEYS.OBSTACLE_JUMP,
@@ -46,9 +45,9 @@ describe('procedural generation stress', () => {
       }
 
       for (const [z, hazards] of waves) {
-        const occupiedLanes = new Set(
-          hazards.map(({ x }) => Math.round(x / LANE_WIDTH)),
-        );
+        // The shared road-curve offset shifts every lane equally, so compare
+        // exact lateral positions rather than rounding x to a lane index.
+        const occupiedLanes = new Set(hazards.map(({ x }) => x.toFixed(2)));
         if (occupiedLanes.size < 3) continue;
 
         const actions = new Set(hazards.map(({ type }) => type));
