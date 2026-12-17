@@ -33,14 +33,15 @@ export const ComicTopBar: React.FC = () => {
     const previousLives = useRef(lives);
     const [lostHeartIndex, setLostHeartIndex] = useState(-1);
     useEffect(() => {
-        if (lives < previousLives.current) {
-            setLostHeartIndex(lives);
-            const timeout = window.setTimeout(() => setLostHeartIndex(-1), 320);
-            previousLives.current = lives;
-            return () => window.clearTimeout(timeout);
-        }
+        const lostHeart = lives < previousLives.current;
         previousLives.current = lives;
-        return undefined;
+        if (!lostHeart) return undefined;
+        const reveal = window.setTimeout(() => setLostHeartIndex(lives), 0);
+        const clear = window.setTimeout(() => setLostHeartIndex(-1), 320);
+        return () => {
+            window.clearTimeout(reveal);
+            window.clearTimeout(clear);
+        };
     }, [lives]);
 
     return (
