@@ -231,7 +231,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
                 const timePlayed = state.timePlayed + safeDt;
 
                 // SPERN RUNNER 2.2.0: Швидкість(t) = 12 м/с × (1 + 0.01 × t)
-                // t = 0 -> 10, t = 60 -> 16, t = 120 -> 22
+                // t = 0 -> 12, t = 60 -> 19.2, t = 120 -> 26.4
                 const targetBaseSpeed = RUN_SPEED_BASE * (1 + 0.01 * timePlayed);
 
                 // Smoothly lerp baseSpeed toward target (progression-only, no powerup modifiers)
