@@ -1,7 +1,6 @@
 import { RUNNER_HAZARDS } from '../../core/physics/runnerHazards';
 
 /** Art scale only. The egg is not part of the collision system or win condition. */
-export const EGG_MIN_DISTANCE = 49;
 export const EGG_START_DISTANCE = 113;
 export const EGG_HEIGHT = 5.4;
 export const EGG_HORIZON_SCALE = 1.48;
