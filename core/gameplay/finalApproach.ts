@@ -1,4 +1,5 @@
-import type { GameObject, ObjectType } from '../../types';
+import { GameMode, type GameObject, type ObjectType } from '../../types';
+import { WIN_DISTANCE } from '../../constants';
 
 const PICKUP_TYPES = new Set<ObjectType>([
     ObjectType.COIN,
@@ -33,4 +34,16 @@ export function retainFinalApproachPickups(
         }
     }
     return retained;
+}
+
+/** Reject late async chunk results that would place hazards in the final corridor. */
+export function shouldDiscardFinalApproachSpawn(
+    type: ObjectType,
+    localZ: number,
+    currentDistance: number,
+    mode: GameMode,
+): boolean {
+    if (mode !== GameMode.CLASSIC_3KM || isFinalApproachPickup(type)) return false;
+    if (!Number.isFinite(localZ) || !Number.isFinite(currentDistance)) return false;
+    return currentDistance >= WIN_DISTANCE - 250 || -localZ >= WIN_DISTANCE - 250;
 }
