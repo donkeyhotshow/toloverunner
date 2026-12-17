@@ -8,6 +8,11 @@ describe('finish egg horizon beacon', () => {
     expect(horizonEggScale(250)).toBeCloseTo(1);
   });
 
+  it('adapts to shortened QA finish distances', () => {
+    expect(horizonEggScale(1000, 1000)).toBeCloseTo(0.6);
+    expect(horizonEggScale(250, 1000)).toBeCloseTo(1);
+  });
+
   it('clamps scale outside the beacon distance window', () => {
     expect(horizonEggScale(5000)).toBeCloseTo(0.6);
     expect(horizonEggScale(0)).toBeCloseTo(1);
