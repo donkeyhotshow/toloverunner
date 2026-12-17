@@ -152,11 +152,17 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         // pausing input or changing collision timing.
         if (
           !tutorialTriggeredRef.current &&
+          kind !== 'weak' &&
           state.status === GameStatus.PLAYING &&
           z <= -24 && z >= -42
         ) {
           tutorialTriggeredRef.current = true;
           state.slowDown(0.68, 2600);
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('tolove:tutorial-hint', {
+              detail: { action: kind },
+            }));
+          }
         }
         if (z > 16 || z < -150) continue;
         const mesh = refs[kind].current;
