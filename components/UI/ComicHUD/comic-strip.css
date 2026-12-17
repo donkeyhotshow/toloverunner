@@ -496,7 +496,7 @@
 }
 
 /* Game-feel micro feedback and compact mobile power-up timers. */
-.strip-powerups { gap: 4px; }
+.strip-powerups { gap: 6px; }
 .strip-powerup {
   min-width: 43px;
   min-height: 28px;
