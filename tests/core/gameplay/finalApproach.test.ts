@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ObjectType, type GameObject } from '../../../types';
+import { GameMode, ObjectType, type GameObject } from '../../../types';
 import { isFinalApproachPickup, retainFinalApproachPickups, shouldDiscardFinalApproachSpawn } from '../../../core/gameplay/finalApproach';
-import { GameMode } from '../../../types';
 
 function object(id: string, type: ObjectType, active = true): GameObject {
     return { id, type, position: [0, 0, -10], active };
