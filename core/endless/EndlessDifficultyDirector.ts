@@ -1,5 +1,6 @@
 export interface EndlessPerformanceSample {
-    obstaclesPassed: number;
+    /** Number of resolved obstacle attempts, including collisions. */
+    obstaclesResolved: number;
     hitsTaken: number;
     perfectActions: number;
 }
@@ -22,7 +23,7 @@ export function calculateEndlessDifficulty(
 ): EndlessDifficultyState {
     const safeDistance = Number.isFinite(distance) ? Math.max(0, distance) : 0;
     const distanceIntensity = 1 - Math.exp(-safeDistance / 4200);
-    const passed = Math.max(0, performance?.obstaclesPassed ?? 0);
+    const passed = Math.max(0, performance?.obstaclesResolved ?? 0);
     const hitRate = passed > 0 ? clamp((performance?.hitsTaken ?? 0) / passed, 0, 1) : 0;
     const perfectRate = passed > 0 ? clamp((performance?.perfectActions ?? 0) / passed, 0, 1) : 0;
     const skillAdjustment = clamp(perfectRate * 0.16 - hitRate * 0.22, -0.12, 0.14);
