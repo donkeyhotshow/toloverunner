@@ -12,14 +12,14 @@
   left: max(10px, env(safe-area-inset-left));
   right: max(10px, env(safe-area-inset-right));
   display: grid;
-  grid-template-columns: minmax(72px, auto) minmax(0, 1fr) 44px;
+  grid-template-columns: 112px minmax(0, 1fr) 44px;
   align-items: start;
   gap: 6px;
   pointer-events: none;
   font-variant-numeric: tabular-nums;
   z-index: 100;
 }
-.strip-score { justify-self: start; min-width: 88px; max-width: max-content; box-sizing: border-box; padding: 5px 7px; background: #ffc86b; }
+.strip-score { justify-self: start; width: 112px; min-width: 112px; max-width: 112px; flex-shrink: 0; box-sizing: border-box; padding: 5px 7px; background: #ffc86b; }
 .strip-score small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .075em; }
 .strip-score strong { display: block; font-size: clamp(16px, 2.3vw, 28px); line-height: 1.1; white-space: nowrap; }
 .strip-score .strip-multiplier { margin-top: 2px; font-size: 11px; line-height: 1; letter-spacing: 0; white-space: nowrap; }
@@ -75,7 +75,8 @@
   left: 50%;
   right: auto;
   top: auto;
-  bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 88px);
+  top: calc(max(76px, env(safe-area-inset-top, 0px) + 68px));
+  bottom: auto;
   width: min(86vw, 420px);
   max-width: min(86vw, 420px);
   transform: translateX(-50%);
@@ -302,7 +303,10 @@
 }
 
 .strip-score {
-  min-width: 88px;
+  width: 112px;
+  min-width: 112px;
+  max-width: 112px;
+  flex-shrink: 0;
   padding: 6px 9px 7px;
   background-color: var(--runner-gold);
   box-shadow: 3px 4px 0 var(--runner-ink), inset 0 1px rgba(255,255,255,.55);
