@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EGG_MOUTH_Y, EGG_MOUTH_Z, eggAfterSwallow, FINISH_DURATION, FINISH_DIVE_DURATION, finishChoreography, finishShadowOpacity } from '../../../components/World/finishChoreography';
+import { EGG_MOUTH_Z,eggAfterSwallow, FINISH_DURATION, FINISH_DIVE_DURATION, finishChoreography, finishShadowOpacity } from '../../../components/World/finishChoreography';
 
 const start = { eggZ: -89, eggY: 4.1, runnerX: -2, runnerY: 0.2 };
 
@@ -38,7 +38,7 @@ describe('finish shot', () => {
         expect(approach.runnerZ).toBeLessThan(0);
         const end = finishChoreography(1, start);
         expect(end.runnerX).toBe(0);
-        expect(end.runnerY).toBeCloseTo(end.eggY + EGG_MOUTH_Y);
+        expect(end.runnerY).toBeCloseTo(end.mouthY);
         expect(end.runnerZ).toBeLessThan(end.eggZ + EGG_MOUTH_Z);
         expect(end.entered).toBe(true);
         expect(end.runnerScale).toBe(0);
