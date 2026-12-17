@@ -34,6 +34,27 @@ describe('runner responsiveness', () => {
         expect(model.config.coyoteTime).toBeCloseTo(0.12);
     });
 
+    it('allows a coyote-time jump immediately after leaving the ledge', () => {
+        const model = new PlayerPhysics();
+        model.position.y = 0.2;
+        model.isGrounded = false;
+        model.isJumping = false;
+        model.update(1 / 60);
+        expect(model.jump(false)).toBe(true);
+        expect(model.isJumping).toBe(true);
+        expect(model.velocity.y).toBeGreaterThan(0);
+    });
+
+    it('buffers a slide pulse through the final 120 ms of the current slide', () => {
+        const model = new PlayerPhysics();
+        model.requestSlide(true);
+        for (let i = 0; i < 24; i++) model.update(1 / 60);
+        model.requestSlide(true);
+        for (let i = 0; i < 8; i++) model.update(1 / 60);
+        expect(model.isSliding).toBe(true);
+        expect(model.config.slideDuration).toBeCloseTo(0.7);
+    });
+
     it('adds a short readable apex hang before accelerated falling', () => {
         const model = new PlayerPhysics();
         model.jump(false);
