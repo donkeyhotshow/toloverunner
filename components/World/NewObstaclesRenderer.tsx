@@ -3,7 +3,8 @@
  */
 import React, { useEffect, useMemo, useRef } from 'react';
 import { InstancedMesh, MeshBasicMaterial, MeshToonMaterial, Object3D, PlaneGeometry, ShaderMaterial, Color } from 'three';
-import { GameObject, ObjectType } from '../../types';
+import { GameObject, ObjectType, GameStatus } from '../../types';
+import { useStore } from '../../store';
 import { scheduleMatrixUpdate } from '../System/InstanceUpdateScheduler';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
 import { InkOutline } from './InkOutline';
@@ -38,6 +39,8 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
   const weak = useRef<InstancedMesh>(null);
   const footprints = useRef<Array<InstancedMesh | null>>([]);
   const dummy = useMemo(() => new Object3D(), []);
+  const tutorialSessionRef = useRef(0);
+  const tutorialTriggeredRef = useRef(false);
   const assets = useMemo(() => KINDS.map(kind => {
     const style = VIRUS_STYLES[kind];
     return {
@@ -133,12 +136,28 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const update = (_dt: number, time: number) => {
       counts.jump = counts.slide = counts.dodge = counts.weak = 0;
+      const state = useStore.getState();
+      if (state.sessionStartTime !== tutorialSessionRef.current) {
+        tutorialSessionRef.current = state.sessionStartTime;
+        tutorialTriggeredRef.current = false;
+      }
       const distance = totalDistanceRef.current;
       for (const obj of objectsRef.current) {
         if (!obj.active) continue;
         const kind = getKind(obj.type);
         if (!kind || counts[kind] >= MAX_COUNT) continue;
         const z = obj.position[2] + distance;
+        // One short, deterministic slow-motion window at the first special hazard.
+        // The matching high-contrast road glyph teaches the required swipe without
+        // pausing input or changing collision timing.
+        if (
+          !tutorialTriggeredRef.current &&
+          state.status === GameStatus.PLAYING &&
+          z <= -24 && z >= -42
+        ) {
+          tutorialTriggeredRef.current = true;
+          state.slowDown(0.68, 2600);
+        }
         if (z > 16 || z < -150) continue;
         const mesh = refs[kind].current;
         if (!mesh) continue;
