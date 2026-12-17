@@ -187,6 +187,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
                     specialObstaclesRef.current.length = 0;
                     biologicEnemiesRef.current.length = 0;
                     finalApproachCleanedRef.current = true;
+                    eventBus.emit('world:final-approach', { distance: totalDistanceRef.current });
                 }
 
                 // World flavor events are distance-driven and seeded; they never alter collision state.
