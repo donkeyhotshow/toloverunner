@@ -98,12 +98,12 @@ export const ComicPopupSystem: React.FC = () => {
                 else if (Math.random() > 0.6) spawn("ДЗЕНЬ!", "#FFD700", 0.8);
             }),
             eventBus.on('player:membrane_pop', () => spawn("ХЛЯП!", "#00BFFF", 2.5)),
-            eventBus.on('player:death', () => spawn("ШЛЬОП!", "#8B0000", 3.0)),
-            eventBus.on('player:wasted', () => spawn("ШЛЬОП!", "#8B0000", 3.0)),
+            eventBus.on('player:death', () => spawn("ШЛЬОП!", "#FF6B6B", 3.0)),
+            eventBus.on('player:wasted', () => spawn("ШЛЬОП!", "#FF6B6B", 3.0)),
             // === COMBAT SYSTEM v2.4.0 ===
             eventBus.on('combat:attack_up', () => spawn("БАЦ!", "#FF4500", 2.5)),
             eventBus.on('combat:attack_down', () => spawn("ШЛЬОП!", "#32CD32", 2.5)),
-            eventBus.on('combat:damage', () => spawn("ХРУСЬ!", "#DC143C", 2.0)),
+            eventBus.on('combat:damage', () => spawn("ХРУСЬ!", "#FF5B72", 2.0)),
             eventBus.on('combat:boss_hit', () => spawn("ГЕП!", "#FFD700", 3.0)),
         ];
 
@@ -141,11 +141,10 @@ function FloatingPopup({ popup, remove }: { popup: Popup; remove: (id: number) =
 
     return <group ref={anchor} position={popup.position}>
         <Html center pointerEvents="none" zIndexRange={[30, 0]}>
-            <span ref={label} aria-hidden="true" style={{
+            <span ref={label} className="comic-world-popup" aria-hidden="true" style={{
                 display: 'block', pointerEvents: 'none', whiteSpace: 'nowrap',
-                font: `900 ${Math.round(popup.scale * 16)}px system-ui, sans-serif`,
+                fontSize: `${Math.round(popup.scale * 16)}px`,
                 color: popup.color, transform: `rotate(${popup.rotation}rad)`,
-                textShadow: '0 2px 5px #000, 1px 1px #000, -1px -1px #000',
             }}>{popup.text}</span>
         </Html>
     </group>;

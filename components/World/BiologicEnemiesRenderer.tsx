@@ -1,12 +1,57 @@
 import { InkOutline } from './InkOutline';
 import React, { useRef, useMemo, useEffect } from 'react';
-import { Color, InstancedMesh, Object3D, MeshToonMaterial } from 'three';
+import { BufferGeometry, Color, ConeGeometry, IcosahedronGeometry, InstancedMesh, Object3D, MeshToonMaterial, Vector3 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 import { GameObject, ObjectType } from '../../types';
 import { WEAK_BACTERIUM } from '../../core/physics/slideKnockout';
 
-const normalBacterium = new Color('#3d6b3d');
 const weakBacterium = new Color(WEAK_BACTERIUM.color);
+const bacteriaLowColor = new Color('#F2A541');
+const bacteriaMidColor = new Color('#57C7B6');
+const bacteriaWallColor = new Color('#A66CDE');
+const wormNormalColor = new Color('#D94B56');
+const wormAngryColor = new Color('#FF654F');
+const wormBossColor = new Color('#F6C85F');
+const virusLowColor = new Color('#F2A541');
+const virusHighColor = new Color('#F04F67');
+
+const virusBossColor = new Color('#A94BE0');
+
+/** Low-poly capsid with a stable radial spike layout; built once, then instanced. */
+function createSpikedVirusGeometry(): BufferGeometry {
+    const asNonIndexed = (source: BufferGeometry): BufferGeometry => {
+        const geometry = source.toNonIndexed();
+        if (geometry !== source) source.dispose();
+        return geometry;
+    };
+    const parts: BufferGeometry[] = [asNonIndexed(new IcosahedronGeometry(0.78, 1))];
+    const up = new Vector3(0, 1, 0);
+    const spikeCount = 14;
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+    for (let i = 0; i < spikeCount; i++) {
+        const y = 1 - (2 * (i + 0.5)) / spikeCount;
+        const radius = Math.sqrt(Math.max(0, 1 - y * y));
+        const angle = i * goldenAngle;
+        const direction = new Vector3(Math.cos(angle) * radius, y, Math.sin(angle) * radius).normalize();
+        const spike = asNonIndexed(new ConeGeometry(0.13, 0.42, 6, 1));
+        const transform = new Object3D();
+        transform.position.copy(direction).multiplyScalar(0.78);
+        transform.quaternion.setFromUnitVectors(up, direction);
+        transform.updateMatrix();
+        spike.applyMatrix4(transform.matrix);
+        parts.push(spike);
+    }
+
+    const geometry = mergeGeometries(parts, false);
+    parts.forEach(part => part.dispose());
+    if (!geometry) throw new Error('Failed to merge spiked virus geometry');
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    return geometry;
+}
+
 import { getGeometryPool } from '../../infrastructure/rendering/GeometryPool';
 import { scheduleMatrixUpdate } from '../System/InstanceUpdateScheduler';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
@@ -41,7 +86,7 @@ export const BiologicEnemiesRenderer: React.FC<{
     // Reusable Geometries with LOD
     const wormBodyGeo = useMemo(() => geoPool.getDodecahedronGeometry(1.0, 0), [geoPool]); // Dodecahedron doesn't scale segments easily here
     const bacteriaBodyGeo = useMemo(() => geoPool.getDodecahedronGeometry(1, 0), [geoPool]);
-    const virusGeo = useMemo(() => geoPool.getIcosahedronGeometry(1, 1), [geoPool]);
+    const virusGeo = useMemo(() => createSpikedVirusGeometry(), []);
     const immuneCellGeo = useMemo(() => geoPool.getSphereGeometry(
         1,
         Math.max(16, Math.round(16 * segmentsMultiplier)),
@@ -62,7 +107,7 @@ export const BiologicEnemiesRenderer: React.FC<{
     // Materials - MATTE COMIC COLORS (No emissive glow)
     const wormMat = useMemo(() => {
         const mat = new MeshToonMaterial({ 
-            color: '#8B2323', // Matte dark red
+            color: '#ffffff', // Per-instance archetype colors
         }); // RED GLOBUS - no emissive
         applyWorldBending(mat); return mat;
     }, []);
@@ -74,7 +119,7 @@ export const BiologicEnemiesRenderer: React.FC<{
     }, []);
     const virusMat = useMemo(() => {
         const mat = new MeshToonMaterial({ 
-            color: '#4a7a4a', // Matte green
+            color: '#ffffff', // Per-instance archetype colors
         }); // GREEN VIRUS - no emissive
         applyWorldBending(mat); return mat;
     }, []);
@@ -99,7 +144,7 @@ export const BiologicEnemiesRenderer: React.FC<{
         return () => {
             geoPool.release(wormBodyGeo);
             geoPool.release(bacteriaBodyGeo);
-            geoPool.release(virusGeo);
+            virusGeo.dispose();
             geoPool.release(immuneCellGeo);
             geoPool.release(membraneGeo);
             geoPool.release(eyeGeo);
@@ -159,7 +204,12 @@ export const BiologicEnemiesRenderer: React.FC<{
 
                     _dummy.rotation.y = curve.rotY;
                     _dummy.updateMatrix();
-                    wormMeshRef.current?.setMatrixAt(wormCount++, _dummy.matrix);
+                    const wormIndex = wormCount++;
+                    const wormColor = type === ObjectType.GLOBUS_BOSS
+                        ? wormBossColor
+                        : type === ObjectType.GLOBUS_ANGRY ? wormAngryColor : wormNormalColor;
+                    wormMeshRef.current?.setColorAt(wormIndex, wormColor);
+                    wormMeshRef.current?.setMatrixAt(wormIndex, _dummy.matrix);
 
                     // 👹 ADD FACE (GLOBUS)
                     const eyeIdx = (wormCount - 1) * 2;
@@ -213,7 +263,12 @@ export const BiologicEnemiesRenderer: React.FC<{
                     }
 
                     _dummy.updateMatrix();
-                    bacteriaMeshRef.current?.setColorAt(bacteriaCount, type === ObjectType.BACTERIA_HAPPY ? weakBacterium : normalBacterium);
+                    const bacteriaColor = type === ObjectType.BACTERIA_HAPPY
+                        ? weakBacterium
+                        : type === ObjectType.BACTERIA_WALL
+                            ? bacteriaWallColor
+                            : type === ObjectType.BACTERIA_LOW ? bacteriaLowColor : bacteriaMidColor;
+                    bacteriaMeshRef.current?.setColorAt(bacteriaCount, bacteriaColor);
                     bacteriaMeshRef.current?.setMatrixAt(bacteriaCount++, _dummy.matrix);
                 }
                 // 🔴 ПАТОГЕНИ (ВИРУСЫ)
@@ -230,6 +285,10 @@ export const BiologicEnemiesRenderer: React.FC<{
 
                     _dummy.rotation.set(time * 2, time * 2.5, 0);
                     _dummy.updateMatrix();
+                    const virusColor = type === ObjectType.VIRUS_KILLER_HIGH
+                        ? virusHighColor
+                        : type === ObjectType.VIRUS_KILLER ? virusBossColor : virusLowColor;
+                    virusMeshRef.current?.setColorAt(virusCount, virusColor);
                     virusMeshRef.current?.setMatrixAt(virusCount++, _dummy.matrix);
                 }
                 // ⚪ ЗАХИСНИКИ
@@ -256,21 +315,45 @@ export const BiologicEnemiesRenderer: React.FC<{
                 }
             }
 
-            if (wormMeshRef.current) { wormMeshRef.current.count = wormCount; scheduleMatrixUpdate(wormMeshRef.current); }
+            if (wormMeshRef.current) {
+                wormMeshRef.current.count = wormCount;
+                if (wormCount > 0) {
+                    if (wormMeshRef.current.instanceColor) wormMeshRef.current.instanceColor.needsUpdate = true;
+                    scheduleMatrixUpdate(wormMeshRef.current);
+                }
+            }
             if (bacteriaMeshRef.current) {
                 bacteriaMeshRef.current.count = bacteriaCount;
-                if (bacteriaMeshRef.current.instanceColor) bacteriaMeshRef.current.instanceColor.needsUpdate = true;
-                scheduleMatrixUpdate(bacteriaMeshRef.current);
+                if (bacteriaCount > 0) {
+                    if (bacteriaMeshRef.current.instanceColor) bacteriaMeshRef.current.instanceColor.needsUpdate = true;
+                    scheduleMatrixUpdate(bacteriaMeshRef.current);
+                }
             }
-            if (virusMeshRef.current) { virusMeshRef.current.count = virusCount; scheduleMatrixUpdate(virusMeshRef.current); }
-            if (immuneMeshRef.current) { immuneMeshRef.current.count = immuneCount; scheduleMatrixUpdate(immuneMeshRef.current); }
-            if (membraneMeshRef.current) { membraneMeshRef.current.count = membraneCount; scheduleMatrixUpdate(membraneMeshRef.current); }
-            
-            // Sync eye counts (Simplified: any biologic which is not membrane gets eyes?)
-            // For now let's just use the wormCount as base for face parts if we implemented specific logic.
-            // Simplified: only Globus (wormRef) gets eyes for now in this pass
-            if (eyeMeshRef.current) { eyeMeshRef.current.count = wormCount * 2; scheduleMatrixUpdate(eyeMeshRef.current); }
-            if (pupilMeshRef.current) { pupilMeshRef.current.count = wormCount * 2; scheduleMatrixUpdate(pupilMeshRef.current); }
+            if (virusMeshRef.current) {
+                virusMeshRef.current.count = virusCount;
+                if (virusCount > 0) {
+                    if (virusMeshRef.current.instanceColor) virusMeshRef.current.instanceColor.needsUpdate = true;
+                    scheduleMatrixUpdate(virusMeshRef.current);
+                }
+            }
+            if (immuneMeshRef.current) {
+                immuneMeshRef.current.count = immuneCount;
+                if (immuneCount > 0) scheduleMatrixUpdate(immuneMeshRef.current);
+            }
+            if (membraneMeshRef.current) {
+                membraneMeshRef.current.count = membraneCount;
+                if (membraneCount > 0) scheduleMatrixUpdate(membraneMeshRef.current);
+            }
+
+            // Only upload face transforms while globus instances are visible.
+            if (eyeMeshRef.current) {
+                eyeMeshRef.current.count = wormCount * 2;
+                if (wormCount > 0) scheduleMatrixUpdate(eyeMeshRef.current);
+            }
+            if (pupilMeshRef.current) {
+                pupilMeshRef.current.count = wormCount * 2;
+                if (wormCount > 0) scheduleMatrixUpdate(pupilMeshRef.current);
+            }
         };
 
         registerGameLoopCallback('renderUpdate', callback);
