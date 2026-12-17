@@ -164,15 +164,5 @@ function getEffectConfig(type: ComicEffect['type']) {
     }
 }
 
-// Добавляем CSS для shake анимации
-const style = document.createElement('style');
-style.textContent = `
-    @keyframes shake {
-        0%, 100% { transform: translateX(0); }
-        25% { transform: translateX(-5px) rotate(-2deg); }
-        75% { transform: translateX(5px) rotate(2deg); }
-    }
-`;
-document.head.appendChild(style);
 
 export default ComicVFX;
