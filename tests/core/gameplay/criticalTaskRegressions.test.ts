@@ -105,6 +105,35 @@ describe('critical task regressions', () => {
         expect(useStore.getState().isImmortalityActive).toBe(false);
     });
 
+    it('uses a 5.5-second dash with a 30-second recharge and short protection window', () => {
+        useStore.setState({
+            status: GameStatus.PLAYING,
+            dashCooldown: 0,
+            isDashing: false,
+            isInvincible: false,
+            invincibilityTimer: 0,
+            gameClock: 10,
+        });
+
+        useStore.getState().dash();
+        expect(useStore.getState().dashCooldown).toBe(30);
+        expect(useStore.getState().isDashing).toBe(true);
+
+        useStore.getState().updateDashCooldown(5.5);
+        expect(useStore.getState().dashCooldown).toBeCloseTo(24.5);
+        expect(useStore.getState().isDashing).toBe(false);
+
+        useStore.getState().updateInvincibilityTimer(1.2);
+        expect(useStore.getState().isInvincible).toBe(false);
+    });
+
+    it('tracks distance progress without awarding genes for passive driving', () => {
+        useStore.setState({ runGenes: 0, distance: 0, timePlayed: 0 });
+        useStore.getState().increaseDistance(1000, 60);
+        expect(useStore.getState().distance).toBe(1000);
+        expect(useStore.getState().runGenes).toBe(0);
+    });
+
     it('enforces a 30-second Nitro pickup cooldown and decrements it on game time', () => {
         useStore.setState({ nitroCooldownTimer: 0, speedBoostActive: false, speedBoostTimer: 0 });
         useStore.getState().activateSpeedBoost();
