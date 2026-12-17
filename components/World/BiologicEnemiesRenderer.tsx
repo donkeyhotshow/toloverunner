@@ -5,7 +5,6 @@ import { Color, InstancedMesh, Object3D, MeshToonMaterial } from 'three';
 import { GameObject, ObjectType } from '../../types';
 import { WEAK_BACTERIUM } from '../../core/physics/slideKnockout';
 
-const normalBacterium = new Color('#3d6b3d');
 const weakBacterium = new Color(WEAK_BACTERIUM.color);
 const bacteriaLowColor = new Color('#F2A541');
 const bacteriaMidColor = new Color('#57C7B6');
