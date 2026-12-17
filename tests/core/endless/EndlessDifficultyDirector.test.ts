@@ -24,6 +24,12 @@ describe('EndlessDifficultyDirector', () => {
         expect(early.minimumWaveGap).toBeGreaterThanOrEqual(38);
     });
 
+    it('keeps expert patterns out of the authored tutorial opening', () => {
+        const opening = calculatePatternDifficultyWeights(0, calculateEndlessDifficulty(0).intensity);
+        expect(opening.hard + opening.insane).toBeLessThan(0.01);
+        expect(opening.easy).toBeGreaterThan(0.99);
+    });
+
     it('shifts pattern selection toward harder families as distance increases', () => {
         const early = calculatePatternDifficultyWeights(1000, calculateEndlessDifficulty(1000).intensity);
         const mid = calculatePatternDifficultyWeights(3000, calculateEndlessDifficulty(3000).intensity);
