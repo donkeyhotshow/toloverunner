@@ -10,7 +10,7 @@ export function bacteriaInteractionOffset(distanceDelta: number, side: -1 | 1): 
   const distance = Math.abs(distanceDelta);
   if (distance >= BACTERIA_INTERACTION_DISTANCE) return 0;
   const proximity = 1 - distance / BACTERIA_INTERACTION_DISTANCE;
-  const envelope = Math.sin(proximity * Math.PI);
+  const envelope = Math.sin(proximity * Math.PI / 2);
   return side * BACTERIA_INTERACTION_MAX_OFFSET * envelope;
 }
 
