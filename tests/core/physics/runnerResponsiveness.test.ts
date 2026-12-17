@@ -28,6 +28,39 @@ describe('runner responsiveness', () => {
         expect(at(30).last).toBeLessThan(-1.4);
     });
 
+    it('uses a 120 ms jump buffer and coyote window', () => {
+        const model = new PlayerPhysics();
+        expect(model.config.jumpBuffer).toBeCloseTo(0.12);
+        expect(model.config.coyoteTime).toBeCloseTo(0.12);
+    });
+
+    it('adds a short readable apex hang before accelerated falling', () => {
+        const model = new PlayerPhysics();
+        model.jump(false);
+        let elapsed = 0;
+        let peak = 0;
+        while (!model.isGrounded && elapsed < 1.5) {
+            model.update(1 / 120);
+            elapsed += 1 / 120;
+            peak = Math.max(peak, model.position.y);
+        }
+        expect(peak).toBeGreaterThan(3.4);
+        expect(elapsed).toBeGreaterThan(0.75);
+        expect(elapsed).toBeLessThan(1.1);
+        expect(model.isGrounded).toBe(true);
+    });
+
+    it('fast-falls into a slide on the first landing frame', () => {
+        const model = new PlayerPhysics();
+        model.jump(false);
+        model.update(0.12);
+        model.requestSlide();
+        expect(model.velocity.y).toBe(-27);
+        for (let i = 0; i < 60 && !model.isGrounded; i++) model.update(1 / 120);
+        expect(model.isGrounded).toBe(true);
+        expect(model.isSliding).toBe(true);
+    });
+
     it('buffers a near-floor rising-inertia case without spending a double jump', () => {
         const p = new PlayerPhysics();
         p.position.y = .35;
