@@ -250,7 +250,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
 
       <group ref={bodyRef} position={[0, HEAD_RADIUS * HEAD_OUTLINE_SCALE + 0.026, 0]}>
         <mesh ref={headRef} name="RunnerHead" geometry={headGeo} material={bodyMat} position={[0, 0, -0.015]} renderOrder={11} frustumCulled={false}>
-          <InkOutline name="RunnerHeadInk" pixels={2.5} />
+          <InkOutline name="RunnerHeadInk" pixels={2.3} />
           {/* Rounded rear markings read from the chase camera without exposing eyes. */}
           <group name="RunnerRearMarkings">
             <mesh geometry={stripeGeo} material={membraneMat} position={[.236,-.23,.484]}
@@ -287,7 +287,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
           </group>
         </mesh>
         <mesh name="RunnerTail" geometry={tailGeo} material={tailMat} frustumCulled={false}>
-          <InkOutline name="RunnerTailInk" pixels={2.1} />
+          <InkOutline name="RunnerTailInk" pixels={2.3} />
         </mesh>
       </group>
     </group>
