@@ -78,17 +78,20 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
 
   useFrame(({ camera }, rawDelta) => {
     const state = useStore.getState();
+    const delta = visualDelta(rawDelta);
     const { status } = state;
     const invincible = state.isInvincible && state.invincibilityTimer > 0;
     const flashPhase = Math.floor(state.gameClock * 14) % 2 === 0;
-    const powerupTimers = { shield: state.shieldActive ? state.shieldTimer : 0, magnet: state.magnetActive ? state.magnetTimer : 0, nitro: state.speedBoostActive ? state.speedBoostTimer : 0 };
+    const shieldRemaining = state.shieldActive ? state.shieldTimer : 0;
+    const magnetRemaining = state.magnetActive ? state.magnetTimer : 0;
+    const nitroRemaining = state.speedBoostActive ? state.speedBoostTimer : 0;
     if (powerupAuraRef.current) {
-      powerupAuraRef.current.visible = Object.values(powerupTimers).some(value => value > 0);
+      powerupAuraRef.current.visible = shieldRemaining > 0 || magnetRemaining > 0 || nitroRemaining > 0;
       powerupAuraRef.current.children.forEach(child => {
         if (!(child instanceof THREE.Mesh)) return;
-        const type = child.userData.powerupType as keyof typeof powerupTimers | undefined;
+        const type = child.userData.powerupType as 'shield' | 'magnet' | 'nitro' | undefined;
         if (!type) return;
-        const remaining = powerupTimers[type];
+        const remaining = type === 'shield' ? shieldRemaining : type === 'magnet' ? magnetRemaining : nitroRemaining;
         child.visible = remaining > 0;
         const materials = Array.isArray(child.material) ? child.material : [child.material];
         materials.forEach(material => {
@@ -96,7 +99,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
           material.userData.powerupBaseOpacity = baseOpacity;
           material.opacity = powerupAuraOpacity(baseOpacity, remaining, state.gameClock);
         });
-        child.rotation.y += visualDelta(rawDelta) * (type === 'magnet' ? 2.8 : type === 'nitro' ? 3.6 : 0.8);
+        child.rotation.y += delta * (type === 'magnet' ? 2.8 : type === 'nitro' ? 3.6 : 0.8);
       });
     }
     if (costumeRef.current) {
@@ -140,7 +143,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
         camera.updateProjectionMatrix();
       }
       if (pose.ready) state.startGameplay();
-      else openingElapsed.current += visualDelta(rawDelta);
+      else openingElapsed.current += delta;
       return;
     }
     openingElapsed.current = 0;
@@ -167,7 +170,6 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
       }
     }
     if (frozen || !groupRef.current) return;
-    const delta = visualDelta(rawDelta);
     const interpolated = getPhysicsStabilizer().getInterpolatedState();
     const storeState = state.localPlayerState;
     dashRef.current = state.isDashing;
