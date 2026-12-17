@@ -19,6 +19,7 @@ import { BIOME_CONFIG } from '../../constants';
 import { useStore } from '../../store';
 import { getPerformanceManager } from '../../infrastructure/performance/PerformanceManager';
 import { getBiomeDecorBudget } from '../../core/performance/biomeDecorBudget';
+import { getDecorDepthFade } from '../../core/visual/decorDepthFade';
 
 interface BiomeDecorProps {
     biome: BiomeType;
@@ -26,10 +27,10 @@ interface BiomeDecorProps {
 }
 
 export const BiomeDecorRenderer: React.FC<BiomeDecorProps> = React.memo(({ biome, totalDistanceRef }) => {
-
     const MAX_COUNT = 300;
     const _dummy = useMemo(() => new Object3D(), []);
     const frameSkipRef = useRef(0);
+    const biomeRevealRef = useRef(0);
 
     const jungleRef = useRef<InstancedMesh>(null);
     const veinRef = useRef<InstancedMesh>(null);
@@ -68,6 +69,13 @@ export const BiomeDecorRenderer: React.FC<BiomeDecorProps> = React.memo(({ biome
     }, []);
 
     useEffect(() => {
+        biomeRevealRef.current = 0;
+        if (jungleRef.current) jungleRef.current.count = 0;
+        if (veinRef.current) veinRef.current.count = 0;
+        if (eggRef.current) eggRef.current.count = 0;
+    }, [biome]);
+
+    useEffect(() => {
         return () => {
             getGeometryPool().release(jungleGeo);
             getGeometryPool().release(veinGeo);
@@ -79,83 +87,87 @@ export const BiomeDecorRenderer: React.FC<BiomeDecorProps> = React.memo(({ biome
     }, [jungleGeo, veinGeo, eggGeo, jungleMat, veinMat, eggMat]);
 
     useEffect(() => {
-            const callback = (_delta: number, time: number) => {
-                const state = useStore.getState();
-                const totalDist = totalDistanceRef.current;
-                const decorBudget = getBiomeDecorBudget(getPerformanceManager().getCurrentQuality());
-                const maxVisibleCount = Math.min(MAX_COUNT, decorBudget.maxInstances);
-                const speed = state.speed || 30;
-                const adrenaline = 1.0 + (speed - 30) / 70;
-                const pX = state.localPlayerState.position[0];
+        const callback = (delta: number, time: number) => {
+            const state = useStore.getState();
+            const totalDist = totalDistanceRef.current;
+            const decorBudget = getBiomeDecorBudget(getPerformanceManager().getCurrentQuality());
+            const maxVisibleCount = Math.min(MAX_COUNT, decorBudget.maxInstances);
+            const speed = state.speed || 30;
+            const adrenaline = 1.0 + (speed - 30) / 70;
+            const pX = state.localPlayerState.position[0];
 
-                frameSkipRef.current++;
-                const doUpdate = frameSkipRef.current % 2 === 0;
+            // Reveal newly selected biome decoration over time instead of replacing
+            // the roadside set in a single frame.
+            biomeRevealRef.current = Math.min(1, biomeRevealRef.current + Math.min(Math.max(delta, 0), 0.05) / 1.6);
 
-                let activeRef: React.MutableRefObject<InstancedMesh | null> | null = null;
-                if (biome === BiomeType.BIO_JUNGLE) activeRef = jungleRef;
-                else if (biome === BiomeType.VEIN_TUNNEL) activeRef = veinRef;
-                else if (biome === BiomeType.EGG_ZONE) activeRef = eggRef;
+            frameSkipRef.current++;
+            const doUpdate = frameSkipRef.current % 2 === 0;
 
-                if (!activeRef || !activeRef.current) return;
+            let activeRef: React.MutableRefObject<InstancedMesh | null> | null = null;
+            if (biome === BiomeType.BIO_JUNGLE) activeRef = jungleRef;
+            else if (biome === BiomeType.VEIN_TUNNEL) activeRef = veinRef;
+            else if (biome === BiomeType.EGG_ZONE) activeRef = eggRef;
 
-                if (doUpdate) {
-                    if (jungleRef.current) jungleRef.current.count = 0;
-                    if (veinRef.current) veinRef.current.count = 0;
-                    if (eggRef.current) eggRef.current.count = 0;
-                }
+            if (!activeRef || !activeRef.current) return;
 
-                let count = 0;
-                const spacing = 2.5; // ⬇️ Denser spacing
+            if (doUpdate) {
+                if (jungleRef.current) jungleRef.current.count = 0;
+                if (veinRef.current) veinRef.current.count = 0;
+                if (eggRef.current) eggRef.current.count = 0;
+            }
 
-                const startN = Math.floor((totalDist - 20) / spacing);
-                const endN = Math.floor((totalDist + decorBudget.drawDistance) / spacing);
+            let count = 0;
+            const spacing = 2.5;
 
-                // Детерминированный хэш для стабильных позиций/масштаба (один и тот же n,k → один результат)
-                const hash = (a: number, b: number) => {
-                    const t = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
-                    return t - Math.floor(t);
-                };
+            const startN = Math.floor((totalDist - 20) / spacing);
+            const endN = Math.floor((totalDist + decorBudget.drawDistance) / spacing);
 
-                for (let n = startN; n <= endN; n++) {
+            // Deterministic hash keeps each object fixed as chunks move past the camera.
+            const hash = (a: number, b: number) => {
+                const t = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
+                return t - Math.floor(t);
+            };
+
+            for (let n = startN; n <= endN; n++) {
+                if (count >= maxVisibleCount) break;
+
+                const rand = hash(n, 0);
+                const objZ = -(n * spacing);
+                const visualZ = objZ + totalDist;
+
+                const ciliaPerRow = biome === BiomeType.BIO_JUNGLE ? 4 : 2;
+
+                for (let k = 0; k < ciliaPerRow; k++) {
                     if (count >= maxVisibleCount) break;
 
-                    const rand = hash(n, 0);
-                    const objZ = -(n * spacing);
-                    const visualZ = objZ + totalDist;
+                    const rowRand = hash(n, k + 10);
+                    const side = (n % 2 === 0) ? -1 : 1;
+                    const xOffset = 5.5 + (k * 1.5) + (rowRand * 2.5);
 
-                    const ciliaPerRow = biome === BiomeType.BIO_JUNGLE ? 4 : 2; // ⬆️ More per row
+                    const decorZ = visualZ + (rowRand * 1.5);
+                    const decorCurve = CurveHelper.getCurveAt(decorZ);
 
-                    for (let k = 0; k < ciliaPerRow; k++) {
-                        if (count >= maxVisibleCount) break;
-
-                        const rowRand = hash(n, k + 10);
-                        const side = (n % 2 === 0) ? -1 : 1;
-                        const xOffset = 5.5 + (k * 1.5) + (rowRand * 2.5);
-
-                        const decorZ = visualZ + (rowRand * 1.5);
-                        const decorCurve = CurveHelper.getCurveAt(decorZ);
-
-                        // 🌬️ BIOLOGIC WIND: Sway away from player as they pass
-                        const zDist = Math.abs(decorZ - 0); // Distance to player's Z (which is 0 in local space)
-                        const decorX = decorCurve.x + side * xOffset;
-                        const xDist = decorX - pX; // Distance to player's X
-                        const windImpact = Math.max(0, 1.0 - zDist / 8.0) * (speed / 50); // Stronger impact closer to player and with higher speed
-                        const windSway = Math.sign(xDist) * windImpact * 0.5; // Shift away from player
+                    // 🌬️ BIOLOGIC WIND: Sway away from player as they pass
+                    const zDist = Math.abs(decorZ);
+                    const decorX = decorCurve.x + side * xOffset;
+                    const xDist = decorX - pX;
+                    const windImpact = Math.max(0, 1.0 - zDist / 8.0) * (speed / 50);
+                    const windSway = Math.sign(xDist) * windImpact * 0.5;
 
                     _dummy.position.set(decorX + windSway, decorCurve.y, decorZ);
 
-                    // 💓 ADRENALINE PULSE: Everything breathes faster with speed
-                    const phase = (n * 10 + k) % 5; // Unique phase for each decor item
+                    // 💓 ADRENALINE PULSE
+                    const phase = (n * 10 + k) % 5;
                     const breathe = 1.0 + Math.sin(time * 3 * adrenaline + phase) * 0.05;
 
                     if (biome === BiomeType.BIO_JUNGLE) {
-                        const sway = Math.sin(time * 2.5 * adrenaline + n * 0.8 + k) * 0.12; // Adrenaline affects sway frequency
+                        const sway = Math.sin(time * 2.5 * adrenaline + n * 0.8 + k) * 0.12;
                         _dummy.position.y = decorCurve.y - 0.5;
-                        _dummy.rotation.set(sway, rowRand * 6.28, side * 0.15 + rowRand * 0.4 + windSway * 0.3); // Wind affects rotation
-                        const scale = (1.2 + rowRand * 2.5) * breathe; // Adrenaline affects scale
+                        _dummy.rotation.set(sway, rowRand * 6.28, side * 0.15 + rowRand * 0.4 + windSway * 0.3);
+                        const scale = (1.2 + rowRand * 2.5) * breathe;
                         _dummy.scale.set(
                             (1.0 + rowRand * 0.2) * breathe,
-                            scale * (1.0 + windImpact * 0.2), // Stretch in wind
+                            scale * (1.0 + windImpact * 0.2),
                             (1.0 + rowRand * 0.2) * breathe
                         );
                     }
@@ -170,6 +182,10 @@ export const BiomeDecorRenderer: React.FC<BiomeDecorProps> = React.memo(({ biome
                         _dummy.scale.setScalar((0.9 + rowRand * 0.35) * breathe * (1.0 + windImpact * 0.2));
                     }
 
+                    // Fade distant props in before they reach the visible foreground.
+                    // The second factor blends the new biome's decor in over 1.6 s.
+                    const depthFade = getDecorDepthFade(decorZ, decorBudget.drawDistance);
+                    _dummy.scale.multiplyScalar(depthFade * biomeRevealRef.current);
                     _dummy.updateMatrix();
                     activeRef.current.setMatrixAt(count++, _dummy.matrix);
                 }

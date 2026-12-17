@@ -66,7 +66,13 @@ export class BioEventDirector {
         this.lastDistance = distance;
         if (distance < this.nextEventDistance) return null;
 
-        const definition = EVENT_DEFINITIONS[Math.floor(this.nextRandom() * EVENT_DEFINITIONS.length)];
+        const definitionIndex = Math.min(
+            EVENT_DEFINITIONS.length - 1,
+            Math.floor(this.nextRandom() * EVENT_DEFINITIONS.length)
+        );
+        const definition = EVENT_DEFINITIONS[definitionIndex];
+        if (!definition) return null;
+
         const duration = definition.minDuration
             + this.nextRandom() * (definition.maxDuration - definition.minDuration);
         const intensity = definition.minIntensity
