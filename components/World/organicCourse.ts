@@ -8,7 +8,9 @@ export const EGG_HORIZON_SCALE = 0.6;
 /** Grow from 0.6 to 1.0 as remaining distance closes from 3,000 m to 250 m. */
 export function horizonEggScale(remainingDistance: number, totalDistance = 3000): number {
   const goal = Math.max(250, Number.isFinite(totalDistance) ? totalDistance : 3000);
-  const progress = Math.max(0, Math.min(1, (goal - remainingDistance) / (goal - 250)));
+  if (goal === 250) return 1;
+  const remaining = Number.isFinite(remainingDistance) ? remainingDistance : goal;
+  const progress = Math.max(0, Math.min(1, (goal - remaining) / (goal - 250)));
   const eased = progress * progress * (3 - 2 * progress);
   return 0.6 + eased * 0.4;
 }
