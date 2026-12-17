@@ -76,6 +76,7 @@ import { accessibility } from './core/accessibility/AccessibilityManager';
 const AppContent: React.FC = () => {
   const init = useStore((s) => s.init);
   const status = useStore((s) => s.status);
+  const sessionStartTime = useStore((s) => s.sessionStartTime);
   const showDebug = useStore((s) => s.showDebug);
   const toggleDebug = useStore((s) => s.toggleDebug);
   const setGameSceneReady = useStore((s) => s.setGameSceneReady);
@@ -303,7 +304,7 @@ const AppContent: React.FC = () => {
           </Suspense>
         </UIStack>
 
-          <TutorialHint />
+          {status === GameStatus.PLAYING && <TutorialHint key={sessionStartTime} />}
 
           {/* Asset Showcase Mode */}
           {status === GameStatus.SHOWCASE && (
