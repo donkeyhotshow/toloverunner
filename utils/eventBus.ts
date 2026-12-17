@@ -4,6 +4,8 @@
  * EventBus - A lightweight, typed event emitter for decoupling game systems.
  */
 
+import type { BioWorldEvent } from '../core/events/BioEventDirector';
+
 type GameEvents = {
     // Player events
     'player:collect': { type: string; points: number; color?: string; combo?: number };
@@ -41,6 +43,7 @@ type GameEvents = {
     'world:speed-changed': { speed: number };
     'world:origin-reset': { offset: number };
     'game:dynamic-event': { id: string; type: 'speed_boost' | 'coin_rain' | 'obstacle_wave' | 'perfect_zone' | 'combo_multiplier'; duration: number; intensity: number; distance: number };
+    'bio:world-event': BioWorldEvent;
     'challenge:updated': { dateKey: string };
     'achievement:unlocked': { ids: string[] };
 
