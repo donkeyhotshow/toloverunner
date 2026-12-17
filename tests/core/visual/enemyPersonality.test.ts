@@ -16,8 +16,9 @@ describe('enemy personality motion', () => {
 
   it('keeps nervous bacteria twitching intermittent rather than continuously', () => {
     const quietSway = bacteriaSway('nervous', 0, Math.PI);
-    const activeSway = bacteriaSway('nervous', 0.3, 0);
+    const activeSway = bacteriaSway('nervous', Math.PI / (2 * 0.9), 0);
     expect(Math.abs(quietSway)).toBeLessThan(0.01);
+    expect(Math.abs(activeSway)).toBeGreaterThan(0.01);
     expect(Math.abs(activeSway)).toBeLessThanOrEqual(0.08);
   });
 
