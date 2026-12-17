@@ -76,16 +76,6 @@ export const TutorialHint: React.FC = () => {
     };
   }, []);
 
-  useEffect(() => {
-    if (status !== GameStatus.PLAYING) {
-      actionRef.current = null;
-      setAction(null);
-      setSuccess(false);
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      if (successTimeoutRef.current) clearTimeout(successTimeoutRef.current);
-    }
-  }, [status]);
-
   if (status !== GameStatus.PLAYING || !action) return null;
   const copy = ACTION_COPY[action];
 
