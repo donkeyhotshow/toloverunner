@@ -86,7 +86,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
     const shieldRemaining = state.shieldActive ? state.shieldTimer : 0;
     const magnetRemaining = state.magnetActive ? state.magnetTimer : 0;
     const nitroRemaining = state.speedBoostActive ? state.speedBoostTimer : 0;
-    if (powerupAuraRef.current) {
+    if (powerupAuraRef.current && status !== GameStatus.PAUSED) {
       powerupAuraRef.current.visible = shieldRemaining > 0 || magnetRemaining > 0 || nitroRemaining > 0;
       powerupAuraRef.current.children.forEach(child => {
         if (!(child instanceof THREE.Mesh)) return;
