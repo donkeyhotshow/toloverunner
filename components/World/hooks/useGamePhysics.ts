@@ -50,7 +50,7 @@ export const useGamePhysics = () => {
         const unsubClear = eventBus.on('player:clear_input', () => physicsEngine.getPlayerPhysics().clearInput());
         const unsubOrigin = eventBus.on('world:origin-reset', ({ offset }) => { checkedDistance.current -= offset; });
         const unsubRunStart = useStore.subscribe((state, previous) => {
-            if (state.status !== GameStatus.PLAYING || previous.status === GameStatus.PLAYING) return;
+            if (state.status !== GameStatus.PLAYING || previous.status === GameStatus.PLAYING || previous.status === GameStatus.PAUSED) return;
             checkedDistance.current = 0;
             trackedObstacleIdsRef.current.clear();
             endlessPerformanceTracker.reset();
