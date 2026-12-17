@@ -138,6 +138,7 @@ export function FinishDirector() {
         if (frame.entered && !s.entered) {
             s.entered = true;
             performance.mark('tolove:egg-entry');
+            if (typeof window !== 'undefined') window.dispatchEvent(new Event('tolove:egg-entry'));
             eventBus.emit('system:play-sound', { sound: 'squish', volume: .6 });
         }
         if (s.elapsed >= FINISH_DURATION) {
