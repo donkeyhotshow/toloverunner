@@ -4,7 +4,7 @@ import { PATTERNS, PatternDifficulty } from '../../../components/System/PatternD
 describe('INSANE endless patterns', () => {
     it('contains three all-lane action sequences', () => {
         const ids = PATTERNS.filter(p => p.difficulty === PatternDifficulty.INSANE).map(p => p.id);
-        expect(ids).toEqual(expect.arrayContaining(['insane_all_lane_jump_slide','insane_all_lane_slide_jump','insane_jump_slide_jump']));
+        expect(ids).toEqual(expect.arrayContaining(['insane_all_lane_jump_slide','insane_all_lane_slide_jump','insane_jump_slide_jump','insane_slide_jump_slide','insane_jump_slide']));
     });
     it('forces jump/slide action waves across every lane with a readable reaction gap', () => {
         for (const pattern of PATTERNS.filter(p => p.difficulty === PatternDifficulty.INSANE)) {
