@@ -20,7 +20,12 @@ const virusBossColor = new Color('#A94BE0');
 
 /** Low-poly capsid with a stable radial spike layout; built once, then instanced. */
 function createSpikedVirusGeometry(): BufferGeometry {
-    const parts: BufferGeometry[] = [new IcosahedronGeometry(0.78, 1)];
+    const asNonIndexed = (source: BufferGeometry): BufferGeometry => {
+        const geometry = source.toNonIndexed();
+        if (geometry !== source) source.dispose();
+        return geometry;
+    };
+    const parts: BufferGeometry[] = [asNonIndexed(new IcosahedronGeometry(0.78, 1))];
     const up = new Vector3(0, 1, 0);
     const spikeCount = 14;
     const goldenAngle = Math.PI * (3 - Math.sqrt(5));
@@ -30,7 +35,7 @@ function createSpikedVirusGeometry(): BufferGeometry {
         const radius = Math.sqrt(Math.max(0, 1 - y * y));
         const angle = i * goldenAngle;
         const direction = new Vector3(Math.cos(angle) * radius, y, Math.sin(angle) * radius).normalize();
-        const spike = new ConeGeometry(0.13, 0.42, 6, 1);
+        const spike = asNonIndexed(new ConeGeometry(0.13, 0.42, 6, 1));
         const transform = new Object3D();
         transform.position.copy(direction).multiplyScalar(0.78);
         transform.quaternion.setFromUnitVectors(up, direction);
