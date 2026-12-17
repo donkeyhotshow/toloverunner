@@ -8,7 +8,7 @@ import { visualDelta } from '../../utils/visualTime';
 import { GameStatus } from '../../types';
 import { useStore } from '../../store';
 import { InkOutline } from './InkOutline';
-import { distantEggZ, EGG_HEIGHT, EGG_HORIZON_SCALE } from './organicCourse';
+import { distantEggZ, EGG_HEIGHT, EGG_HORIZON_SCALE, horizonEggScale } from './organicCourse';
 import { EGG_MOUTH_Y, EGG_MOUTH_Z } from './finishChoreography';
 
 const profile = [
@@ -50,7 +50,8 @@ export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<numbe
         landmark.visible = true;
         landmark.position.z = distantEggZ(distanceRef.current);
         landmark.position.y = EGG_HEIGHT + Math.sin(t.current * 1.45) * 0.21;
-        landmark.scale.setScalar(EGG_HORIZON_SCALE + Math.sin(t.current * 2.1) * .016);
+        const beaconScale = horizonEggScale(distanceRef.current);
+        landmark.scale.setScalar(beaconScale + Math.sin(t.current * 2.1) * .008);
     });
 
     return (
