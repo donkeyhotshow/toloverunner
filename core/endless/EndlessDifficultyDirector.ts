@@ -21,7 +21,7 @@ export function calculateEndlessDifficulty(
     performance?: EndlessPerformanceSample,
 ): EndlessDifficultyState {
     const safeDistance = Number.isFinite(distance) ? Math.max(0, distance) : 0;
-    const distanceIntensity = 1 - Math.exp(-safeDistance / 6000);
+    const distanceIntensity = 1 - Math.exp(-safeDistance / 4200);
     const passed = Math.max(0, performance?.obstaclesPassed ?? 0);
     const hitRate = passed > 0 ? clamp((performance?.hitsTaken ?? 0) / passed, 0, 1) : 0;
     const perfectRate = passed > 0 ? clamp((performance?.perfectActions ?? 0) / passed, 0, 1) : 0;
@@ -54,9 +54,11 @@ export function calculatePatternDifficultyWeights(
     const ease = t * t * (3 - 2 * t);
     const pressure = clamp(Number.isFinite(eventPressure) ? eventPressure : 0, 0, 0.25);
 
-    const hardBase = Math.min(0.62, 0.42 * ease + pressure * 0.55);
-    const insaneBase = 0.16 * ease;
-    const easyBase = Math.max(0.05, 1 - 0.78 * ease - pressure * 0.65);
+    // Start demanding active movement shortly after the tutorial, then
+    // shift toward expert patterns without making the opening unavoidable.
+    const hardBase = Math.min(0.58, 0.14 + 0.52 * ease + pressure * 0.55);
+    const insaneBase = 0.025 + 0.14 * ease;
+    const easyBase = Math.max(0.14, 0.70 - 0.40 * ease - pressure * 0.65);
     const medBase = Math.max(0, 1 - easyBase - hardBase - insaneBase);
 
     // Alternate intense and recovery stretches without changing total probability.
