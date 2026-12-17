@@ -10,7 +10,9 @@ import { BiomeType, BiomeConfig } from '../types';
 const isLowQuality = typeof window !== 'undefined' && (window as unknown as { __TOLOVERUNNER_LOW_QUALITY?: boolean }).__TOLOVERUNNER_LOW_QUALITY === true;
 
 export const LOD_CONFIG = {
-  DRAW_DISTANCE: isLowQuality ? 400 : 2000,
+  // Keep a readable silhouette on mobile while adaptive culling reduces
+  // detail before the horizon is removed.
+  DRAW_DISTANCE: isLowQuality ? 600 : 2400,
   TRACK_CHUNKS: 120,
   PARTICLE_COUNT: isLowQuality ? 0.1 : 0.5,
   SHADOW_UPDATE_SKIP: isLowQuality ? 4 : 2,
@@ -33,7 +35,7 @@ export const SAFETY_CONFIG = {
 
 export const ASSET_CONFIG = {
   SPAWN_DISTANCE: 15,
-  VISIBILITY_DISTANCE: 100,
+  VISIBILITY_DISTANCE: 180,
 };
 
 export const BIOME_CONFIG: Record<BiomeType, BiomeConfig> = {
