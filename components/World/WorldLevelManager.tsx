@@ -59,6 +59,8 @@ export const WorldLevelManager: React.FC = React.memo(() => {
 
     // Core Refs
     const totalDistanceRef = useRef(0);
+    // Monotonic run distance is independent of floating-origin local coordinates.
+    const bioEventDistanceRef = useRef(0);
     const visualDistanceRef = useRef(0);
     const objectsRef = useRef<GameObject[]>([]);
     const obstaclesRef = useRef<GameObject[]>([]);
@@ -110,6 +112,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
             performance.mark('tolove:world-loop-ready');
             trackSystem.reset();
             totalDistanceRef.current = 0;
+            bioEventDistanceRef.current = 0;
             visualDistanceRef.current = 0;
             accumulatedScoreDistance.current = 0;
             accumulatedScoreDt.current = 0;
@@ -155,6 +158,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
 
                 if (isValidNumber(moveDist) && moveDist > 0) {
                     totalDistanceRef.current += moveDist;
+                    bioEventDistanceRef.current += moveDist;
                     visualDistanceRef.current += moveDist;
                     accumulatedScoreDistance.current += moveDist;
                     accumulatedScoreDt.current += safeDelta;
@@ -165,7 +169,7 @@ export const WorldLevelManager: React.FC = React.memo(() => {
                 }
 
                 // World flavor events are distance-driven and seeded; they never alter collision state.
-                const bioWorldEvent = bioEventDirectorRef.current.update(totalDistanceRef.current);
+                const bioWorldEvent = bioEventDirectorRef.current.update(bioEventDistanceRef.current);
                 if (bioWorldEvent) eventBus.emit('bio:world-event', bioWorldEvent);
 
                 // Floating origin reset: shift all Z coordinates to preserve float32 precision
