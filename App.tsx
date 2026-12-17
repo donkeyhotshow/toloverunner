@@ -198,7 +198,6 @@ const AppContent: React.FC = () => {
             {showDebug && <DebugOverlay enabled={showDebug} position="top-left" />}
 
             <VintageOverlay />
-            <TutorialHint />
 
           <Suspense fallback={null}>
             <Canvas
@@ -303,6 +302,8 @@ const AppContent: React.FC = () => {
             </Canvas>
           </Suspense>
         </UIStack>
+
+          <TutorialHint />
 
           {/* Asset Showcase Mode */}
           {status === GameStatus.SHOWCASE && (
