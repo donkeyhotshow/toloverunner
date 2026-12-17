@@ -24,7 +24,6 @@ import './ComicHUD/comic-strip.css';
 const FinishCinematicControls: React.FC<{ onSkip: () => void }> = ({ onSkip }) => {
     const [canSkip, setCanSkip] = useState(false);
     useEffect(() => {
-        setCanSkip(false);
         let timer: number | undefined;
         const revealAfterReaction = () => {
             timer = window.setTimeout(() => setCanSkip(true), 1500);
