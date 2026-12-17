@@ -247,19 +247,19 @@ export const InstancedLevelObjects: React.FC<{
         <group>
             {/* Pickups */}
             <instancedMesh ref={coinMeshRef} args={[coinGeo, coinMat, MAX_COUNT / 2]} frustumCulled={false} renderOrder={8}>
-                <InkOutline name="CoinInk" pixels={2.2} />
+                <InkOutline name="CoinInk" pixels={2.3} />
             </instancedMesh>
             <instancedMesh ref={geneMeshRef} args={[geneGeo, geneMat, MAX_COUNT / 4]} frustumCulled={false} renderOrder={8}>
-                <InkOutline name="GeneInk" pixels={2.2} />
+                <InkOutline name="GeneInk" pixels={2.3} />
             </instancedMesh>
             <instancedMesh ref={shieldMeshRef} args={[shieldGeo, shieldMat, MAX_COUNT / 8]} frustumCulled={false} renderOrder={8}>
-                <InkOutline name="ShieldInk" pixels={2.2} />
+                <InkOutline name="ShieldInk" pixels={2.3} />
             </instancedMesh>
             <instancedMesh ref={boostMeshRef} args={[boostGeo, boostMat, MAX_COUNT / 8]} frustumCulled={false} renderOrder={8}>
-                <InkOutline name="BoostInk" pixels={2.2} />
+                <InkOutline name="BoostInk" pixels={2.3} />
             </instancedMesh>
             <instancedMesh ref={magnetMeshRef} args={[magnetGeo, magnetMat, MAX_COUNT / 8]} frustumCulled={false} renderOrder={8}>
-                <InkOutline name="MagnetInk" pixels={2.2} />
+                <InkOutline name="MagnetInk" pixels={2.3} />
             </instancedMesh>
             <instancedMesh ref={powerupRingRef} args={[powerupRingGeo, powerupRingMat, MAX_COUNT / 2]} frustumCulled={false} renderOrder={9} />
         </group>
