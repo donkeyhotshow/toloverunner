@@ -8,6 +8,17 @@ describe('finish egg horizon beacon', () => {
     expect(horizonEggScale(250)).toBeCloseTo(1);
   });
 
+  it('keeps the last 15 m visually continuous into the final scene', () => {
+    const at15 = finishEggApproachProgress(15);
+    const at13 = finishEggApproachProgress(13);
+    const at0 = finishEggApproachProgress(0);
+    expect(at15).toBeGreaterThan(0.98);
+    expect(at13).toBeGreaterThan(at15);
+    expect(at0).toBe(1);
+    expect(at0 - at13).toBeLessThan(0.01);
+    expect(horizonEggScale(13)).toBeCloseTo(1, 2);
+  });
+
   it('brings the egg down and forward only in the final 250 m', () => {
     expect(finishEggApproachProgress(250)).toBe(0);
     expect(finishEggApproachProgress(125)).toBeCloseTo(0.5);
