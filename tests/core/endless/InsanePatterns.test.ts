@@ -15,7 +15,7 @@ describe('INSANE endless patterns', () => {
                 const lanes = actionItems.filter(item => item.zOffset === wave).map(item => item.lane).sort((a,b) => a-b);
                 expect(lanes).toEqual([-1, 0, 1]);
             }
-            for (let i=1;i<waves.length;i++) expect(waves[i]! - waves[i-1]!).toBeGreaterThanOrEqual(42);
+            for (let i=1;i<waves.length;i++) expect(waves[i]! - waves[i-1]!).toBeGreaterThanOrEqual(54);
         }
     });
 });
