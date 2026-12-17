@@ -13,6 +13,7 @@ import { safeClamp, safeNumber } from '../utils/safeMath';
 import { computeEffectiveSpeed } from './gameplay/speedActions';
 import { dailyChallengeTracker } from '../core/endless/DailyChallengeTracker';
 import { achievementTracker } from '../core/endless/AchievementTracker';
+import { endlessPerformanceTracker } from '../core/endless/EndlessPerformanceTracker';
 
 export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> = (set, get) => {
     const initialSeed = Math.random().toString(36).substring(2, 15);
@@ -54,6 +55,7 @@ export const createSessionSlice: StateCreator<GameState, [], [], SessionSlice> =
         },
 
         startGame: (mode = GameMode.CLASSIC_3KM) => {
+            endlessPerformanceTracker.reset();
             debugLog("Starting countdown sequence...");
             void unifiedAudio.init().then(ready => { if (ready) unifiedAudio.restoreRunMix(); });
             // Use state callback so `maxLives` is read from the same snapshot as the write —
