@@ -134,6 +134,7 @@ export class PerformanceManager {
 
     // FPS tracking
     private fpsHistory: number[] = [];
+    private fpsHistoryWriteIndex = 0;
     private readonly FPS_HISTORY_SIZE = 120; // 2 секунды при 60 FPS
     private frameCount = 0;
     private lastTime = performance.now();
@@ -191,6 +192,7 @@ export class PerformanceManager {
         this.lastFpsUpdateTime = performance.now();
         this.lastQualityAdaptationTime = this.lastFpsUpdateTime;
         this.fpsHistory = [];
+        this.fpsHistoryWriteIndex = 0;
         this.metricsLog = [];
         this.frameCount = 0;
         this.missedInputsCounter = 0;
@@ -277,10 +279,11 @@ export class PerformanceManager {
         const currentFps = 1000 / Math.max(frameDelta, 0.001);
 
         // Ring-buffer style: overwrite oldest entry instead of unbounded push
-        if (this.fpsHistory.length >= this.FPS_HISTORY_SIZE) {
-            this.fpsHistory[this.frameCount % this.FPS_HISTORY_SIZE] = currentFps;
-        } else {
+        if (this.fpsHistory.length < this.FPS_HISTORY_SIZE) {
             this.fpsHistory.push(currentFps);
+        } else {
+            this.fpsHistory[this.fpsHistoryWriteIndex] = currentFps;
+            this.fpsHistoryWriteIndex = (this.fpsHistoryWriteIndex + 1) % this.FPS_HISTORY_SIZE;
         }
 
         // Throttle metric updates to every 100ms
@@ -421,7 +424,14 @@ export class PerformanceManager {
         const memoryUsed = this.metrics.memoryUsed;
 
         // Предиктивный анализ тренда FPS
-        const recentFps = this.fpsHistory.slice(-30); // Последние 30 кадров
+        const recentCount = Math.min(30, this.fpsHistory.length);
+        const recentStart = this.fpsHistory.length < this.FPS_HISTORY_SIZE
+            ? this.fpsHistory.length - recentCount
+            : (this.fpsHistoryWriteIndex - recentCount + this.FPS_HISTORY_SIZE) % this.FPS_HISTORY_SIZE;
+        const recentFps = Array.from(
+            { length: recentCount },
+            (_, index) => this.fpsHistory[(recentStart + index) % this.fpsHistory.length] ?? 0
+        ); // Chronological newest window, including after ring-buffer wrap
         const fpsTrend = this.calculateTrend(recentFps);
 
         // Критично низкий FPS с учетом тренда
@@ -570,6 +580,7 @@ export class PerformanceManager {
 
         // Сброс истории FPS после переключения
         this.fpsHistory = [];
+        this.fpsHistoryWriteIndex = 0;
 
         // Callback
         if (this.onQualityChange) {
@@ -659,6 +670,7 @@ export class PerformanceManager {
         if (!this.started) return;
         this.started = false;
         this.fpsHistory = [];
+        this.fpsHistoryWriteIndex = 0;
 
         // CRITICAL FIX: Clear metric sampler interval to prevent memory leaks
         if (this.metricSamplerId !== null) {
