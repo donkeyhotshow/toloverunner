@@ -20,7 +20,7 @@ export class EndlessPerformanceTracker {
 
     getSample(): EndlessPerformanceSample {
         return {
-            obstaclesPassed: this.outcomes.length,
+            obstaclesResolved: this.outcomes.length,
             hitsTaken: this.outcomes.reduce((count, outcome) => count + Number(outcome.hit), 0),
             perfectActions: this.outcomes.reduce((count, outcome) => count + Number(outcome.perfect), 0),
         };
