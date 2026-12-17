@@ -47,8 +47,14 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
     };
   });
   await expect.poll(async () => (await organicScene())?.virusCounts[0]).toBeGreaterThan(0);
-  await expect(page.getByTestId('runner-tutorial-hint')).toBeVisible({ timeout: 7000 });
+
+  // The first authored lesson hazard is at 128m. Its tutorial event is emitted
+  // only when the hazard enters the 24–42m approach window, so wait on game
+  // distance rather than an arbitrary 7-second wall-clock timeout.
+  await expect.poll(async () => (await state(page)).distance, { timeout: 30000, intervals: [100, 250, 500] }).toBeGreaterThan(86);
+  await expect(page.getByTestId('runner-tutorial-hint')).toBeVisible({ timeout: 5000 });
   await expect(page.getByTestId('runner-tutorial-hint')).toHaveAttribute('data-action', /^(jump|slide|dodge)$/);
+
   // CameraController completes its first chase-frame update asynchronously
   // after the PLAYING transition. The landmark must then be inside the view.
   await expect.poll(async () => (await organicScene())?.visible, { timeout: 10000 }).toBe(true);
