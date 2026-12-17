@@ -11,7 +11,7 @@ import { LANE_WIDTH } from '../../constants';
 import { PATTERNS, PatternDef, PatternDifficulty, TYPE_MAP_KEYS, POWERUP_POOL, ROAD_CHUNKS } from './PatternDefinitions';
 import { CurveHelper } from '../../core/utils/CurveHelper';
 
-import { COIN_MIN_SPACING, coinTrailLane, entersSafeLane } from './SafeCourse';
+import { COIN_HAZARD_BUFFER, COIN_MIN_SPACING, coinTrailLane, entersSafeLane } from './SafeCourse';
 import { INTRO_END, INTRO_LESSONS } from './IntroCourse';
 import { calculateEndlessDifficulty, calculatePatternDifficultyWeights } from '../../core/endless/EndlessDifficultyDirector';
 
