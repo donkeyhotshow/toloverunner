@@ -94,7 +94,11 @@ export const BiologicEnemiesRenderer: React.FC<{
     const settings = getPerformanceManager().getQualitySettings();
     const segmentsMultiplier = settings.segmentsMultiplier;
 
-    const wormBodyGeo = useMemo(() => geoPool.getDodecahedronGeometry(1.0, 0), [geoPool]);
+    const wormBodyGeo = useMemo(() => geoPool.getSphereGeometry(
+        1,
+        Math.max(16, Math.round(16 * segmentsMultiplier)),
+        Math.max(12, Math.round(12 * segmentsMultiplier))
+    ), [geoPool, segmentsMultiplier]);
     const bacteriaBodyGeo = useMemo(() => geoPool.getDodecahedronGeometry(1, 0), [geoPool]);
     const virusGeo = useMemo(() => createSpikedVirusGeometry(), []);
     const immuneCellGeo = useMemo(() => geoPool.getSphereGeometry(
