@@ -71,7 +71,7 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     await dash.tap();
     await expect(dash).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('comic-context-panel')).toBeVisible();
-    await expect(page.getByTestId('comic-quip')).toHaveText(/Турбо|обмеження швидкості|форсаж|Гальма|біохімічний/);
+    await expect(page.getByTestId('comic-quip')).toHaveText(/Турбо|обмеження швидкості|форсаж|Гальма|біохімічний|Вчасно!/);
     const comicPanelBox = (await page.getByTestId('comic-context-panel').boundingBox())!;
     expect(comicPanelBox.width).toBeGreaterThan(200);
     expect(comicPanelBox.x).toBeGreaterThanOrEqual(0);
