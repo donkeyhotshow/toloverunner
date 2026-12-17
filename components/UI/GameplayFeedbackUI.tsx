@@ -8,9 +8,9 @@ const bonuses = [
 ] as const;
 
 export function GameplayFeedbackUI() {
-    const shield = useStore(s => s.shieldActive ? Math.max(0, Math.ceil(s.shieldTimer)) : 0);
-    const magnet = useStore(s => s.magnetActive ? Math.max(0, Math.ceil(s.magnetTimer)) : 0);
-    const speed = useStore(s => s.speedBoostActive ? Math.max(0, Math.ceil(s.speedBoostTimer)) : 0);
+    const shield = useStore(s => s.shieldActive ? Math.max(0, s.shieldTimer) : 0);
+    const magnet = useStore(s => s.magnetActive ? Math.max(0, s.magnetTimer) : 0);
+    const speed = useStore(s => s.speedBoostActive ? Math.max(0, s.speedBoostTimer) : 0);
     const shieldMax = useStore(s => 10 + s.endlessUpgrades.shieldDuration * 1.5);
     const magnetMax = useStore(s => 10 + s.endlessUpgrades.magnetDuration * 1.5);
     const speedMax = useStore(s => Math.min(6, 5 + s.endlessUpgrades.nitroDuration * 0.5));
