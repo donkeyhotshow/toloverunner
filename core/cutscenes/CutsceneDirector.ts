@@ -49,11 +49,29 @@ export class CutsceneDirector {
   }
 
   tryStart(definition: CutsceneDefinition, distance: number, now: number): boolean {
-    if (definition.duration <= 0 || definition.cooldown < 0) return false;
+    if (
+      !definition.id.trim() ||
+      !Number.isFinite(definition.priority) ||
+      !Number.isFinite(definition.duration) ||
+      definition.duration <= 0 ||
+      !Number.isFinite(definition.cooldown) ||
+      definition.cooldown < 0 ||
+      !Number.isFinite(distance) ||
+      !Number.isFinite(now) ||
+      (definition.distanceTrigger !== undefined && !Number.isFinite(definition.distanceTrigger))
+    ) return false;
+
     if (definition.distanceTrigger !== undefined && distance < definition.distanceTrigger) return false;
     const last = this.lastStarted.get(definition.id);
     if (last !== undefined && now - last < definition.cooldown) return false;
-    if (this.active && this.active.definition.priority > definition.priority) return false;
+
+    if (this.active) {
+      // Never replace a protected scene. Interruptible scenes can only be
+      // pre-empted by a strictly higher priority scene.
+      if (!this.active.definition.interruptible) return false;
+      if (definition.priority <= this.active.definition.priority) return false;
+    }
+
     this.active = { id: definition.id, phase: 'active', elapsed: 0, definition };
     this.phase = 'active';
     this.lastStarted.set(definition.id, now);
@@ -61,7 +79,7 @@ export class CutsceneDirector {
   }
 
   advance(delta: number): CutscenePhase {
-    if (!this.active || delta <= 0) return this.phase;
+    if (!this.active || !Number.isFinite(delta) || delta <= 0) return this.phase;
     this.active.elapsed += delta;
     if (this.active.elapsed >= this.active.definition.duration) this.complete();
     return this.phase;
