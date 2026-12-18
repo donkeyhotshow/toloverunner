@@ -28,6 +28,23 @@ describe('DynamicAudioCache lifecycle', () => {
     expect(cache.getStats().itemCount).toBe(1);
   });
 
+  it('does not retain an asset larger than the configured cache budget', async () => {
+    const cache = new DynamicAudioCache({ maxCacheSizeMB: 0.0001 });
+    const oversized = audioBuffer(1024);
+
+    await cache.load('large-effect', async () => oversized);
+
+    expect(cache.get('large-effect')).toBeNull();
+    expect(cache.getStats().itemCount).toBe(0);
+  });
+
+  it('rejects invalid cache size limits', () => {
+    const cache = new DynamicAudioCache();
+    expect(() => cache.setMaxSize(Number.NaN)).toThrow(RangeError);
+    expect(() => cache.setMaxSize(0)).toThrow(RangeError);
+    expect(() => cache.setMaxSize(-1)).toThrow(RangeError);
+  });
+
   it('keeps a newer in-flight load registered when an older load settles', async () => {
     const cache = new DynamicAudioCache();
     let resolveOld!: (buffer: AudioBuffer) => void;
