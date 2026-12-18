@@ -81,6 +81,10 @@ class DynamicCullingManager {
      * Обновить настройки culling на основе FPS
      */
     update(currentFPS: number): void {
+        // A single invalid telemetry sample must not poison the rolling average
+        // and accidentally switch the renderer to an inappropriate quality tier.
+        if (!Number.isFinite(currentFPS) || currentFPS < 0) return;
+
         const now = performance.now();
 
         // Добавляем FPS в буфер
