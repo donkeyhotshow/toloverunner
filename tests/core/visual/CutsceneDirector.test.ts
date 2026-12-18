@@ -24,11 +24,53 @@ describe('CutsceneDirector', () => {
     expect(director.tryStart(scene(), 100, 2)).toBe(true);
   });
 
-  it('does not replace a higher-priority active scene', () => {
+  it('does not replace an active scene with equal or lower priority', () => {
     const director = new CutsceneDirector();
     expect(director.tryStart(scene({ id: 'major', priority: 5, distanceTrigger: undefined }), 0, 0)).toBe(true);
-    expect(director.tryStart(scene({ id: 'minor', priority: 1, distanceTrigger: undefined }), 0, 0)).toBe(false);
+    expect(director.tryStart(scene({ id: 'equal', priority: 5, distanceTrigger: undefined }), 0, 1)).toBe(false);
+    expect(director.tryStart(scene({ id: 'minor', priority: 1, distanceTrigger: undefined }), 0, 1)).toBe(false);
     expect(director.current?.id).toBe('major');
+  });
+
+  it('allows a strictly higher-priority scene to pre-empt an interruptible scene', () => {
+    const director = new CutsceneDirector();
+    expect(director.tryStart(scene({ id: 'minor', priority: 1, distanceTrigger: undefined }), 0, 0)).toBe(true);
+    expect(director.tryStart(scene({ id: 'major', priority: 2, distanceTrigger: undefined }), 0, 1)).toBe(true);
+    expect(director.current?.id).toBe('major');
+  });
+
+  it('never pre-empts a non-interruptible scene, even with higher priority', () => {
+    const director = new CutsceneDirector();
+    expect(director.tryStart(scene({
+      id: 'protected',
+      priority: 1,
+      interruptible: false,
+      distanceTrigger: undefined,
+    }), 0, 0)).toBe(true);
+    expect(director.tryStart(scene({ id: 'urgent', priority: 100, distanceTrigger: undefined }), 0, 1)).toBe(false);
+    expect(director.current?.id).toBe('protected');
+  });
+
+  it('rejects invalid timing and distance values without corrupting state', () => {
+    const director = new CutsceneDirector();
+    expect(director.tryStart(scene({ duration: Number.NaN }), 100, 0)).toBe(false);
+    expect(director.tryStart(scene(), Number.POSITIVE_INFINITY, 0)).toBe(false);
+    expect(director.tryStart(scene(), 100, Number.NaN)).toBe(false);
+    expect(director.tryStart(scene({ distanceTrigger: Number.NaN }), 100, 0)).toBe(false);
+    expect(director.tryStart(scene({ id: '   ' }), 100, 0)).toBe(false);
+    expect(director.snapshot).toEqual({ phase: 'idle', id: null, elapsed: 0 });
+  });
+
+  it('ignores non-finite frame deltas and advances only with finite positive time', () => {
+    const director = new CutsceneDirector();
+    expect(director.tryStart(scene({ distanceTrigger: undefined }), 0, 0)).toBe(true);
+    director.advance(Number.NaN);
+    director.advance(Number.POSITIVE_INFINITY);
+    expect(director.current?.elapsed).toBe(0);
+    director.advance(0.5);
+    expect(director.current?.elapsed).toBe(0.5);
+    director.advance(0.5);
+    expect(director.snapshot.phase).toBe('completed');
   });
 
   it('resets cleanly on collision and completes by duration', () => {
