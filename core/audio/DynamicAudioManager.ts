@@ -49,6 +49,7 @@ export class DynamicAudioManager {
   
   // Стан
   private initialized = false;
+  private lifecycleVersion = 0;
 
   private constructor(config?: Partial<AudioCacheConfig>) {
     this.cache = new DynamicAudioCache(config);
@@ -70,6 +71,7 @@ export class DynamicAudioManager {
   public init(audioContext: AudioContext, masterGain: GainNode): void {
     if (this.initialized) return;
     
+    this.lifecycleVersion++;
     this.audioContext = audioContext;
     this.masterGain = masterGain;
     this.initialized = true;
@@ -122,7 +124,7 @@ export class DynamicAudioManager {
    * Відтворити динамічний звук
    */
   public play(soundId: string, options: DynamicAudioOptions = {}): string | null {
-    if (!this.initialized || !this.audioContext || !this.masterGain) {
+    if (!this.initialized || !this.audioContext || this.audioContext.state === 'closed' || !this.masterGain) {
       console.warn('[DynamicAudio] Not initialized');
       return null;
     }
@@ -190,26 +192,26 @@ export class DynamicAudioManager {
    * Завантажити та відтворити (lazy loading)
    */
   private async loadAndPlay(soundId: string, options: DynamicAudioOptions): Promise<void> {
-    // Перевіряємо чи вже завантажується
-    const existingPromise = this.cache.getLoadingPromise(soundId);
-    if (existingPromise) {
-      const buffer = await existingPromise;
-      this.playBuffer(buffer, options);
-      return;
-    }
-
-    // Завантажуємо
-    const manifestEntry = this.manifest.get(soundId);
-    if (!manifestEntry) {
-      console.error(`[DynamicAudio] Sound not in manifest: ${soundId}`);
-      return;
-    }
-
+    const lifecycleVersion = this.lifecycleVersion;
     try {
+      const existingPromise = this.cache.getLoadingPromise(soundId);
+      if (existingPromise) {
+        const buffer = await existingPromise;
+        if (lifecycleVersion === this.lifecycleVersion && this.initialized) this.playBuffer(buffer, options);
+        return;
+      }
+
+      const manifestEntry = this.manifest.get(soundId);
+      if (!manifestEntry) {
+        console.error(`[DynamicAudio] Sound not in manifest: ${soundId}`);
+        return;
+      }
+
       const buffer = await this.cache.load(soundId, () => this.fetchAudioBuffer(manifestEntry.url));
-      this.playBuffer(buffer, options);
+      if (lifecycleVersion === this.lifecycleVersion && this.initialized) this.playBuffer(buffer, options);
     } catch (err) {
-      console.error(`[DynamicAudio] Failed to load ${soundId}:`, err);
+      // Lazy playback is fire-and-forget; failures must never become unhandled rejections.
+      console.warn(`[DynamicAudio] Failed to load ${soundId}:`, err);
     }
   }
 
@@ -314,7 +316,10 @@ export class DynamicAudioManager {
     this.clearCache();
     this.manifest.clear();
     this.initialized = false;
-    
+    this.lifecycleVersion++;
+    this.audioContext = null;
+    this.masterGain = null;
+
     if (import.meta.env.DEV) {
       console.log('🎵 Dynamic Audio Manager disposed');
     }

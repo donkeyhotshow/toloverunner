@@ -41,6 +41,7 @@ export interface CacheStats {
 export class DynamicAudioCache {
   private cache: Map<string, CachedAudioAsset> = new Map();
   private loadingPromises: Map<string, Promise<AudioBuffer>> = new Map();
+  private generation = 0;
   private config: AudioCacheConfig;
   private stats: CacheStats = {
     hits: 0,
@@ -52,7 +53,9 @@ export class DynamicAudioCache {
 
   constructor(config: Partial<AudioCacheConfig> = {}) {
     this.config = {
-      maxCacheSizeMB: config.maxCacheSizeMB ?? 32,
+      maxCacheSizeMB: typeof config.maxCacheSizeMB === 'number' && Number.isFinite(config.maxCacheSizeMB) && config.maxCacheSizeMB > 0
+        ? config.maxCacheSizeMB
+        : 32,
       preloadPriority: config.preloadPriority ?? [],
       evictionPolicy: config.evictionPolicy ?? 'LRU',
       lfuMinAge: config.lfuMinAge ?? 1000
@@ -106,20 +109,23 @@ export class DynamicAudioCache {
       return buffer;
     }
 
-    // Створюємо новий Promise завантаження
-    const promise = loadFn();
+    // A clear() invalidates in-flight loads so stale requests cannot repopulate
+    // a cache that has deliberately been reset.
+    const generation = this.generation;
+    const promise = Promise.resolve().then(loadFn);
     this.loadingPromises.set(id, promise);
 
     try {
       const buffer = await promise;
-      
-      // Обчислюємо розмір
+      if (generation !== this.generation) return buffer;
+
       const sizeBytes = this.calculateBufferSize(buffer);
-      
-      // Перевіряємо чи потрібно витісняти
       await this.ensureSpace(sizeBytes);
-      
-      // Додаємо до кешу
+      if (generation !== this.generation) return buffer;
+      // Keep oversized one-off assets playable without retaining them beyond
+      // the configured cache budget.
+      if (sizeBytes > this.config.maxCacheSizeMB * 1024 * 1024) return buffer;
+
       const priority = this.config.preloadPriority.indexOf(id);
       const asset: CachedAudioAsset = {
         id,
@@ -129,13 +135,13 @@ export class DynamicAudioCache {
         useCount: 1,
         priority: priority >= 0 ? priority : 999
       };
-      
+
       this.cache.set(id, asset);
       this.updateStats();
-      
       return buffer;
     } finally {
-      this.loadingPromises.delete(id);
+      // Do not delete a newer request that started after clear().
+      if (this.loadingPromises.get(id) === promise) this.loadingPromises.delete(id);
     }
   }
 
@@ -156,7 +162,9 @@ export class DynamicAudioCache {
    * Очистити весь кеш
    */
   clear(): void {
+    this.generation++;
     this.cache.clear();
+    this.loadingPromises.clear();
     this.stats.evictions += this.stats.itemCount;
     this.updateStats();
   }
@@ -165,8 +173,11 @@ export class DynamicAudioCache {
    * Встановити максимальний розмір кешу
    */
   setMaxSize(mb: number): void {
+    if (!Number.isFinite(mb) || mb <= 0) {
+      throw new RangeError('Audio cache max size must be a finite number greater than zero');
+    }
     this.config.maxCacheSizeMB = mb;
-    this.ensureSpace(0); // Примусове витіснення якщо потрібно
+    void this.ensureSpace(0); // Примусове витіснення якщо потрібно
   }
 
   /**
