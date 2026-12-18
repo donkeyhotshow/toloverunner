@@ -17,7 +17,7 @@ import { getPhysicsStabilizer } from '../../core/physics/PhysicsStabilizer';
 import { damp } from '../../utils/damp';
 import { getRunnerPhase, shadowOpacity, type RunnerPhase } from './runnerPose';
 import { eventBus } from '../../utils/eventBus';
-import { comicRunnerPose, type ComicBeat } from './comicRunnerPose';
+import { advanceRunnerAnimationState, createRunnerAnimationState, triggerRunnerBeat, writeRunnerComicPose } from './runnerAnimationState';
 import { ROAD_SURFACE_Y } from '../World/trackLayout';
 import { runnerOpeningPose } from './runnerOpening';
 import { visualDelta } from '../../utils/visualTime';
@@ -48,7 +48,8 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
   const costumeRef = useRef<THREE.Group>(null);
   const headingRef = useRef<THREE.Group>(null);
   const openingElapsed = useRef(0);
-  const beat = useRef<{ kind: ComicBeat, t: number } | null>(null);
+  const beatState = useRef(createRunnerAnimationState());
+  const beatPose = useRef({ lift: 0, z: 0, pitch: 0, roll: 0, xScale: 1, yScale: 1 });
   const groupRef = useRef<THREE.Group>(null);
   const animStateRef = useRef<AnimState>('run');
   const landSquashRef = useRef(0);
@@ -66,15 +67,19 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
 
   useEffect(() => {
     if (reduceMotion) return;
+    const currentBeatState = beatState.current;
     const offHit = eventBus.on('player:hit', ({ lives }) => {
-      beat.current = { kind: lives === 0 ? 'wipeout' : 'hit', t: 0 };
+      triggerRunnerBeat(currentBeatState, lives === 0 ? 'wipeout' : 'hit');
     });
+    const offFear = eventBus.on('player:fear', () => triggerRunnerBeat(currentBeatState, 'fear'));
+    const offGraze = eventBus.on('player:graze', () => triggerRunnerBeat(currentBeatState, 'nearMiss'));
     const offStatus = useStore.subscribe((state, previous) => {
       if (state.status === GameStatus.FINISHING || (previous.status === GameStatus.GAME_OVER && state.status === GameStatus.PLAYING)) {
-        beat.current = null;
+        beatState.current.beat = null;
+        beatState.current.elapsed = 0;
       }
     });
-    return () => { offHit(); offStatus(); beat.current = null; };
+    return () => { offHit(); offFear(); offGraze(); offStatus(); currentBeatState.beat = null; currentBeatState.elapsed = 0; };
   }, [reduceMotion]);
 
   useFrame(({ camera }, rawDelta) => {
@@ -155,15 +160,14 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
       return;
     }
     if (status !== GameStatus.PAUSED && costumeRef.current) {
-      const current = beat.current;
       const model = costumeRef.current;
-      if (current && !reduceMotion) {
-        current.t = Math.min(0.75, current.t + visualDelta(rawDelta));
-        const pose = comicRunnerPose(current.kind, current.t);
+      advanceRunnerAnimationState(beatState.current, delta);
+      if (beatState.current.beat && !reduceMotion) {
+        writeRunnerComicPose(beatState.current, beatPose.current);
+        const pose = beatPose.current;
         model.position.set(0, pose.lift, pose.z);
         model.rotation.set(pose.pitch, 0, pose.roll);
         model.scale.set(pose.xScale, pose.yScale, 1);
-        if (current.kind === 'hit' && current.t >= 0.5) beat.current = null;
       } else if (model.position.y !== 0 || model.position.z !== 0 || model.scale.x !== 1 || model.rotation.z !== 0) {
         model.position.set(0, 0, 0);
         model.rotation.set(0, 0, 0);
