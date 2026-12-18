@@ -40,4 +40,26 @@ describe('CutsceneDirector', () => {
     director.advance(1);
     expect(director.snapshot).toEqual({ phase: 'completed', id: null, elapsed: 0 });
   });
+
+  it('respects non-interruptible scenes for pause, finish and manual interruption', () => {
+    const director = new CutsceneDirector();
+    expect(director.tryStart(scene({ interruptible: false, distanceTrigger: undefined }), 0, 0)).toBe(true);
+    expect(director.interrupt('pause')).toBe(false);
+    expect(director.interrupt('finish')).toBe(false);
+    expect(director.interrupt('manual')).toBe(false);
+    expect(director.current?.id).toBe('test-scene');
+  });
+
+  it('still applies explicit collision and game-over policies to non-interruptible scenes', () => {
+    const director = new CutsceneDirector();
+    expect(director.tryStart(scene({
+      interruptible: false,
+      distanceTrigger: undefined,
+      onCollisionBehavior: 'continue',
+      onGameOverBehavior: 'reset',
+    }), 0, 0)).toBe(true);
+    expect(director.interrupt('collision')).toBe(false);
+    expect(director.interrupt('gameOver')).toBe(true);
+    expect(director.snapshot.phase).toBe('idle');
+  });
 });
