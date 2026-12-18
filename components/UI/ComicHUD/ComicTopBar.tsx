@@ -1,10 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Heart, Pause } from 'lucide-react';
+import { CircleDollarSign, Heart, Pause } from 'lucide-react';
 import { useStore } from '../../../store';
 import { WIN_DISTANCE } from '../../../constants';
 import { GameMode, GameStatus } from '../../../types';
 import { GameplayFeedbackUI } from '../GameplayFeedbackUI';
 import { ComicRightPanel } from './ComicRightPanel';
+import { eventBus } from '../../../utils/eventBus';
+
+function CoinCollectionFeedback() {
+    const [pulse, setPulse] = useState<{ key: number; points: number } | null>(null);
+
+    useEffect(() => {
+        return eventBus.on('player:collect', ({ type, points }) => {
+            if (type !== 'coin') return;
+            setPulse({ key: Date.now(), points });
+        });
+    }, []);
+
+    if (!pulse) return null;
+    return <span key={pulse.key} className="strip-coin-feedback" aria-live="polite">+{pulse.points}</span>;
+}
 
 export function RunnerPauseButton({ minimal = false }: { minimal?: boolean }) {
     const active = useStore(s => s.status === GameStatus.PLAYING && s.lives > 0);
@@ -22,6 +37,7 @@ const compactScore = new Intl.NumberFormat('uk-UA', { notation: 'compact', maxim
 export const ComicTopBar: React.FC = () => {
     const score = useStore(s => s.score);
     const multiplier = useStore(s => s.multiplier);
+    const genes = useStore(s => s.genesCollected);
     const lives = useStore(s => s.lives);
     const maxLives = useStore(s => s.maxLives);
     const mode = useStore(s => s.gameMode);
@@ -47,11 +63,17 @@ export const ComicTopBar: React.FC = () => {
     return (
         <header className="strip-hud" aria-label="Перебіг забігу">
             <div className="strip-score strip-paper" data-testid="score-panel">
+                <span className="strip-eyebrow">ЗАБІГ</span>
                 <small>Рахунок</small>
                 <strong key={score} className="strip-score-value" data-testid="score" aria-label={readableScore.format(score)} title={readableScore.format(score)}>
                     {(score >= 100000 ? compactScore : readableScore).format(score)}
                 </strong>
                 {multiplier > 1 && <small className="strip-multiplier" data-testid="score-multiplier">×{multiplier}</small>}
+                <div className="strip-coin-count" data-testid="coin-count" aria-label={`Гени: ${genes.toLocaleString('uk-UA')}`}>
+                    <CircleDollarSign size={14} strokeWidth={2.5} aria-hidden="true" />
+                    <span>{genes.toLocaleString('uk-UA')}</span>
+                    <CoinCollectionFeedback />
+                </div>
             </div>
             <div className="strip-course strip-paper">
                 <div className="strip-course-label">

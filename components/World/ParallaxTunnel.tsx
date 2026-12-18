@@ -60,8 +60,11 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
           float q = (uDistance - p.z) / uPatternLength;
           float phase = q * 14.0 + 0.25 * sin(vAngle * 2.0 + q * 2.1) + 0.10 * sin(vAngle * 5.0 - q * 3.0);
           float fold = pow(0.5 + 0.5 * cos(phase * 6.28318), 3.0);
+          float secondaryFold = pow(0.5 + 0.5 * cos(phase * 2.17 - vAngle * 1.7), 5.0);
           float wave = sin(q * 8.0 - uTime * 1.14 + sin(vAngle * 2.0)) * .14;
-          p.xy -= normalize(vec2(p.x, p.y - 5.0)) * (.70 * fold + wave);
+          // Two spatial scales keep the tissue readable up close without
+          // turning the whole tunnel into a repeating low-frequency tube.
+          p.xy -= normalize(vec2(p.x, p.y - 5.0)) * (.62 * fold + .22 * secondaryFold + wave);
           vec4 world = modelMatrix * vec4(p, 1.0);
           vec4 view = viewMatrix * world;
           vWorldPos = world.xyz;
@@ -101,12 +104,17 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
           float ribInk = smoothstep(0.76, 0.85, ribSignal) * (1.0 - rib);
           float tissue = 0.5 + 0.5 * cos(vAngle * 3.0 - uv.y * 7.5 + sin(uv.y * 4.0));
           float wallLight = 0.5 + 0.5 * sin(vAngle + 0.45);
+          float radialLight = pow(max(0.0, cos(vAngle - 1.5708)), 7.0);
           // Broad temperature changes give the run different neighborhoods
           // without contradicting the palette used for controls and pickups.
           float region = 0.5 + 0.5 * sin(uDistance * .010 - .5);
           vec3 warmTissue = mix(uColorFlesh, uColorFlesh * vec3(1.33,.93,.83), region);
           vec3 baseColor = mix(uColorGroove, warmTissue, tissue * 0.48 + wallLight * 0.34);
           baseColor = mix(baseColor, uColorDeep, (1.0 - wallLight) * 0.24);
+          // Soft overhead pools provide landmarks and a sense of scale. They
+          // are distance-based, so the pattern remains stable while running.
+          float lightPool = radialLight * (0.035 + 0.045 * (0.5 + 0.5 * sin(uv.y * 2.2 - uDistance * 0.006)));
+          baseColor += uColorHighlight * lightPool;
           float seam = pow(0.5 + 0.5 * cos(vAngle * 2.0 - 0.32), 7.0);
           float n = hash(floor(uv * vec2(88.0, 130.0)));
           float glints = step(0.993, n) * seam * 0.05;
@@ -144,7 +152,12 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
           baseColor = mix(baseColor, uColorDeep * .65, cellInk * flank * closeDetail * .34);
           baseColor += uColorHighlight * cellLight * flank * closeDetail * .065;
           float haze = smoothstep(24.0, 109.0, vViewDepth);
-          baseColor = mix(baseColor, uColorGroove, haze * 0.72);
+          float depthContrast = 1.0 - smoothstep(12.0, 92.0, vViewDepth);
+          baseColor = mix(baseColor, uColorGroove, haze * 0.62);
+          baseColor *= 0.88 + depthContrast * 0.12;
+          // A restrained moving pulse is reserved for meaningful gameplay
+          // feedback; it never changes collision or world timing.
+          baseColor += uColorHighlight * uPulse * radialLight * 0.12;
           gl_FragColor = vec4(baseColor, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

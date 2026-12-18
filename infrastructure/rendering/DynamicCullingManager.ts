@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  * 
- * Dynamic Culling Manager - Агрессивная оптимизация отрисовки
+ * Dynamic Culling Manager - адаптивная оптимизация отрисовки
  * Динамически регулирует дистанцию отрисовки на основе FPS
  */
 
@@ -23,34 +23,34 @@ interface CullingSettings {
  */
 const CULLING_PRESETS: Record<string, CullingSettings> = {
     ULTRA: {
-        drawDistance: 300,        // Match LOD_CONFIG
-        objectCullDistance: 250,
-        particleDistance: 150,
-        shadowDistance: 100
+        drawDistance: 520,
+        objectCullDistance: 460,
+        particleDistance: 220,
+        shadowDistance: 120
     },
     HIGH: {
-        drawDistance: 200,
-        objectCullDistance: 180,
-        particleDistance: 100,
-        shadowDistance: 80
+        drawDistance: 420,
+        objectCullDistance: 360,
+        particleDistance: 180,
+        shadowDistance: 100
     },
     MEDIUM: {
-        drawDistance: 150,
-        objectCullDistance: 130,
-        particleDistance: 80,
-        shadowDistance: 60
+        drawDistance: 320,
+        objectCullDistance: 270,
+        particleDistance: 140,
+        shadowDistance: 80
     },
     LOW: {
-        drawDistance: 100,
-        objectCullDistance: 90,
-        particleDistance: 50,
-        shadowDistance: 40
+        drawDistance: 220,
+        objectCullDistance: 180,
+        particleDistance: 100,
+        shadowDistance: 60
     },
     EMERGENCY: {
-        drawDistance: 80,
-        objectCullDistance: 70,
-        particleDistance: 30,
-        shadowDistance: 20
+        drawDistance: 160,
+        objectCullDistance: 130,
+        particleDistance: 70,
+        shadowDistance: 45
     }
 };
 
