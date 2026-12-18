@@ -25,6 +25,10 @@ const PROFILE = {
     OBSTACLE_SLIDE: RUNNER_HAZARDS.slide,
     OBSTACLE_DODGE: RUNNER_HAZARDS.dodge,
     BACTERIA_HAPPY: RUNNER_HAZARDS.weak,
+    GLOBUS_VULGARIS: { width: 2.2, height: 1.5 },
+    GLOBUS_IRRITATUS: { width: 2.4, height: 1.6 },
+    VERMIS_ELECTRICUS: { width: 1.8, height: 1.2 },
+    VERMIS_OSCILLANS: { width: 1.5, height: 1.2 },
 } as const;
 
 class SimpleRNG {
@@ -327,7 +331,7 @@ export class ProceduralSystem {
         const hazards: Array<{ type: number; x: number; z: number }> = [];
         for (let i = 0; i < offset; i += 7) {
             const type = buffer[i] ?? -1;
-            if (type >= TYPE_MAP_KEYS.OBSTACLE_JUMP && type <= TYPE_MAP_KEYS.BACTERIA_HAPPY) {
+            if (type >= TYPE_MAP_KEYS.OBSTACLE_JUMP && type <= TYPE_MAP_KEYS.VERMIS_OSCILLANS) {
                 hazards.push({ type, x: buffer[i + 1] ?? 0, z: buffer[i + 3] ?? 0 });
             }
         }
