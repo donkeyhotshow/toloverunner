@@ -65,7 +65,7 @@ export const ComicTopBar: React.FC = () => {
             <div className="strip-score strip-paper" data-testid="score-panel">
                 <span className="strip-eyebrow">ЗАБІГ</span>
                 <small>Рахунок</small>
-                <strong key={score} className="strip-score-value" data-testid="score" aria-label={readableScore.format(score)} title={readableScore.format(score)}>
+                <strong className="strip-score-value" data-testid="score" aria-label={readableScore.format(score)} title={readableScore.format(score)}>
                     {(score >= 100000 ? compactScore : readableScore).format(score)}
                 </strong>
                 {multiplier > 1 && <small className="strip-multiplier" data-testid="score-multiplier">×{multiplier}</small>}
