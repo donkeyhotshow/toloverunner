@@ -45,7 +45,11 @@ export const TYPE_MAP_KEYS = {
     OBSTACLE_JUMP: 8,
     OBSTACLE_SLIDE: 9,
     OBSTACLE_DODGE: 10,
-    BACTERIA_HAPPY: 11
+    BACTERIA_HAPPY: 11,
+    GLOBUS_VULGARIS: 12,
+    GLOBUS_IRRITATUS: 13,
+    VERMIS_ELECTRICUS: 14,
+    VERMIS_OSCILLANS: 15
 } as const;
 
 const COLORS = {
@@ -213,6 +217,50 @@ export const PATTERNS: PatternDef[] = [
             { type: 'OBSTACLE_JUMP', lane: -1, zOffset: 25 },
             { type: 'OBSTACLE_JUMP', lane: 1, zOffset: 25 }
         ]
+    },
+    {
+        id: 'worm_vulgaris_crossing',
+        difficulty: PatternDifficulty.MEDIUM,
+        length: 60,
+        items: [
+            { type: 'COIN', lane: -1, zOffset: 12 },
+            { type: 'GLOBUS_VULGARIS', lane: 0, zOffset: 28 },
+            { type: 'COIN', lane: 1, zOffset: 42 },
+            { type: 'GENE', lane: 0, zOffset: 54 },
+        ],
+    },
+    {
+        id: 'worm_irritatus_side',
+        difficulty: PatternDifficulty.MEDIUM,
+        length: 64,
+        items: [
+            { type: 'COIN', lane: 0, zOffset: 12 },
+            { type: 'GLOBUS_IRRITATUS', lane: 1, zOffset: 30 },
+            { type: 'COIN', lane: -1, zOffset: 46 },
+            { type: 'GENE', lane: 0, zOffset: 58 },
+        ],
+    },
+    {
+        id: 'vermis_electricus_crossing',
+        difficulty: PatternDifficulty.HARD,
+        length: 76,
+        items: [
+            { type: 'COIN', lane: 1, zOffset: 14 },
+            { type: 'VERMIS_ELECTRICUS', lane: -1, zOffset: 32 },
+            { type: 'COIN', lane: 0, zOffset: 50 },
+            { type: 'GENE', lane: 1, zOffset: 66 },
+        ],
+    },
+    {
+        id: 'vermis_oscillans_slalom',
+        difficulty: PatternDifficulty.HARD,
+        length: 76,
+        items: [
+            { type: 'COIN', lane: -1, zOffset: 14 },
+            { type: 'VERMIS_OSCILLANS', lane: 0, zOffset: 32 },
+            { type: 'COIN', lane: 1, zOffset: 50 },
+            { type: 'GENE', lane: -1, zOffset: 66 },
+        ],
     },
     {
         id: 'insane_all_lane_jump_slide',

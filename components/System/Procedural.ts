@@ -25,6 +25,10 @@ const PROFILE = {
     OBSTACLE_SLIDE: RUNNER_HAZARDS.slide,
     OBSTACLE_DODGE: RUNNER_HAZARDS.dodge,
     BACTERIA_HAPPY: RUNNER_HAZARDS.weak,
+    GLOBUS_VULGARIS: { width: 2.2, height: 1.5 },
+    GLOBUS_IRRITATUS: { width: 2.4, height: 1.6 },
+    VERMIS_ELECTRICUS: { width: 1.8, height: 1.2 },
+    VERMIS_OSCILLANS: { width: 1.5, height: 1.2 },
 } as const;
 
 class SimpleRNG {
@@ -144,7 +148,14 @@ export class ProceduralSystem {
             [BiomeType.IMMUNE_SYSTEM]: ['dodge', 'slide', 'hard'],
         };
         const preferred = affinity[biome ?? BiomeType.FALLOPIAN_TUBE] ?? [];
-        const weights = pool.map(pattern => preferred.some(keyword => pattern.id.includes(keyword)) ? 2.5 : 1);
+        const weights = pool.map(pattern => {
+            const biomeWeight = preferred.some(keyword => pattern.id.includes(keyword)) ? 2.5 : 1;
+            // Worm archetypes are authored encounters, not filler hazards. Give
+            // their dedicated patterns enough selection weight to appear in
+            // ordinary runs instead of remaining effectively unreachable.
+            const encounterWeight = /^(worm|vermis)_/.test(pattern.id) ? 5 : 1;
+            return biomeWeight * encounterWeight;
+        });
         const total = weights.reduce((sum, weight) => sum + weight, 0);
         let roll = this.generator.random() * total;
         let selected = pool[pool.length - 1];
@@ -269,7 +280,22 @@ export class ProceduralSystem {
                 if (hazard) {
                     if (-z + this.distanceOffset < 24) return;
                     if (isIntro) lane = this.introLessonLane(-z, lane, width, laneLimit);
-                    if (pattern.difficulty !== PatternDifficulty.INSANE && entersSafeLane(lane, width, -z + this.distanceOffset, laneLimit, this.routeOffset)) return;
+                    if (pattern.difficulty !== PatternDifficulty.INSANE && entersSafeLane(lane, width, -z + this.distanceOffset, laneLimit, this.routeOffset)) {
+                        const isWormEncounter = type === 'GLOBUS_VULGARIS'
+                            || type === 'GLOBUS_IRRITATUS'
+                            || type === 'VERMIS_ELECTRICUS'
+                            || type === 'VERMIS_OSCILLANS';
+                        if (!isWormEncounter) return;
+
+                        // Keep the protected route clear without silently
+                        // deleting authored worm encounters: move the worm to
+                        // the nearest non-safe lane when its authored lane is reserved.
+                        const alternativeLane = Array.from({ length: laneLimit * 2 + 1 }, (_, index) => index - laneLimit)
+                            .filter(candidate => !entersSafeLane(candidate, width, -z + this.distanceOffset, laneLimit, this.routeOffset))
+                            .sort((a, b) => Math.abs(a - lane) - Math.abs(b - lane))[0];
+                        if (alternativeLane === undefined) return;
+                        lane = alternativeLane;
+                    }
                     if (!isIntro) {
                         const at = -z + this.distanceOffset;
                         const gap = at - this.lastWaveDistance;
@@ -327,7 +353,7 @@ export class ProceduralSystem {
         const hazards: Array<{ type: number; x: number; z: number }> = [];
         for (let i = 0; i < offset; i += 7) {
             const type = buffer[i] ?? -1;
-            if (type >= TYPE_MAP_KEYS.OBSTACLE_JUMP && type <= TYPE_MAP_KEYS.BACTERIA_HAPPY) {
+            if (type >= TYPE_MAP_KEYS.OBSTACLE_JUMP && type <= TYPE_MAP_KEYS.VERMIS_OSCILLANS) {
                 hazards.push({ type, x: buffer[i + 1] ?? 0, z: buffer[i + 3] ?? 0 });
             }
         }

@@ -15,7 +15,7 @@ it('never puts a collectible ring beside either edge of a danger, even across ch
         const z = -(data[i + 3] ?? 0);
         const x = data[i + 1] ?? 0;
         if (data[i] === TYPE_MAP_KEYS.COIN) coins.push({ z, x, y: data[i + 2] ?? 0 });
-        if ((data[i] ?? -1) >= 8 && (data[i] ?? -1) <= 11) hazards.push({ z, x, type: data[i] ?? -1 });
+        if ((data[i] ?? -1) >= TYPE_MAP_KEYS.OBSTACLE_JUMP && (data[i] ?? -1) <= TYPE_MAP_KEYS.VERMIS_OSCILLANS) hazards.push({ z, x, type: data[i] ?? -1 });
       }
     });
     for (let at = 0; at < 3200; at += 160) p.requestChunk(-at, 8, 3, BiomeType.FALLOPIAN_TUBE);

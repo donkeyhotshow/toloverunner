@@ -29,7 +29,11 @@ const ID_TO_TYPE_MAP: Record<number, ObjectType> = {
     8: ObjectType.OBSTACLE_JUMP,
     9: ObjectType.OBSTACLE_SLIDE,
     10: ObjectType.OBSTACLE_DODGE,
-    11: ObjectType.BACTERIA_HAPPY
+    11: ObjectType.BACTERIA_HAPPY,
+    12: ObjectType.GLOBUS_VULGARIS,
+    13: ObjectType.GLOBUS_IRRITATUS,
+    14: ObjectType.VERMIS_ELECTRICUS,
+    15: ObjectType.VERMIS_OSCILLANS
 };
 
 const intToHex = (int: number) => '#' + new Color(int).getHexString();
