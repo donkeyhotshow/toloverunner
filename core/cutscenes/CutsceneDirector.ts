@@ -81,6 +81,11 @@ export class CutsceneDirector {
       : reason === 'gameOver'
         ? this.active.definition.onGameOverBehavior
         : 'interrupt';
+    // Explicit collision/game-over policies take precedence. Other interruptions
+    // (pause, finish handoff, manual cancellation) must respect interruptible.
+    if (reason !== 'collision' && reason !== 'gameOver' && !this.active.definition.interruptible) {
+      return false;
+    }
     if (behavior === 'continue') return false;
     this.phase = behavior === 'reset' ? 'idle' : 'interrupted';
     this.active = null;
