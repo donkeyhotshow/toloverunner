@@ -53,7 +53,9 @@ export class DynamicAudioCache {
 
   constructor(config: Partial<AudioCacheConfig> = {}) {
     this.config = {
-      maxCacheSizeMB: config.maxCacheSizeMB ?? 32,
+      maxCacheSizeMB: typeof config.maxCacheSizeMB === 'number' && Number.isFinite(config.maxCacheSizeMB) && config.maxCacheSizeMB > 0
+        ? config.maxCacheSizeMB
+        : 32,
       preloadPriority: config.preloadPriority ?? [],
       evictionPolicy: config.evictionPolicy ?? 'LRU',
       lfuMinAge: config.lfuMinAge ?? 1000
@@ -120,6 +122,9 @@ export class DynamicAudioCache {
       const sizeBytes = this.calculateBufferSize(buffer);
       await this.ensureSpace(sizeBytes);
       if (generation !== this.generation) return buffer;
+      // Keep oversized one-off assets playable without retaining them beyond
+      // the configured cache budget.
+      if (sizeBytes > this.config.maxCacheSizeMB * 1024 * 1024) return buffer;
 
       const priority = this.config.preloadPriority.indexOf(id);
       const asset: CachedAudioAsset = {
@@ -168,8 +173,11 @@ export class DynamicAudioCache {
    * Встановити максимальний розмір кешу
    */
   setMaxSize(mb: number): void {
+    if (!Number.isFinite(mb) || mb <= 0) {
+      throw new RangeError('Audio cache max size must be a finite number greater than zero');
+    }
     this.config.maxCacheSizeMB = mb;
-    this.ensureSpace(0); // Примусове витіснення якщо потрібно
+    void this.ensureSpace(0); // Примусове витіснення якщо потрібно
   }
 
   /**
