@@ -41,7 +41,10 @@ export function beginPickupCollect(state: PickupAnimationState): boolean {
 export function advancePickupAnimation(state: PickupAnimationState, delta: number): PickupAnimationPhase {
   if (state.phase === 'TRACK_IDLE' || state.phase === 'POOLED') return state.phase;
   state.elapsed += Math.max(0, Math.min(MAX_VISUAL_DT, Number.isFinite(delta) ? delta : 0));
-  if (state.phase === 'MAGNET_PULL' && state.elapsed >= MAGNET_DURATION) state.elapsed = MAGNET_DURATION;
+  if (state.phase === 'MAGNET_PULL' && state.elapsed >= MAGNET_DURATION) {
+    state.phase = 'TRACK_IDLE';
+    state.elapsed = 0;
+  }
   if (state.phase === 'COLLECTED' && state.elapsed >= COLLECT_DURATION) state.phase = 'POOLED';
   return state.phase;
 }
