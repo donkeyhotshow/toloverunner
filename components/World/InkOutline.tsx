@@ -3,75 +3,112 @@
  */
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BackSide, Group, InstancedMesh, Mesh, ShaderMaterial, Vector2 } from 'three';
+import { BackSide, Color, Group, InstancedMesh, Mesh, ShaderMaterial, Vector2 } from 'three';
 
 interface InkOutlineProps {
   pixels?: number;
   name?: string;
+  /** Optional bright sticker rim drawn outside the dark ink so a silhouette still reads against dark tunnel walls. */
+  rimColor?: string;
+  rimPixels?: number;
+  rimName?: string;
+}
+
+const VERTEX = `
+  uniform vec2 uSize;
+  uniform float uPixels;
+  void main() {
+    vec4 point = vec4(position, 1.0);
+    vec4 n = vec4(normal, 0.0);
+    #ifdef USE_INSTANCING
+      point = instanceMatrix * point;
+      n = instanceMatrix * n;
+    #endif
+    vec4 view = modelViewMatrix * point;
+    vec4 clip = projectionMatrix * view;
+    vec4 clipNormal = projectionMatrix * modelViewMatrix * n;
+    vec2 screenNormal = clipNormal.xy * uSize;
+    float width = uPixels * mix(1.0, 0.43, smoothstep(12.0, 72.0, -view.z));
+    vec2 direction = screenNormal / max(length(screenNormal), 0.0001);
+    clip.xy += direction * (2.0 * width / uSize) * clip.w;
+    gl_Position = clip;
+  }
+`;
+
+function createShell(pixels: number, fragmentShader: string, uniforms: Record<string, { value: unknown }> = {}) {
+  return new ShaderMaterial({
+    side: BackSide,
+    toneMapped: false,
+    uniforms: { uSize: { value: new Vector2(1, 1) }, uPixels: { value: pixels }, ...uniforms },
+    vertexShader: VERTEX,
+    fragmentShader,
+  });
 }
 
 // An inverted shell, extruded in screen space. Draw only the back faces:
 // the original surface hides everything but the outline. Instance buffers
 // are shared rather than reuploading geometry or copying per-instance matrices.
-export function InkOutline({ pixels = 2, name = 'InkOutline' }: InkOutlineProps) {
+export function InkOutline({ pixels = 2, name = 'InkOutline', rimColor, rimPixels = 2.2, rimName = 'InkRim' }: InkOutlineProps) {
   const anchor = useRef<Group>(null);
   const shellRef = useRef<Mesh | null>(null);
-  const material = useMemo(() => new ShaderMaterial({
-    side: BackSide,
-    toneMapped: false,
-    uniforms: { uSize: { value: new Vector2(1, 1) }, uPixels: { value: pixels } },
-    vertexShader: `
-      uniform vec2 uSize;
-      uniform float uPixels;
-      void main() {
-        vec4 point = vec4(position, 1.0);
-        vec4 n = vec4(normal, 0.0);
-        #ifdef USE_INSTANCING
-          point = instanceMatrix * point;
-          n = instanceMatrix * n;
-        #endif
-        vec4 view = modelViewMatrix * point;
-        vec4 clip = projectionMatrix * view;
-        vec4 clipNormal = projectionMatrix * modelViewMatrix * n;
-        vec2 screenNormal = clipNormal.xy * uSize;
-        float width = uPixels * mix(1.0, 0.43, smoothstep(12.0, 72.0, -view.z));
-        vec2 direction = screenNormal / max(length(screenNormal), 0.0001);
-        clip.xy += direction * (2.0 * width / uSize) * clip.w;
-        gl_Position = clip;
-      }
-    `,
-    fragmentShader: 'void main() { gl_FragColor = vec4(0.017, 0.012, 0.027, 1.0); }',
-  }), [pixels]);
+  const rimRef = useRef<Mesh | null>(null);
+  const material = useMemo(() => createShell(
+    pixels,
+    'void main() { gl_FragColor = vec4(0.017, 0.012, 0.027, 1.0); }',
+  ), [pixels]);
+  // The rim is a wider shell behind the ink: it never writes depth, so the dark
+  // ink (drawn afterwards) and the real surface still win wherever they overlap.
+  const rimMaterial = useMemo(() => {
+    if (!rimColor) return null;
+    const material = createShell(
+      pixels + rimPixels,
+      'uniform vec3 uRim; void main() { gl_FragColor = vec4(uRim, 1.0); }',
+      { uRim: { value: new Color(rimColor) } },
+    );
+    material.depthWrite = false;
+    return material;
+  }, [pixels, rimColor, rimPixels]);
 
   useLayoutEffect(() => {
     const group = anchor.current;
     const source = group?.parent;
     if (!group || !(source instanceof Mesh)) return;
 
-    const shell = source instanceof InstancedMesh
-      ? new InstancedMesh(source.geometry, material, source.instanceMatrix.count)
-      : new Mesh(source.geometry, material);
-    if (shell instanceof InstancedMesh && source instanceof InstancedMesh) {
-      shell.instanceMatrix = source.instanceMatrix;
-      shell.count = 0;
-    }
-    shell.name = name;
-    shell.frustumCulled = false;
-    group.add(shell);
-    shellRef.current = shell;
-    return () => {
-      group.remove(shell);
-      shellRef.current = null;
-      material.dispose();
+    const build = (shellMaterial: ShaderMaterial, shellName: string, renderOrder: number) => {
+      const shell = source instanceof InstancedMesh
+        ? new InstancedMesh(source.geometry, shellMaterial, source.instanceMatrix.count)
+        : new Mesh(source.geometry, shellMaterial);
+      if (shell instanceof InstancedMesh && source instanceof InstancedMesh) {
+        shell.instanceMatrix = source.instanceMatrix;
+        shell.count = 0;
+      }
+      shell.name = shellName;
+      shell.frustumCulled = false;
+      shell.renderOrder = renderOrder;
+      group.add(shell);
+      return shell;
     };
-  }, [material, name]);
+
+    shellRef.current = build(material, name, 0);
+    rimRef.current = rimMaterial ? build(rimMaterial, rimName, -1) : null;
+    return () => {
+      for (const shell of [shellRef.current, rimRef.current]) if (shell) group.remove(shell);
+      shellRef.current = null;
+      rimRef.current = null;
+      material.dispose();
+      rimMaterial?.dispose();
+    };
+  }, [material, rimMaterial, name, rimName]);
 
   useFrame(({ size }) => {
-    const dim = material.uniforms.uSize;
-    if (dim) dim.value.set(Math.max(1, size.width), Math.max(1, size.height));
-    const shell = shellRef.current;
+    const width = Math.max(1, size.width);
+    const height = Math.max(1, size.height);
+    (material.uniforms.uSize?.value as Vector2 | undefined)?.set(width, height);
+    (rimMaterial?.uniforms.uSize?.value as Vector2 | undefined)?.set(width, height);
     const original = anchor.current?.parent;
-    if (shell instanceof InstancedMesh && original instanceof InstancedMesh) shell.count = original.count;
+    for (const shell of [shellRef.current, rimRef.current]) {
+      if (shell instanceof InstancedMesh && original instanceof InstancedMesh) shell.count = original.count;
+    }
   }, -0.5);
 
   return <group ref={anchor} />;

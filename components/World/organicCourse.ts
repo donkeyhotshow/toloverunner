@@ -26,6 +26,9 @@ export function distantEggZ(_runDistance = 0, _goal = 3000): number {
   return -EGG_START_DISTANCE;
 }
 
+/** Danger red for the jump hazard's spikes; the old lemon yellow was indistinguishable from the gold coins around it. */
+export const JUMP_SPIKE_COLOR = '#FF2E4D';
+
 export const VIRUS_STYLES = {
   jump: { color: '#FF8D34', accent: '#FFE25C', ...RUNNER_HAZARDS.jump },
   slide: { color: '#56D4AD', accent: '#B1F5C7', ...RUNNER_HAZARDS.slide },

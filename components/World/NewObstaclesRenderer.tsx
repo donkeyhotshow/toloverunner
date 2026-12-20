@@ -12,7 +12,7 @@ import { createComicVirus } from './comicVirusGeometry';
 import { ROAD_SURFACE_Y } from './trackLayout';
 import { RUNNER_HAZARDS } from '../../core/physics/runnerHazards';
 import { applyCellInk } from './shaders/inkTexture';
-import { hazardBreath, VIRUS_STYLES, type VirusStyle } from './organicCourse';
+import { hazardBreath, JUMP_SPIKE_COLOR, VIRUS_STYLES, type VirusStyle } from './organicCourse';
 
 interface Props {
   objectsRef: React.MutableRefObject<GameObject[]>;
@@ -117,7 +117,7 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         applyCellInk(new MeshToonMaterial({ color: style.color, emissive: style.color, emissiveIntensity: 0.23 }),
           kind === 'slide' ? 'ridges' : kind === 'dodge' ? 'plates' : 'spores'),
         kind === 'jump'
-          ? new MeshBasicMaterial({ color: '#F7FF48', toneMapped: false, fog: false })
+          ? new MeshBasicMaterial({ color: JUMP_SPIKE_COLOR, toneMapped: false, fog: false })
           : new MeshToonMaterial({ color: style.accent, emissive: style.accent, emissiveIntensity: 0.21 }),
         new MeshBasicMaterial({ color: '#FFF5DE', toneMapped: false }),
         new MeshBasicMaterial({ color: '#21142C', toneMapped: false }),
@@ -226,7 +226,7 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
     {assets.map(({ kind, geometry, materials, cueGeometry, cueMaterial }, i) => (
       <React.Fragment key={kind}>
         <instancedMesh ref={refs[kind]} name={`ComicVirus-${kind}`} args={[geometry, materials, MAX_COUNT]} count={0} frustumCulled={false}>
-          <InkOutline name={`ComicVirusInk-${kind}`} pixels={2.3} />
+          <InkOutline name={`ComicVirusInk-${kind}`} pixels={2.3} rimColor="#FFF1C9" rimPixels={2.4} rimName={`ComicVirusRim-${kind}`} />
         </instancedMesh>
         <instancedMesh ref={mesh => { footprints.current[i] = mesh; }} name={`VirusRoadCue-${kind}`}
           args={[cueGeometry, cueMaterial, MAX_COUNT]} count={0} frustumCulled={false} renderOrder={3} />
