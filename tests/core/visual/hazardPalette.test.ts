@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { JUMP_SPIKE_COLOR, VIRUS_STYLES } from '../../../components/World/organicCourse';
+import { BIOLOGIC_ENEMY_COLORS, JUMP_SPIKE_COLOR, VIRUS_STYLES } from '../../../components/World/organicCourse';
 import { RUNNER_HAZARDS } from '../../../core/physics/runnerHazards';
 
 function hue(hex: string): number {
@@ -40,6 +40,12 @@ describe('hazard readability palette', () => {
           expect(hueGap(VIRUS_STYLES[left].color, VIRUS_STYLES[right].color)).toBeGreaterThan(25);
         }
       }
+    }
+  });
+
+  it('keeps slide hazard visually distinct from every green biological enemy', () => {
+    for (const enemyColor of Object.values(BIOLOGIC_ENEMY_COLORS)) {
+      expect(hueGap(VIRUS_STYLES.slide.color, enemyColor)).toBeGreaterThan(35);
     }
   });
 
