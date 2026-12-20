@@ -8,10 +8,11 @@ import { WEAK_BACTERIUM } from '../../core/physics/slideKnockout';
 import { bacteriaBreath, bacteriaLean, bacteriaSway, virusAttackMorph, type BacteriaTemperament } from '../../core/visual/enemyPersonality';
 import { bacteriaInteractionOffset, parasitePeek } from '../../core/visual/biologicalEncounters';
 
-const weakBacterium = new Color(WEAK_BACTERIUM.color);
-const bacteriaLowColor = new Color('#F2A541');
-const bacteriaMidColor = new Color('#57C7B6');
-const bacteriaWallColor = new Color('#A66CDE');
+// Enemy greens stay distinct from the cooler slide-gate palette.
+const weakBacterium = new Color('#3ECFB0');
+const bacteriaLowColor = new Color('#2AA890');
+const bacteriaMidColor = new Color('#35BFA4');
+const bacteriaWallColor = new Color('#238875');
 const wormNormalColor = new Color('#D94B56');
 const wormAngryColor = new Color('#FF654F');
 const wormBossColor = new Color('#F6C85F');
@@ -410,7 +411,7 @@ export const BiologicEnemiesRenderer: React.FC<{
             </instancedMesh>
 
             <instancedMesh ref={bacteriaMeshRef} args={[bacteriaBodyGeo, bacteriaMat, MAX_COUNT]} frustumCulled={false}>
-                <InkOutline name="bacteriaCellInk" pixels={2.3} />
+                <InkOutline name="bacteriaCellInk" pixels={2.8} inkColor="#142E2A" rimColor="#C8FFF0" rimPixels={3.1} rimName="bacteriaCellRim" />
             </instancedMesh>
 
             <instancedMesh ref={virusMeshRef} args={[virusGeo, virusMat, MAX_COUNT]} frustumCulled={false}>

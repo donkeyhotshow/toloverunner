@@ -226,7 +226,8 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
     {assets.map(({ kind, geometry, materials, cueGeometry, cueMaterial }, i) => (
       <React.Fragment key={kind}>
         <instancedMesh ref={refs[kind]} name={`ComicVirus-${kind}`} args={[geometry, materials, MAX_COUNT]} count={0} frustumCulled={false}>
-          <InkOutline name={`ComicVirusInk-${kind}`} pixels={2.3} rimColor="#FFF1C9" rimPixels={2.4} rimName={`ComicVirusRim-${kind}`} />
+          <InkOutline name={`ComicVirusInk-${kind}`} pixels={2.3}
+            rimColor={VIRUS_STYLES[kind].rim} rimPixels={2.8} rimName={`ComicVirusRim-${kind}`} />
         </instancedMesh>
         <instancedMesh ref={mesh => { footprints.current[i] = mesh; }} name={`VirusRoadCue-${kind}`}
           args={[cueGeometry, cueMaterial, MAX_COUNT]} count={0} frustumCulled={false} renderOrder={3} />

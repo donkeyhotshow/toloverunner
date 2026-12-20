@@ -8,6 +8,7 @@ import { BackSide, Color, Group, InstancedMesh, Mesh, ShaderMaterial, Vector2 } 
 interface InkOutlineProps {
   pixels?: number;
   name?: string;
+  inkColor?: string;
   /** Optional bright sticker rim drawn outside the dark ink so a silhouette still reads against dark tunnel walls. */
   rimColor?: string;
   rimPixels?: number;
@@ -48,14 +49,15 @@ function createShell(pixels: number, fragmentShader: string, uniforms: Record<st
 // An inverted shell, extruded in screen space. Draw only the back faces:
 // the original surface hides everything but the outline. Instance buffers
 // are shared rather than reuploading geometry or copying per-instance matrices.
-export function InkOutline({ pixels = 2, name = 'InkOutline', rimColor, rimPixels = 2.2, rimName = 'InkRim' }: InkOutlineProps) {
+export function InkOutline({ pixels = 2, name = 'InkOutline', inkColor = '#2B1F2D', rimColor, rimPixels = 2.2, rimName = 'InkRim' }: InkOutlineProps) {
   const anchor = useRef<Group>(null);
   const shellRef = useRef<Mesh | null>(null);
   const rimRef = useRef<Mesh | null>(null);
   const material = useMemo(() => createShell(
     pixels,
-    'void main() { gl_FragColor = vec4(0.017, 0.012, 0.027, 1.0); }',
-  ), [pixels]);
+    'uniform vec3 uInk; void main() { gl_FragColor = vec4(uInk, 1.0); }',
+    { uInk: { value: new Color(inkColor) } },
+  ), [pixels, inkColor]);
   // The rim is a wider shell behind the ink: it never writes depth, so the dark
   // ink (drawn afterwards) and the real surface still win wherever they overlap.
   const rimMaterial = useMemo(() => {
