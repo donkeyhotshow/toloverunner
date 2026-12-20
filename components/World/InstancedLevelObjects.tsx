@@ -265,6 +265,15 @@ export const InstancedLevelObjects: React.FC<{
                 }
             }
 
+            // Clear lifecycle slots for objects removed from the packed pickup list by the pool.
+            for (let i = pickups.length; i < pickupLifecycle.length; i++) {
+                const lifecycle = pickupLifecycle[i]!;
+                if (lifecycle.id) {
+                    resetPickupAnimation(lifecycle.state);
+                    lifecycle.id = '';
+                }
+            }
+
             if (coinMeshRef.current) coinMeshRef.current.count = coinCount;
             if (geneMeshRef.current) geneMeshRef.current.count = geneCount;
             if (shieldMeshRef.current) shieldMeshRef.current.count = shieldCount;
