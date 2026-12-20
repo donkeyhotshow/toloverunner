@@ -31,7 +31,11 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
         game.activateMagnet();
         game.activateSpeedBoost();
         (store as unknown as { setState: (state: Partial<GameState>) => void }).setState({
-            // COUNTDOWN keeps the HUD rendered while stopping normal run updates.
+            // COUNTDOWN keeps the HUD rendered while stopping normal run updates. The
+            // player controller calls startGameplay() as soon as the runner pose is ready,
+            // which resets every power-up; stub it so the freeze does not race with
+            // rendering speed (flaky on slow/software GL).
+            startGameplay: () => undefined,
             status: 'COUNTDOWN' as GameState['status'],
             combo: 188,
             multiplier: 14,
@@ -75,12 +79,24 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     });
     await dash.tap();
     await expect(dash).toHaveAttribute('aria-disabled', 'true');
-    await expect(page.getByTestId('comic-context-panel')).toBeVisible();
-    await expect(page.getByTestId('comic-quip')).toHaveText(/Турбо|обмеження швидкості|форсаж|Гальма|біохімічний|Вчасно!/);
-    const comicPanelBox = (await page.getByTestId('comic-context-panel').boundingBox())!;
-    expect(comicPanelBox.width).toBeGreaterThan(200);
-    expect(comicPanelBox.x).toBeGreaterThanOrEqual(0);
-    expect(comicPanelBox.x + comicPanelBox.width).toBeLessThanOrEqual(320);
+    // The context panel is transient: read its text and geometry in one atomic step so a
+    // slow frame between separate assertions cannot let it expire (flaky on software GL).
+    let captured: { text: string; x: number; width: number } | null = null;
+    await expect.poll(async () => {
+        captured = await page.evaluate(() => {
+            const panel = document.querySelector('[data-testid="comic-context-panel"]');
+            const quip = document.querySelector('[data-testid="comic-quip"]');
+            if (!panel || !quip) return null;
+            const rect = panel.getBoundingClientRect();
+            return { text: quip.textContent ?? '', x: rect.x, width: rect.width };
+        });
+        return captured !== null;
+    }, { timeout: 5000, intervals: [16, 16, 32, 50] }).toBe(true);
+    const comicPanel = captured as unknown as { text: string; x: number; width: number };
+    expect(comicPanel.text).toMatch(/Турбо|обмеження швидкості|форсаж|Гальма|біохімічний|Вчасно!/);
+    expect(comicPanel.width).toBeGreaterThan(200);
+    expect(comicPanel.x).toBeGreaterThanOrEqual(0);
+    expect(comicPanel.x + comicPanel.width).toBeLessThanOrEqual(320);
 
     const result = await page.evaluate(() => new Promise<{ content: string; duration: string; endsHidden: boolean }>((resolve, reject) => {
         const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
