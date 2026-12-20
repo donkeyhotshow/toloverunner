@@ -20,6 +20,7 @@ import { safeDispose } from '../../utils/errorHandler';
 import { CurveHelper } from '../../core/utils/CurveHelper';
 import { applyWorldBending } from './WorldBendingShader';
 import { getPerformanceManager, QualityLevel } from '../../infrastructure/performance/PerformanceManager';
+import { beginPickupCollect, createPickupAnimationState, resetPickupAnimation, advancePickupAnimation, writePickupAnimation, type PickupAnimationOutput } from '../../core/visual/pickupAnimationState';
 
 export const InstancedLevelObjects: React.FC<{
     pickupsRef: React.MutableRefObject<GameObject[]>;
@@ -41,6 +42,11 @@ export const InstancedLevelObjects: React.FC<{
 
     // PERF: Pre-allocated objects to avoid GC pressure
     const _dummy = useMemo(() => new Object3D(), []);
+    const pickupLifecycle = useMemo(() => Array.from({ length: MAX_COUNT }, (_, index) => ({
+        id: '',
+        state: createPickupAnimationState(index * 0.73),
+        output: { phase: 'TRACK_IDLE' as const, progress: 0, bob: 0, spin: 0, squash: 1, opacity: 1 } as PickupAnimationOutput,
+    })), [MAX_COUNT]);
 
     // GEOMETRIES
     const coinGeo = useMemo(() => createComicPickup('coin'), []);
@@ -153,27 +159,31 @@ export const InstancedLevelObjects: React.FC<{
             for (let i = 0; i < pickups.length; i++) {
                 const obj = pickups[i];
                 if (!obj || !obj.active) continue;
+                const lifecycle = pickupLifecycle[i % MAX_COUNT]!;
+                if (lifecycle.id !== obj.id) {
+                    lifecycle.id = obj.id;
+                    resetPickupAnimation(lifecycle.state);
+                    lifecycle.state.phase = 'TRACK_IDLE';
+                }
+                if (obj.collecting && obj.collecting > 0) beginPickupCollect(lifecycle.state);
+                advancePickupAnimation(lifecycle.state, _delta);
+                writePickupAnimation(lifecycle.state, time, lifecycle.output);
                 const worldZ = obj.position[2] + totalDist;
                 if (worldZ > CULL_BEHIND || worldZ < CULL_AHEAD) continue;
 
                 const curve = CurveHelper.getCurveAt(worldZ);
 
                 _dummy.position.set(curve.x + obj.position[0], obj.position[1] + (obj.type === ObjectType.COIN ? .16 : .43), worldZ);
-                const remaining = obj.collecting ?? 0;
-                const collectScale = remaining > 0 ? Math.min(1, (remaining / 0.35) ** 3) : 1;
-                if (remaining > 0) {
-                    _dummy.position.y += (1 - remaining / 0.35) * 0.75;
-                }
                 const phase = time * 3.6 + i * 0.73 + obj.position[2] * 0.08;
-                const pulse = (1.0 + Math.sin(phase) * 0.09) * collectScale;
-                _dummy.position.y += Math.sin(phase * 0.72) * (obj.type === ObjectType.COIN ? 0.035 : 0.085);
+                const pulse = (1.0 + Math.sin(phase) * 0.09) * lifecycle.output.squash * lifecycle.output.opacity;
+                _dummy.position.y += lifecycle.output.bob + Math.sin(phase * 0.72) * (obj.type === ObjectType.COIN ? 0.035 : 0.085);
                 _dummy.scale.setScalar(pulse);
-                _dummy.rotation.set(0, time * 4 + i + curve.rotY, 0);
+                _dummy.rotation.set(0, lifecycle.output.spin + curve.rotY, 0);
 
                 if (obj.type === ObjectType.COIN) {
                     if (coinCount >= MAX_COUNT / 2) continue;
                     // Keep the medallion readable up close without masking enemy silhouettes in depth.
-                    _dummy.rotation.y = time * 3.4 + obj.position[2] * .075;
+                    _dummy.rotation.y = lifecycle.output.spin + obj.position[2] * .075;
                     _dummy.rotation.x = Math.sin(phase * 0.5) * 0.055;
                     _dummy.rotation.z = .08;
                     _dummy.position.y += Math.sin(time * 3.1 + obj.position[2] * .24) * .072;
@@ -184,7 +194,7 @@ export const InstancedLevelObjects: React.FC<{
                 } else if (obj.type === ObjectType.GENE || obj.type === ObjectType.DNA_HELIX) {
                     if (geneCount >= MAX_COUNT / 4) continue;
                     _dummy.rotation.x = .11;
-                    _dummy.rotation.y = time * 2.8 + i;
+                    _dummy.rotation.y = lifecycle.output.spin + i;
                     _dummy.rotation.z = Math.sin(phase * 0.6) * 0.08;
                     _dummy.updateMatrix();
                     geneMeshRef.current?.setMatrixAt(geneCount++, _dummy.matrix);
@@ -194,7 +204,7 @@ export const InstancedLevelObjects: React.FC<{
                     _dummy.updateMatrix();
                     shieldMeshRef.current?.setMatrixAt(shieldCount++, _dummy.matrix);
                     _dummy.scale.setScalar(1.72 * pulse);
-                    _dummy.rotation.set(.24, time * 2.4 + i * .3, .12);
+                    _dummy.rotation.set(.24, lifecycle.output.spin + i * .3, .12);
                     _dummy.updateMatrix();
                     powerupRingRef.current?.setMatrixAt(ringCount, _dummy.matrix);
                     powerupRingRef.current?.setColorAt(ringCount++, ringColors.shield);
@@ -205,7 +215,7 @@ export const InstancedLevelObjects: React.FC<{
                     _dummy.updateMatrix();
                     boostMeshRef.current?.setMatrixAt(boostCount++, _dummy.matrix);
                     _dummy.scale.setScalar(1.72 * pulse);
-                    _dummy.rotation.set(.28, time * 2.8 + i * .4, -.2);
+                    _dummy.rotation.set(.28, lifecycle.output.spin + i * .4, -.2);
                     _dummy.updateMatrix();
                     powerupRingRef.current?.setMatrixAt(ringCount, _dummy.matrix);
                     powerupRingRef.current?.setColorAt(ringCount++, ringColors.boost);
@@ -216,7 +226,7 @@ export const InstancedLevelObjects: React.FC<{
                     _dummy.updateMatrix();
                     magnetMeshRef.current?.setMatrixAt(magnetCount++, _dummy.matrix);
                     _dummy.scale.setScalar(1.72 * pulse);
-                    _dummy.rotation.set(.34, time * 3.1 + i * .4, .18);
+                    _dummy.rotation.set(.34, lifecycle.output.spin + i * .4, .18);
                     _dummy.updateMatrix();
                     powerupRingRef.current?.setMatrixAt(ringCount, _dummy.matrix);
                     powerupRingRef.current?.setColorAt(ringCount++, ringColors.magnet);
@@ -241,7 +251,7 @@ export const InstancedLevelObjects: React.FC<{
 
         registerGameLoopCallback('renderUpdate', callback);
         return () => unregisterGameLoopCallback('renderUpdate', callback);
-    }, [pickupsRef, totalDistanceRef, MAX_COUNT, _dummy, ringColors, pm]);
+    }, [pickupsRef, totalDistanceRef, MAX_COUNT, _dummy, ringColors, pm, pickupLifecycle]);
 
     return (
         <group>

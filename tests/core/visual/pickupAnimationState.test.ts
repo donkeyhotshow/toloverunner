@@ -41,4 +41,14 @@ describe('pickup animation lifecycle', () => {
     writePickupAnimation(state, 4, output);
     expect(output).toEqual({ phase: 'POOLED', progress: 0, bob: 0, spin: 0, squash: 1, opacity: 0 });
   });
+
+  it('cleans up immediately when reset interrupts the collect phase', () => {
+    const state = createPickupAnimationState(4);
+    beginPickupCollect(state);
+    advancePickupAnimation(state, 0.05);
+    resetPickupAnimation(state);
+    expect(state.phase).toBe('POOLED');
+    expect(state.elapsed).toBe(0);
+    expect(beginPickupCollect(state)).toBe(false);
+  });
 });
