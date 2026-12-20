@@ -26,11 +26,14 @@ export function distantEggZ(_runDistance = 0, _goal = 3000): number {
   return -EGG_START_DISTANCE;
 }
 
+/** Danger red for jump spikes; intentionally separated from coin-gold hues. */
+export const JUMP_SPIKE_COLOR = '#FF2E4D';
+
 export const VIRUS_STYLES = {
-  jump: { color: '#FF8D34', accent: '#FFE25C', ...RUNNER_HAZARDS.jump },
-  slide: { color: '#56D4AD', accent: '#B1F5C7', ...RUNNER_HAZARDS.slide },
-  dodge: { color: '#AD79E8', accent: '#E5ADF6', ...RUNNER_HAZARDS.dodge },
-  weak: { color: '#FFBD62', accent: '#FFE8A6', ...RUNNER_HAZARDS.weak },
+  jump: { color: '#E85A2A', accent: JUMP_SPIKE_COLOR, rim: '#FFB8C4', ...RUNNER_HAZARDS.jump },
+  slide: { color: '#2BB89A', accent: '#7EECC8', rim: '#B8FFE8', ...RUNNER_HAZARDS.slide },
+  dodge: { color: '#8B5FD9', accent: '#D4B0F5', rim: '#E8D0FF', ...RUNNER_HAZARDS.dodge },
+  weak: { color: '#C4A06A', accent: '#E8D4A8', rim: '#FFE8C8', ...RUNNER_HAZARDS.weak },
 } as const;
 
 export type VirusStyle = keyof typeof VIRUS_STYLES;
