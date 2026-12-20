@@ -6,6 +6,9 @@ import { setupTouches } from './swipes';
 test.use({ ...devices['iPhone 13'], defaultBrowserType: 'chromium', video: 'off', deviceScaleFactor: 1 });
 
 test('chase camera stays behind the forward-facing runner through lane changes, jumps and slides', async ({ page, context }) => {
+  // CI renders with software GL, so game distance advances far slower than wall-clock;
+  // the 86 m wait below took >30 s there (77 m reached) and failed a green main-equivalent run.
+  test.setTimeout(240_000);
   const renderErrors: string[] = [];
   page.on('pageerror', error => renderErrors.push(error.message));
   page.on('console', message => {
@@ -51,7 +54,7 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
   // The first authored lesson hazard is at 128m. Its tutorial event is emitted
   // only when the hazard enters the 24–42m approach window, so wait on game
   // distance rather than an arbitrary 7-second wall-clock timeout.
-  await expect.poll(async () => (await state(page)).distance, { timeout: 30000, intervals: [100, 250, 500] }).toBeGreaterThan(86);
+  await expect.poll(async () => (await state(page)).distance, { timeout: 90000, intervals: [100, 250, 500] }).toBeGreaterThan(86);
   await expect(page.getByTestId('runner-tutorial-hint')).toBeVisible({ timeout: 5000 });
   await expect(page.getByTestId('runner-tutorial-hint')).toHaveAttribute('data-action', /^(jump|slide|dodge)$/);
 
