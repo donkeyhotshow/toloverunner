@@ -149,7 +149,7 @@ export const InstancedLevelObjects: React.FC<{
             const totalDist = totalDistanceRef.current;
             const gameState = useStore.getState();
             const playerPosition = gameState.localPlayerState?.position;
-            const magnetRadius = gameState.magnetActive
+            const magnetRadius = gameState.status === GameStatus.PLAYING && gameState.magnetActive
                 ? 15 + Math.max(0, Math.min(SHOP_BALANCE.maxMagnetLevel, gameState.magnetLevel)) * SHOP_BALANCE.magnetRadiusPerLevel + gameState.endlessUpgrades.geneMagnet * 1.5
                 : 0;
 
@@ -190,7 +190,7 @@ export const InstancedLevelObjects: React.FC<{
                     lifecycle.state.phase = 'TRACK_IDLE';
                 }
                 // `collecting` remains the only collection signal. Magnet proximity is visual-only.
-                if (obj.collecting && obj.collecting > 0) {
+                if (gameState.status === GameStatus.PLAYING && obj.collecting && obj.collecting > 0) {
                     beginPickupCollect(lifecycle.state);
                 } else if (magnetRadius > 0 && playerPosition && lifecycle.state.phase === 'TRACK_IDLE') {
                     const dx = playerPosition[0] - obj.position[0];
