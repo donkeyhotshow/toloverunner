@@ -31,6 +31,15 @@ describe('pickup animation lifecycle', () => {
     expect(state.phase).toBe('POOLED');
   });
 
+  it('returns an uncollected magnet animation to idle after its visual pulse', () => {
+    const state = createPickupAnimationState(5);
+    expect(beginMagnetPull(state)).toBe(true);
+    for (let i = 0; i < 5; i++) advancePickupAnimation(state, 0.05);
+    expect(state.phase).toBe('TRACK_IDLE');
+    expect(state.elapsed).toBe(0);
+    expect(beginMagnetPull(state)).toBe(true);
+  });
+
   it('clamps large frame steps and resets all visual lifecycle state', () => {
     const state = createPickupAnimationState(3);
     beginMagnetPull(state);
