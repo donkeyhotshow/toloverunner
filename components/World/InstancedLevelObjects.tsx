@@ -10,8 +10,9 @@ import { Color, MeshBasicMaterial, Object3D, MeshToonMaterial, TorusGeometry } f
 import { InstancedMesh } from 'three';
 import { createGenePickup } from './genePickup';
 import { InkOutline } from './InkOutline';
-import { GameObject, ObjectType } from '../../types';
-import { SAFETY_CONFIG } from '../../constants';
+import { GameObject, GameStatus, ObjectType } from '../../types';
+import { SAFETY_CONFIG, SHOP_BALANCE } from '../../constants';
+import { useStore } from '../../store';
 import { createComicPickup } from './comicPickups';
 import { scheduleMatrixUpdate } from '../System/InstanceUpdateScheduler';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
@@ -20,7 +21,7 @@ import { safeDispose } from '../../utils/errorHandler';
 import { CurveHelper } from '../../core/utils/CurveHelper';
 import { applyWorldBending } from './WorldBendingShader';
 import { getPerformanceManager, QualityLevel } from '../../infrastructure/performance/PerformanceManager';
-import { beginPickupCollect, createPickupAnimationState, resetPickupAnimation, advancePickupAnimation, writePickupAnimation, type PickupAnimationOutput } from '../../core/visual/pickupAnimationState';
+import { beginMagnetPull, beginPickupCollect, createPickupAnimationState, resetPickupAnimation, advancePickupAnimation, writePickupAnimation, type PickupAnimationOutput } from '../../core/visual/pickupAnimationState';
 
 export const InstancedLevelObjects: React.FC<{
     pickupsRef: React.MutableRefObject<GameObject[]>;
@@ -47,6 +48,18 @@ export const InstancedLevelObjects: React.FC<{
         state: createPickupAnimationState(index * 0.73),
         output: { phase: 'TRACK_IDLE' as const, progress: 0, bob: 0, spin: 0, squash: 1, opacity: 1 } as PickupAnimationOutput,
     })), [MAX_COUNT]);
+
+    useEffect(() => {
+        const unsubscribe = useStore.subscribe((state, previous) => {
+            if (state.status === previous.status || state.status === GameStatus.PLAYING) return;
+            for (let i = 0; i < pickupLifecycle.length; i++) {
+                const lifecycle = pickupLifecycle[i]!;
+                resetPickupAnimation(lifecycle.state);
+                lifecycle.id = '';
+            }
+        });
+        return unsubscribe;
+    }, [pickupLifecycle]);
 
     // GEOMETRIES
     const coinGeo = useMemo(() => createComicPickup('coin'), []);
@@ -134,6 +147,11 @@ export const InstancedLevelObjects: React.FC<{
         const callback = (_delta: number, time: number) => {
             const pickups = pickupsRef.current;
             const totalDist = totalDistanceRef.current;
+            const gameState = useStore.getState();
+            const playerPosition = gameState.localPlayerState?.position;
+            const magnetRadius = gameState.status === GameStatus.PLAYING && gameState.magnetActive
+                ? 15 + Math.max(0, Math.min(SHOP_BALANCE.maxMagnetLevel, gameState.magnetLevel)) * SHOP_BALANCE.magnetRadiusPerLevel + gameState.endlessUpgrades.geneMagnet * 1.5
+                : 0;
 
             // PERF: Dynamic culling based on quality settings
             const quality = pm.getCurrentQuality();
@@ -158,14 +176,28 @@ export const InstancedLevelObjects: React.FC<{
 
             for (let i = 0; i < pickups.length; i++) {
                 const obj = pickups[i];
-                if (!obj || !obj.active) continue;
                 const lifecycle = pickupLifecycle[i % MAX_COUNT]!;
+                if (!obj || !obj.active) {
+                    if (lifecycle.id) {
+                        resetPickupAnimation(lifecycle.state);
+                        lifecycle.id = '';
+                    }
+                    continue;
+                }
                 if (lifecycle.id !== obj.id) {
                     lifecycle.id = obj.id;
                     resetPickupAnimation(lifecycle.state);
                     lifecycle.state.phase = 'TRACK_IDLE';
                 }
-                if (obj.collecting && obj.collecting > 0) beginPickupCollect(lifecycle.state);
+                // `collecting` remains the only collection signal. Magnet proximity is visual-only.
+                if (gameState.status === GameStatus.PLAYING && obj.collecting && obj.collecting > 0) {
+                    beginPickupCollect(lifecycle.state);
+                } else if (magnetRadius > 0 && playerPosition && lifecycle.state.phase === 'TRACK_IDLE') {
+                    const dx = playerPosition[0] - obj.position[0];
+                    const dy = playerPosition[1] - obj.position[1];
+                    const dz = -(obj.position[2] + totalDist);
+                    if (dx * dx + dy * dy + dz * dz < magnetRadius * magnetRadius) beginMagnetPull(lifecycle.state);
+                }
                 advancePickupAnimation(lifecycle.state, _delta);
                 writePickupAnimation(lifecycle.state, time, lifecycle.output);
                 const worldZ = obj.position[2] + totalDist;
@@ -233,6 +265,15 @@ export const InstancedLevelObjects: React.FC<{
                 }
             }
 
+            // Clear lifecycle slots for objects removed from the packed pickup list by the pool.
+            for (let i = pickups.length; i < pickupLifecycle.length; i++) {
+                const lifecycle = pickupLifecycle[i]!;
+                if (lifecycle.id) {
+                    resetPickupAnimation(lifecycle.state);
+                    lifecycle.id = '';
+                }
+            }
+
             if (coinMeshRef.current) coinMeshRef.current.count = coinCount;
             if (geneMeshRef.current) geneMeshRef.current.count = geneCount;
             if (shieldMeshRef.current) shieldMeshRef.current.count = shieldCount;
@@ -243,10 +284,13 @@ export const InstancedLevelObjects: React.FC<{
                 if (powerupRingRef.current.instanceColor) powerupRingRef.current.instanceColor.needsUpdate = true;
             }
 
-            // PERF: Batch matrix updates
-            [coinMeshRef, geneMeshRef, shieldMeshRef, boostMeshRef, magnetMeshRef, powerupRingRef].forEach(ref => {
-                if (ref.current) scheduleMatrixUpdate(ref.current);
-            });
+            // PERF: Batch matrix updates without allocating a temporary array in the hot path.
+            if (coinMeshRef.current) scheduleMatrixUpdate(coinMeshRef.current);
+            if (geneMeshRef.current) scheduleMatrixUpdate(geneMeshRef.current);
+            if (shieldMeshRef.current) scheduleMatrixUpdate(shieldMeshRef.current);
+            if (boostMeshRef.current) scheduleMatrixUpdate(boostMeshRef.current);
+            if (magnetMeshRef.current) scheduleMatrixUpdate(magnetMeshRef.current);
+            if (powerupRingRef.current) scheduleMatrixUpdate(powerupRingRef.current);
         };
 
         registerGameLoopCallback('renderUpdate', callback);

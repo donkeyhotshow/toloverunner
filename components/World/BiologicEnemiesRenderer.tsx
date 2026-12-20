@@ -7,12 +7,13 @@ import { BacteriumTypes, GameObject, ObjectType, WormTypes } from '../../types';
 import { WEAK_BACTERIUM } from '../../core/physics/slideKnockout';
 import { bacteriaBreath, bacteriaLean, bacteriaSway, virusAttackMorph, type BacteriaTemperament } from '../../core/visual/enemyPersonality';
 import { bacteriaInteractionOffset, parasitePeek } from '../../core/visual/biologicalEncounters';
+import { BIOLOGIC_ENEMY_COLORS } from './organicCourse';
 
 // Enemy greens stay distinct from the cooler slide-gate palette.
-const weakBacterium = new Color('#3ECFB0');
-const bacteriaLowColor = new Color('#2AA890');
-const bacteriaMidColor = new Color('#35BFA4');
-const bacteriaWallColor = new Color('#238875');
+const weakBacterium = new Color(BIOLOGIC_ENEMY_COLORS.weakBacterium);
+const bacteriaLowColor = new Color(BIOLOGIC_ENEMY_COLORS.bacteriaLow);
+const bacteriaMidColor = new Color(BIOLOGIC_ENEMY_COLORS.bacteriaMid);
+const bacteriaWallColor = new Color(BIOLOGIC_ENEMY_COLORS.bacteriaWall);
 const wormNormalColor = new Color('#D94B56');
 const wormAngryColor = new Color('#FF654F');
 const wormBossColor = new Color('#F6C85F');

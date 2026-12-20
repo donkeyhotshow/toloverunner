@@ -108,9 +108,10 @@ export function InkOutline({ pixels = 2, name = 'InkOutline', inkColor = '#2B1F2
     (material.uniforms.uSize?.value as Vector2 | undefined)?.set(width, height);
     (rimMaterial?.uniforms.uSize?.value as Vector2 | undefined)?.set(width, height);
     const original = anchor.current?.parent;
-    for (const shell of [shellRef.current, rimRef.current]) {
-      if (shell instanceof InstancedMesh && original instanceof InstancedMesh) shell.count = original.count;
-    }
+    const inkShell = shellRef.current;
+    if (inkShell instanceof InstancedMesh && original instanceof InstancedMesh) inkShell.count = original.count;
+    const rimShell = rimRef.current;
+    if (rimShell instanceof InstancedMesh && original instanceof InstancedMesh) rimShell.count = original.count;
   }, -0.5);
 
   return <group ref={anchor} />;
