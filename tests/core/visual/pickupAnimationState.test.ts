@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   advancePickupAnimation,
   beginMagnetPull,
+  endMagnetPull,
   beginPickupCollect,
   createPickupAnimationState,
   resetPickupAnimation,
@@ -41,13 +42,31 @@ describe('pickup animation lifecycle', () => {
     expect(state.phase).toBe('POOLED');
   });
 
-  it('returns an uncollected magnet animation to idle after its visual pulse', () => {
+  it('holds magnet pull beyond the former 0.22s visual pulse', () => {
     const state = createPickupAnimationState(5);
     expect(beginMagnetPull(state)).toBe(true);
-    for (let i = 0; i < 5; i++) advancePickupAnimation(state, 0.05);
+    for (let i = 0; i < 12; i++) advancePickupAnimation(state, 0.05);
+    expect(state.phase).toBe('MAGNET_PULL');
+    expect(state.elapsed).toBeCloseTo(0.6);
+  });
+
+  it('returns to idle when the pickup leaves the magnet radius', () => {
+    const state = createPickupAnimationState(6);
+    expect(beginMagnetPull(state)).toBe(true);
+    advancePickupAnimation(state, 0.05);
+    expect(endMagnetPull(state)).toBe(true);
     expect(state.phase).toBe('TRACK_IDLE');
     expect(state.elapsed).toBe(0);
-    expect(beginMagnetPull(state)).toBe(true);
+    expect(endMagnetPull(state)).toBe(false);
+  });
+
+  it('transitions from a long magnet pull to collected only on the collect signal', () => {
+    const state = createPickupAnimationState(7);
+    beginMagnetPull(state);
+    for (let i = 0; i < 10; i++) advancePickupAnimation(state, 0.05);
+    expect(state.phase).toBe('MAGNET_PULL');
+    expect(beginPickupCollect(state)).toBe(true);
+    expect(state.phase).toBe('COLLECTED');
   });
 
   it('resets all visual lifecycle state', () => {
