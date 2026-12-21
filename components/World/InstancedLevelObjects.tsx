@@ -200,6 +200,9 @@ export const InstancedLevelObjects: React.FC<{
                 }
                 advancePickupAnimation(lifecycle.state, _delta);
                 writePickupAnimation(lifecycle.state, time, lifecycle.output);
+                // A completed collection leaves the packed pool immediately; do not
+                // submit a zero-scale instance that can linger in the player's depth.
+                if (lifecycle.output.phase === 'POOLED') continue;
                 const worldZ = obj.position[2] + totalDist;
                 if (worldZ > CULL_BEHIND || worldZ < CULL_AHEAD) continue;
 

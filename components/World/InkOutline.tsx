@@ -39,6 +39,8 @@ const VERTEX = `
 function createShell(pixels: number, fragmentShader: string, uniforms: Record<string, { value: unknown }> = {}) {
   return new ShaderMaterial({
     side: BackSide,
+    depthTest: true,
+    depthWrite: false,
     toneMapped: false,
     uniforms: { uSize: { value: new Vector2(1, 1) }, uPixels: { value: pixels }, ...uniforms },
     vertexShader: VERTEX,
