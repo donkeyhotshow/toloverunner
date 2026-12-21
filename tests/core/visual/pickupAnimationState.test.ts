@@ -14,10 +14,20 @@ describe('pickup animation lifecycle', () => {
     const b = createPickupAnimationState(7);
     const outA = { phase: a.phase, progress: 0, bob: 0, spin: 0, squash: 1, opacity: 1 };
     const outB = { ...outA };
+    advancePickupAnimation(a, 0.05);
+    advancePickupAnimation(b, 0.05);
     writePickupAnimation(a, 1.25, outA);
-    writePickupAnimation(b, 1.25, outB);
+    writePickupAnimation(b, 999, outB);
     expect(outA).toEqual(outB);
     expect(outA.opacity).toBe(1);
+  });
+
+  it('clamps idle time to 50ms and ignores invalid frame deltas', () => {
+    const state = createPickupAnimationState(1);
+    advancePickupAnimation(state, 10);
+    expect(state.elapsed).toBeCloseTo(0.05);
+    advancePickupAnimation(state, Number.NaN);
+    expect(state.elapsed).toBeCloseTo(0.05);
   });
 
   it('transitions magnet to collect and ignores a duplicate collect', () => {
@@ -40,7 +50,7 @@ describe('pickup animation lifecycle', () => {
     expect(beginMagnetPull(state)).toBe(true);
   });
 
-  it('clamps large frame steps and resets all visual lifecycle state', () => {
+  it('resets all visual lifecycle state', () => {
     const state = createPickupAnimationState(3);
     beginMagnetPull(state);
     advancePickupAnimation(state, 10);
