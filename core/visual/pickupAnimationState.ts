@@ -82,7 +82,7 @@ export function writePickupAnimation(state: PickupAnimationState, gameTime: numb
     output.spin = state.seed + output.progress * 14;
     // Collapse toward zero while fading so collected instances cannot linger
     // inside the player silhouette or camera near plane.
-    output.squash = Math.pow(1 - output.progress, 1.4);
+    output.squash = Math.pow(Math.max(0, 1 - output.progress), 1.4);
     output.opacity = 1 - output.progress;
   }
 }
