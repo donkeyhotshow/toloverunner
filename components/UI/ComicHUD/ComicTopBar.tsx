@@ -8,12 +8,13 @@ import { ComicRightPanel } from './ComicRightPanel';
 import { eventBus } from '../../../utils/eventBus';
 
 function CoinCollectionFeedback() {
+    const sequence = useRef(0);
     const [pulse, setPulse] = useState<{ key: number; points: number } | null>(null);
 
     useEffect(() => {
         return eventBus.on('player:collect', ({ type, points }) => {
             if (type !== 'coin') return;
-            setPulse({ key: Date.now(), points });
+            setPulse({ key: ++sequence.current, points });
         });
     }, []);
 
