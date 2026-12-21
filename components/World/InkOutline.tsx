@@ -39,6 +39,10 @@ const VERTEX = `
 function createShell(pixels: number, fragmentShader: string, uniforms: Record<string, { value: unknown }> = {}) {
   return new ShaderMaterial({
     side: BackSide,
+    // The expanded back-face shell must never become an occluder for later meshes.
+    // Keep depth testing against the source surface, but leave the depth buffer untouched.
+    depthTest: true,
+    depthWrite: false,
     toneMapped: false,
     uniforms: { uSize: { value: new Vector2(1, 1) }, uPixels: { value: pixels }, ...uniforms },
     vertexShader: VERTEX,
