@@ -16,7 +16,6 @@ export interface PickupAnimationOutput {
 }
 
 const MAX_VISUAL_DT = 0.05;
-const MAGNET_DURATION = 0.22;
 const COLLECT_DURATION = 0.28;
 
 export function createPickupAnimationState(seed: number): PickupAnimationState {
@@ -31,6 +30,13 @@ export function beginMagnetPull(state: PickupAnimationState): boolean {
 }
 
 /** Idempotent guard: only the first collect can start the visual impulse. */
+export function endMagnetPull(state: PickupAnimationState): boolean {
+  if (state.phase !== 'MAGNET_PULL') return false;
+  state.phase = 'TRACK_IDLE';
+  state.elapsed = 0;
+  return true;
+}
+
 export function beginPickupCollect(state: PickupAnimationState): boolean {
   if (state.phase === 'COLLECTED' || state.phase === 'POOLED') return false;
   state.phase = 'COLLECTED';
@@ -42,10 +48,6 @@ export function advancePickupAnimation(state: PickupAnimationState, delta: numbe
   const safeDelta = Math.max(0, Math.min(MAX_VISUAL_DT, Number.isFinite(delta) ? delta : 0));
   if (state.phase === 'POOLED') return state.phase;
   state.elapsed += safeDelta;
-  if (state.phase === 'MAGNET_PULL' && state.elapsed >= MAGNET_DURATION) {
-    state.phase = 'TRACK_IDLE';
-    state.elapsed = 0;
-  }
   if (state.phase === 'COLLECTED' && state.elapsed >= COLLECT_DURATION) state.phase = 'POOLED';
   return state.phase;
 }
@@ -71,7 +73,7 @@ export function writePickupAnimation(state: PickupAnimationState, _gameTime: num
     return;
   }
   if (state.phase === 'MAGNET_PULL') {
-    output.progress = Math.min(1, state.elapsed / MAGNET_DURATION);
+    output.progress = Math.min(1, state.elapsed / 0.22);
     output.bob = Math.sin(output.progress * Math.PI) * 0.12;
     output.spin = output.progress * 8 + state.seed;
     output.squash = 1 + Math.sin(output.progress * Math.PI) * 0.16;
