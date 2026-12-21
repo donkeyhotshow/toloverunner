@@ -16,6 +16,7 @@ export interface PickupAnimationOutput {
 }
 
 const MAX_VISUAL_DT = 0.05;
+const MAGNET_RAMP_DURATION = 0.22;
 const COLLECT_DURATION = 0.28;
 
 export function createPickupAnimationState(seed: number): PickupAnimationState {
@@ -73,7 +74,7 @@ export function writePickupAnimation(state: PickupAnimationState, _gameTime: num
     return;
   }
   if (state.phase === 'MAGNET_PULL') {
-    output.progress = Math.min(1, state.elapsed / 0.22);
+    output.progress = Math.min(1, state.elapsed / MAGNET_RAMP_DURATION);
     output.bob = Math.sin(output.progress * Math.PI) * 0.12;
     output.spin = output.progress * 8 + state.seed;
     output.squash = 1 + Math.sin(output.progress * Math.PI) * 0.16;
