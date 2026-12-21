@@ -37,7 +37,7 @@ export const ComicScoreCounter: React.FC = () => {
             setScoreIncrement(increment); // Use setState instead of ref mutation
             // Only trigger popup, leave pulsing to the event for better timing
             setShowScorePopup(true);
-            const popupTimer = setTimeout(() => setShowScorePopup(false), 1200);
+            const popupTimer = setTimeout(() => setShowScorePopup(false), 850);
 
             prevScore.current = score;
             return () => clearTimeout(popupTimer);
@@ -68,7 +68,7 @@ export const ComicScoreCounter: React.FC = () => {
 
             {/* Score Increment Popup */}
             {showScorePopup && scoreIncrement > 0 && (
-                <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 animate-score-popup pointer-events-none z-20">
+                <div className="absolute top-0 left-[calc(100%+10px)] animate-score-popup pointer-events-none z-50">
                     <div className="bg-[#00FF7F] text-black font-black text-lg px-3 py-1 rounded-full border-[3px] border-black shadow-comic comic-text-stroke-sm">
                         +{Math.floor(scoreIncrement).toLocaleString()}
                     </div>
@@ -77,13 +77,13 @@ export const ComicScoreCounter: React.FC = () => {
 
             <style>{`
                 @keyframes score-popup {
-                    0% { opacity: 0; transform: translateX(-50%) translateY(20px) scale(0.5); }
-                    20% { opacity: 1; transform: translateX(-50%) translateY(0px) scale(1.2); }
-                    80% { opacity: 1; transform: translateX(-50%) translateY(-10px) scale(1); }
-                    100% { opacity: 0; transform: translateX(-50%) translateY(-30px) scale(0.8); }
+                    0% { opacity: 0; transform: translateY(8px) scale(0.72); }
+                    20% { opacity: 1; transform: translateY(0) scale(1.08); }
+                    80% { opacity: 1; transform: translateY(-4px) scale(1); }
+                    100% { opacity: 0; transform: translateY(-12px) scale(0.92); }
                 }
                 .animate-score-popup {
-                    animation: score-popup 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+                    animation: score-popup 0.85s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
                 }
                 .comic-score-value { font-variant-numeric: tabular-nums; min-width: 7ch; text-align: center; flex-shrink: 0; }
             `}</style>
