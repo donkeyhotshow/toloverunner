@@ -23,6 +23,10 @@ export const gameObjectPool = new ObjectPool<GameObject>(
         }
         obj.color = undefined;
         obj.points = undefined;
+        obj.properties = undefined;
+        obj.obstacleType = undefined;
+        obj.mazePatternId = undefined;
+        obj.requiredAction = undefined;
         obj.rotationSpeed = undefined;
         obj.height = undefined;
         obj.width = undefined;
