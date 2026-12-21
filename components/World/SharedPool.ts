@@ -13,6 +13,14 @@ export const gameObjectPool = new ObjectPool<GameObject>(
     (obj) => {
         obj.id = '';
         obj.active = false;
+        obj.position[0] = 0;
+        obj.position[1] = 0;
+        obj.position[2] = 0;
+        if (obj.scale) {
+            obj.scale[0] = 1;
+            obj.scale[1] = 1;
+            obj.scale[2] = 1;
+        }
         obj.color = undefined;
         obj.points = undefined;
         obj.rotationSpeed = undefined;
