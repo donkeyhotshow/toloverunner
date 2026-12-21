@@ -40,6 +40,27 @@ describe('pickup animation lifecycle', () => {
     expect(beginMagnetPull(state)).toBe(true);
   });
 
+  it('collapses a collected pickup to zero scale while fading out', () => {
+    const state = createPickupAnimationState(11);
+    const output = { phase: state.phase, progress: 0, bob: 0, spin: 0, squash: 1, opacity: 1 };
+    beginMagnetPull(state);
+    advancePickupAnimation(state, 0.05);
+    expect(state.phase).toBe('MAGNET_PULL');
+    expect(beginPickupCollect(state)).toBe(true);
+    advancePickupAnimation(state, 0.05);
+    writePickupAnimation(state, 1, output);
+    expect(output.phase).toBe('COLLECTED');
+    expect(output.squash).toBeLessThan(1);
+    expect(output.opacity).toBeLessThan(1);
+    advancePickupAnimation(state, 0.05);
+    writePickupAnimation(state, 1, output);
+    expect(output.squash).toBeLessThan(0.8);
+    for (let i = 0; i < 5; i++) advancePickupAnimation(state, 0.05);
+    writePickupAnimation(state, 1, output);
+    expect(output.phase).toBe('POOLED');
+    expect(output.opacity).toBe(0);
+  });
+
   it('clamps large frame steps and resets all visual lifecycle state', () => {
     const state = createPickupAnimationState(3);
     beginMagnetPull(state);

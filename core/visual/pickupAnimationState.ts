@@ -80,7 +80,9 @@ export function writePickupAnimation(state: PickupAnimationState, gameTime: numb
     const pulse = Math.sin(output.progress * Math.PI);
     output.bob = pulse * 0.16;
     output.spin = state.seed + output.progress * 14;
-    output.squash = 1 + pulse * 0.26;
+    // Collapse toward zero while fading so collected instances cannot linger
+    // inside the player silhouette or camera near plane.
+    output.squash = Math.pow(1 - output.progress, 1.4);
     output.opacity = 1 - output.progress;
   }
 }
