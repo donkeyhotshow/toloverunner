@@ -701,13 +701,16 @@
   }
 }
 
-/* Collection points are feedback, not part of the score card's content flow. */
+/* Keep collection feedback anchored to the currency counter on narrow screens. */
+.strip-coin-count {
+  position: relative;
+}
 .strip-coin-feedback {
-  position: fixed;
-  left: max(12px, env(safe-area-inset-left, 0px) + 12px);
-  top: calc(max(96px, env(safe-area-inset-top, 0px) + 88px));
-  bottom: auto;
-  z-index: 130;
+  position: absolute;
+  left: 19px;
+  bottom: 9px;
+  top: auto;
+  z-index: 2;
   white-space: nowrap;
   pointer-events: none;
 }
