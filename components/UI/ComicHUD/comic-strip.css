@@ -690,3 +690,40 @@
 @media (prefers-reduced-motion: reduce) {
   .strip-coin-feedback { animation: none; }
 }
+
+
+/* Mobile HUD separation: keep event callouts below the complete top-bar row. */
+@media (max-width: 619px) {
+  .strip-callout-slot {
+    top: calc(max(136px, env(safe-area-inset-top, 0px) + 124px));
+    width: min(calc(100vw - 28px), 420px);
+    max-width: min(calc(100vw - 28px), 420px);
+  }
+}
+
+/* Collection points are feedback, not part of the score card's content flow. */
+.strip-coin-feedback {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left, 0px) + 12px);
+  top: calc(max(96px, env(safe-area-inset-top, 0px) + 88px));
+  bottom: auto;
+  z-index: 130;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Keep score and currency counters inside the compact mobile panel. */
+.strip-score {
+  overflow: visible;
+  min-width: 112px;
+}
+.strip-score .strip-multiplier,
+.strip-score .strip-coin-count {
+  max-width: 100%;
+  min-width: 0;
+}
+.strip-coin-count > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
