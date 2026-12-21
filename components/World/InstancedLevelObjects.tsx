@@ -21,7 +21,7 @@ import { safeDispose } from '../../utils/errorHandler';
 import { CurveHelper } from '../../core/utils/CurveHelper';
 import { applyWorldBending } from './WorldBendingShader';
 import { getPerformanceManager, QualityLevel } from '../../infrastructure/performance/PerformanceManager';
-import { beginMagnetPull, beginPickupCollect, createPickupAnimationState, resetPickupAnimation, advancePickupAnimation, writePickupAnimation, type PickupAnimationOutput } from '../../core/visual/pickupAnimationState';
+import { beginMagnetPull, endMagnetPull, beginPickupCollect, createPickupAnimationState, resetPickupAnimation, advancePickupAnimation, writePickupAnimation, type PickupAnimationOutput } from '../../core/visual/pickupAnimationState';
 
 export const InstancedLevelObjects: React.FC<{
     pickupsRef: React.MutableRefObject<GameObject[]>;
@@ -190,13 +190,23 @@ export const InstancedLevelObjects: React.FC<{
                     lifecycle.state.phase = 'TRACK_IDLE';
                 }
                 // `collecting` remains the only collection signal. Magnet proximity is visual-only.
-                if (gameState.status === GameStatus.PLAYING && obj.collecting && obj.collecting > 0) {
-                    beginPickupCollect(lifecycle.state);
-                } else if (magnetRadius > 0 && playerPosition && lifecycle.state.phase === 'TRACK_IDLE') {
+                const magnetActiveForPickup = magnetRadius > 0 && playerPosition !== undefined;
+                let insideMagnetRadius = false;
+                if (magnetActiveForPickup) {
                     const dx = playerPosition[0] - obj.position[0];
                     const dy = playerPosition[1] - obj.position[1];
                     const dz = -(obj.position[2] + totalDist);
-                    if (dx * dx + dy * dy + dz * dz < magnetRadius * magnetRadius) beginMagnetPull(lifecycle.state);
+                    insideMagnetRadius = dx * dx + dy * dy + dz * dz < magnetRadius * magnetRadius;
+                }
+
+                if (gameState.status === GameStatus.PLAYING && obj.collecting && obj.collecting > 0) {
+                    beginPickupCollect(lifecycle.state);
+                } else if (lifecycle.state.phase === 'MAGNET_PULL' && !insideMagnetRadius) {
+                    // End the visual pull when the magnet is disabled or the object exits its radius.
+                    // This branch cannot restart the pull in the same frame.
+                    endMagnetPull(lifecycle.state);
+                } else if (insideMagnetRadius && lifecycle.state.phase === 'TRACK_IDLE') {
+                    beginMagnetPull(lifecycle.state);
                 }
                 advancePickupAnimation(lifecycle.state, _delta);
                 writePickupAnimation(lifecycle.state, time, lifecycle.output);
