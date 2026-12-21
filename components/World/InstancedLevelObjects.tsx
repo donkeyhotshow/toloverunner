@@ -219,7 +219,8 @@ export const InstancedLevelObjects: React.FC<{
                     _dummy.rotation.x = Math.sin(phase * 0.5) * 0.055;
                     _dummy.rotation.z = .08;
                     _dummy.position.y += Math.sin(time * 3.1 + obj.position[2] * .24) * .072;
-                    const coinSize = Math.max(.49, .64 - Math.max(0, -worldZ - 22) * .0024);
+                    // Visual-only perspective cap; collision radius and pickup collection remain unchanged.
+                    const coinSize = Math.max(.44, .56 - Math.max(0, -worldZ - 22) * .0020);
                     _dummy.scale.setScalar(coinSize * pulse);
                     _dummy.updateMatrix();
                     coinMeshRef.current?.setMatrixAt(coinCount++, _dummy.matrix);
@@ -228,6 +229,9 @@ export const InstancedLevelObjects: React.FC<{
                     _dummy.rotation.x = .11;
                     _dummy.rotation.y = lifecycle.output.spin + i;
                     _dummy.rotation.z = Math.sin(phase * 0.6) * 0.08;
+                    // The double-helix silhouette reads oversized at close mobile perspective.
+                    // Scale only the rendered instance; gameplay radius and pickup logic are untouched.
+                    _dummy.scale.setScalar(0.72 * pulse);
                     _dummy.updateMatrix();
                     geneMeshRef.current?.setMatrixAt(geneCount++, _dummy.matrix);
                 } else if (obj.type === ObjectType.SHIELD) {
