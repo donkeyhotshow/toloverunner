@@ -16,7 +16,7 @@ export interface PickupAnimationOutput {
 }
 
 const MAX_VISUAL_DT = 0.05;
-const MAGNET_DURATION = 0.22;
+const MAGNET_RAMP_DURATION = 0.22;
 const COLLECT_DURATION = 0.28;
 
 export function createPickupAnimationState(seed: number): PickupAnimationState {
@@ -30,6 +30,14 @@ export function beginMagnetPull(state: PickupAnimationState): boolean {
   return true;
 }
 
+/** Ends a visual magnet pull when the pickup leaves the active radius. */
+export function endMagnetPull(state: PickupAnimationState): boolean {
+  if (state.phase !== 'MAGNET_PULL') return false;
+  state.phase = 'TRACK_IDLE';
+  state.elapsed = 0;
+  return true;
+}
+
 /** Idempotent guard: only the first collect can start the visual impulse. */
 export function beginPickupCollect(state: PickupAnimationState): boolean {
   if (state.phase === 'COLLECTED' || state.phase === 'POOLED') return false;
@@ -39,12 +47,9 @@ export function beginPickupCollect(state: PickupAnimationState): boolean {
 }
 
 export function advancePickupAnimation(state: PickupAnimationState, delta: number): PickupAnimationPhase {
-  if (state.phase === 'TRACK_IDLE' || state.phase === 'POOLED') return state.phase;
-  state.elapsed += Math.max(0, Math.min(MAX_VISUAL_DT, Number.isFinite(delta) ? delta : 0));
-  if (state.phase === 'MAGNET_PULL' && state.elapsed >= MAGNET_DURATION) {
-    state.phase = 'TRACK_IDLE';
-    state.elapsed = 0;
-  }
+  const safeDelta = Math.max(0, Math.min(MAX_VISUAL_DT, Number.isFinite(delta) ? delta : 0));
+  if (state.phase === 'POOLED') return state.phase;
+  state.elapsed += safeDelta;
   if (state.phase === 'COLLECTED' && state.elapsed >= COLLECT_DURATION) state.phase = 'POOLED';
   return state.phase;
 }
@@ -55,7 +60,7 @@ export function resetPickupAnimation(state: PickupAnimationState): void {
 }
 
 /** Writes deterministic visual values into caller-owned storage. */
-export function writePickupAnimation(state: PickupAnimationState, gameTime: number, output: PickupAnimationOutput): void {
+export function writePickupAnimation(state: PickupAnimationState, _gameTime: number, output: PickupAnimationOutput): void {
   output.phase = state.phase;
   output.progress = 0;
   output.bob = 0;
@@ -63,13 +68,13 @@ export function writePickupAnimation(state: PickupAnimationState, gameTime: numb
   output.squash = 1;
   output.opacity = state.phase === 'POOLED' ? 0 : 1;
   if (state.phase === 'TRACK_IDLE') {
-    const phase = gameTime * 2.8 + state.seed;
+    const phase = state.elapsed * 2.8 + state.seed;
     output.bob = Math.sin(phase) * 0.045;
-    output.spin = gameTime * 3.6 + state.seed;
+    output.spin = state.elapsed * 3.6 + state.seed;
     return;
   }
   if (state.phase === 'MAGNET_PULL') {
-    output.progress = state.elapsed / MAGNET_DURATION;
+    output.progress = Math.min(1, state.elapsed / MAGNET_RAMP_DURATION);
     output.bob = Math.sin(output.progress * Math.PI) * 0.12;
     output.spin = output.progress * 8 + state.seed;
     output.squash = 1 + Math.sin(output.progress * Math.PI) * 0.16;
