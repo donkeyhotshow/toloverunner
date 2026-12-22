@@ -51,7 +51,7 @@ export const InstancedLevelObjects: React.FC<{
 
     useEffect(() => {
         const unsubscribe = useStore.subscribe((state, previous) => {
-            if (state.status === previous.status) return;
+            if (state.status === previous.status || state.status === GameStatus.PLAYING) return;
             for (let i = 0; i < pickupLifecycle.length; i++) {
                 const lifecycle = pickupLifecycle[i]!;
                 resetPickupAnimation(lifecycle.state);
@@ -187,7 +187,7 @@ export const InstancedLevelObjects: React.FC<{
                 if (lifecycle.id !== obj.id) {
                     lifecycle.id = obj.id;
                     resetPickupAnimation(lifecycle.state);
-                    if (gameState.status === GameStatus.PLAYING) lifecycle.state.phase = 'TRACK_IDLE';
+                    lifecycle.state.phase = 'TRACK_IDLE';
                 }
                 // `collecting` remains the only collection signal. Magnet proximity is visual-only.
                 const magnetActiveForPickup = magnetRadius > 0 && playerPosition !== undefined;
