@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
@@ -16,13 +16,17 @@ export const FogMask: React.FC<FogMaskProps> = ({
   const fogRef = useRef<THREE.FogExp2>(null);
   const vignetteRef = useRef<THREE.Mesh>(null);
   const clock = useRef(new THREE.Clock());
+  // Allocate the target color when biome props change, never in the render loop.
+  const targetColor = useMemo(() => new THREE.Color(biomeColor ?? fogColor), [biomeColor, fogColor]);
+  const vignetteUniforms = useMemo(() => ({
+    uColor: { value: new THREE.Color(fogColor) },
+  }), [fogColor]);
 
   useFrame(() => {
     const time = clock.current.getElapsedTime();
     
     // Плавная смена цвета тумана при смене биома
     if (fogRef.current && biomeColor) {
-      const targetColor = new THREE.Color(biomeColor);
       fogRef.current.color.lerp(targetColor, 0.02);
     }
     
@@ -47,9 +51,7 @@ export const FogMask: React.FC<FogMaskProps> = ({
         <shaderMaterial
           transparent
           side={THREE.DoubleSide}
-          uniforms={{
-            uColor: { value: new THREE.Color(fogColor) },
-          }}
+          uniforms={vignetteUniforms}
           vertexShader={`
             varying vec2 vUv;
             void main() {
