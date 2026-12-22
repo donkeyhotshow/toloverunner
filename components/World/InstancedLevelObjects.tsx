@@ -21,7 +21,7 @@ import { safeDispose } from '../../utils/errorHandler';
 import { CurveHelper } from '../../core/utils/CurveHelper';
 import { applyWorldBending } from './WorldBendingShader';
 import { getPerformanceManager, QualityLevel } from '../../infrastructure/performance/PerformanceManager';
-import { beginMagnetPull, beginPickupCollect, createPickupAnimationState, resetPickupAnimation, advancePickupAnimation, writePickupAnimation, type PickupAnimationOutput } from '../../core/visual/pickupAnimationState';
+import { beginMagnetPull, endMagnetPull, beginPickupCollect, createPickupAnimationState, resetPickupAnimation, advancePickupAnimation, writePickupAnimation, type PickupAnimationOutput } from '../../core/visual/pickupAnimationState';
 
 export const InstancedLevelObjects: React.FC<{
     pickupsRef: React.MutableRefObject<GameObject[]>;
@@ -190,13 +190,23 @@ export const InstancedLevelObjects: React.FC<{
                     lifecycle.state.phase = 'TRACK_IDLE';
                 }
                 // `collecting` remains the only collection signal. Magnet proximity is visual-only.
-                if (gameState.status === GameStatus.PLAYING && obj.collecting && obj.collecting > 0) {
-                    beginPickupCollect(lifecycle.state);
-                } else if (magnetRadius > 0 && playerPosition && lifecycle.state.phase === 'TRACK_IDLE') {
+                const magnetActiveForPickup = magnetRadius > 0 && playerPosition !== undefined;
+                let insideMagnetRadius = false;
+                if (magnetActiveForPickup) {
                     const dx = playerPosition[0] - obj.position[0];
                     const dy = playerPosition[1] - obj.position[1];
                     const dz = -(obj.position[2] + totalDist);
-                    if (dx * dx + dy * dy + dz * dz < magnetRadius * magnetRadius) beginMagnetPull(lifecycle.state);
+                    insideMagnetRadius = dx * dx + dy * dy + dz * dz < magnetRadius * magnetRadius;
+                }
+
+                if (gameState.status === GameStatus.PLAYING && obj.collecting && obj.collecting > 0) {
+                    beginPickupCollect(lifecycle.state);
+                } else if (lifecycle.state.phase === 'MAGNET_PULL' && !insideMagnetRadius) {
+                    // End the visual pull when the magnet is disabled or the object exits its radius.
+                    // This branch cannot restart the pull in the same frame.
+                    endMagnetPull(lifecycle.state);
+                } else if (insideMagnetRadius && lifecycle.state.phase === 'TRACK_IDLE') {
+                    beginMagnetPull(lifecycle.state);
                 }
                 advancePickupAnimation(lifecycle.state, _delta);
                 writePickupAnimation(lifecycle.state, time, lifecycle.output);
@@ -209,7 +219,7 @@ export const InstancedLevelObjects: React.FC<{
                 const curve = CurveHelper.getCurveAt(worldZ);
 
                 _dummy.position.set(curve.x + obj.position[0], obj.position[1] + (obj.type === ObjectType.COIN ? .16 : .43), worldZ);
-                const phase = time * 3.6 + i * 0.73 + obj.position[2] * 0.08;
+                const phase = lifecycle.state.elapsed * 3.6 + lifecycle.state.seed + obj.position[2] * 0.08;
                 const pulse = (1.0 + Math.sin(phase) * 0.09) * lifecycle.output.squash * lifecycle.output.opacity;
                 _dummy.position.y += lifecycle.output.bob + Math.sin(phase * 0.72) * (obj.type === ObjectType.COIN ? 0.035 : 0.085);
                 _dummy.scale.setScalar(pulse);
@@ -221,9 +231,11 @@ export const InstancedLevelObjects: React.FC<{
                     _dummy.rotation.y = lifecycle.output.spin + obj.position[2] * .075;
                     _dummy.rotation.x = Math.sin(phase * 0.5) * 0.055;
                     _dummy.rotation.z = .08;
-                    _dummy.position.y += Math.sin(time * 3.1 + obj.position[2] * .24) * .072;
-                    const coinSize = Math.max(.49, .64 - Math.max(0, -worldZ - 22) * .0024);
-                    _dummy.scale.setScalar(coinSize * pulse);
+                    _dummy.position.y += Math.sin(lifecycle.state.elapsed * 3.1 + lifecycle.state.seed + obj.position[2] * .24) * .072;
+                    // Visual-only perspective cap; collision radius and pickup collection remain unchanged.
+                    const coinSize = Math.max(.44, .56 - Math.max(0, -worldZ - 22) * .0020);
+                    // Keep the coin's face readable while applying a restrained vertical squash/stretch.
+                    _dummy.scale.set(coinSize * pulse, coinSize * pulse * (0.82 + lifecycle.output.squash * 0.18), coinSize * pulse);
                     _dummy.updateMatrix();
                     coinMeshRef.current?.setMatrixAt(coinCount++, _dummy.matrix);
                 } else if (obj.type === ObjectType.GENE || obj.type === ObjectType.DNA_HELIX) {
@@ -231,6 +243,9 @@ export const InstancedLevelObjects: React.FC<{
                     _dummy.rotation.x = .11;
                     _dummy.rotation.y = lifecycle.output.spin + i;
                     _dummy.rotation.z = Math.sin(phase * 0.6) * 0.08;
+                    // The double-helix silhouette reads oversized at close mobile perspective.
+                    // Scale only the rendered instance; gameplay radius and pickup logic are untouched.
+                    _dummy.scale.setScalar(0.72 * pulse);
                     _dummy.updateMatrix();
                     geneMeshRef.current?.setMatrixAt(geneCount++, _dummy.matrix);
                 } else if (obj.type === ObjectType.SHIELD) {
