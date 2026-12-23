@@ -69,6 +69,7 @@ export function ComicMoments() {
 
     useEffect(() => {
         let lastAside = -Infinity;
+        let lastPerfectToastAt = -Infinity;
         let current: Kind | null = null;
         let timer: ReturnType<typeof setTimeout> | undefined;
 

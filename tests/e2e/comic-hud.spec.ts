@@ -126,7 +126,7 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     }));
     expect(result.content).toBe('Бац! −1 життя');
     expect(result.duration).toBe('0.78s');
-    // The visual deadline is 2.2s; removal can wait for a busy main thread.
+    // The visual deadline is 0.78s; removal can wait for a busy main thread.
     expect(result.endsHidden).toBe(true);
 });
 
