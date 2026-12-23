@@ -6,7 +6,6 @@
  */
 
 import { alignLifecycleSlot } from '../../core/visual/pickupLifecycleSlots';
-import { coinPerspectiveScale } from '../../core/visual/coinPerspectiveScale';
 import React, { useRef, useMemo, useEffect } from 'react';
 import { Color, MeshBasicMaterial, Object3D, MeshToonMaterial, TorusGeometry } from 'three';
 import { InstancedMesh } from 'three';
@@ -48,7 +47,7 @@ export const InstancedLevelObjects: React.FC<{
     const pickupLifecycle = useMemo(() => Array.from({ length: MAX_COUNT }, (_, index) => ({
         id: '',
         state: createPickupAnimationState(index * 0.73),
-        output: { phase: 'TRACK_IDLE' as const, progress: 0, bob: 0, spin: 0, squash: 1, opacity: 1 } as PickupAnimationOutput,
+        output: { phase: 'TRACK_IDLE' as const, progress: 0, bob: 0, depth: 0, spin: 0, squash: 1, opacity: 1 } as PickupAnimationOutput,
     })), [MAX_COUNT]);
 
     useEffect(() => {
@@ -225,7 +224,7 @@ export const InstancedLevelObjects: React.FC<{
 
                 const curve = CurveHelper.getCurveAt(worldZ);
 
-                _dummy.position.set(curve.x + obj.position[0], obj.position[1] + (obj.type === ObjectType.COIN ? .16 : .43), worldZ);
+                _dummy.position.set(curve.x + obj.position[0], obj.position[1] + (obj.type === ObjectType.COIN ? .16 : .43), worldZ + lifecycle.output.depth);
                 const phase = lifecycle.state.elapsed * 3.6 + lifecycle.state.seed + obj.position[2] * 0.08;
                 const pulse = (1.0 + Math.sin(phase) * 0.09) * lifecycle.output.squash * lifecycle.output.opacity;
                 _dummy.position.y += lifecycle.output.bob + Math.sin(phase * 0.72) * (obj.type === ObjectType.COIN ? 0.035 : 0.085);
@@ -239,8 +238,8 @@ export const InstancedLevelObjects: React.FC<{
                     _dummy.rotation.x = Math.sin(phase * 0.5) * 0.055;
                     _dummy.rotation.z = .08;
                     _dummy.position.y += Math.sin(lifecycle.state.elapsed * 3.1 + lifecycle.state.seed + obj.position[2] * .24) * .072;
-                    // Visual-only perspective + lateral edge cap; collision radius and pickup collection remain unchanged.
-                    const coinSize = coinPerspectiveScale(worldZ, obj.position[0]);
+                    // Visual-only perspective cap; collision radius and pickup collection remain unchanged.
+                    const coinSize = Math.max(.40, .48 - Math.max(0, -worldZ - 22) * .0017);
                     // Keep the coin's face readable while applying a restrained vertical squash/stretch.
                     _dummy.scale.set(coinSize * pulse, coinSize * pulse * (0.82 + lifecycle.output.squash * 0.18), coinSize * pulse);
                     _dummy.updateMatrix();
