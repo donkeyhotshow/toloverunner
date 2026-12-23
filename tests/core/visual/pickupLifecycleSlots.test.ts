@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alignLifecycleSlot } from './pickupLifecycleSlots';
+import { alignLifecycleSlot } from '../../../core/visual/pickupLifecycleSlots';
 
 const mk = (ids: string[]) => ids.map(id => ({ id, tag: `state-${id}` }));
 
