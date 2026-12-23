@@ -137,7 +137,7 @@ test('zen mode toggle has an accessible name matching its visible label', async 
 });
 
 
-test('390px HUD keeps score multiplier and coin reward feedback separate', async ({ page }) => {
+test('390px HUD keeps score multiplier and coin reward feedback separate', async ({ page }, info) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openRunner(page);
     await startRun(page);
@@ -171,6 +171,8 @@ test('390px HUD keeps score multiplier and coin reward feedback separate', async
     expect(multiplierBox!.y + multiplierBox!.height).toBeLessThanOrEqual(feedbackBox!.y + 1);
     expect(feedbackBox!.x).toBeGreaterThanOrEqual(panelBox!.x);
     expect(feedbackBox!.x + feedbackBox!.width).toBeLessThanOrEqual(panelBox!.x + panelBox!.width + 1);
+
+    await page.screenshot({ path: info.outputPath('hud-390-feedback.png') });
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect.poll(() => feedback.evaluate(element => getComputedStyle(element).animationName)).toBe('none');
