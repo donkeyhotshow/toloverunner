@@ -805,6 +805,7 @@
 
 /* Keep large coin rewards inside the score card without widening its currency row. */
 .strip-coin-count {
+  position: relative;
   padding-right: 38px;
 }
 .strip-coin-count > span {
