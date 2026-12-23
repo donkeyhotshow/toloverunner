@@ -2,7 +2,7 @@ import { devices, expect, test } from '@playwright/test';
 import type { GameState } from '../../store/storeTypes';
 import { openRunner, startRun, state } from './support';
 
-type QAWindow = Window & { __TOLOVERUNNER_STORE__: { getState: () => GameState } };
+type QAWindow = Window & { __TOLOVERUNNER_STORE__: { getState: () => GameState; setState: (state: Partial<GameState>) => void } };
 
 test.use({ ...devices['iPhone 13'], defaultBrowserType: 'chromium', video: 'off', deviceScaleFactor: 1, viewport: { width: 320, height: 650 } });
 
@@ -134,4 +134,66 @@ test('zen mode toggle has an accessible name matching its visible label', async 
     const toggle = page.getByRole('button', { name: 'Без інтерфейсу' });
     await expect(toggle).toBeVisible();
     await expect(toggle).toContainText('Без інтерфейсу');
+});
+
+
+test('390px HUD keeps score multiplier and coin reward feedback separate', async ({ page }, info) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRunner(page);
+    await startRun(page);
+
+    await page.evaluate(() => {
+        const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
+        // Freeze the simulation, then use the real store action so React owns the feedback node.
+        store.getState().setStatus('PAUSED' as GameState['status']);
+        store.setState({
+            combo: 190,
+            genesCollected: 1234,
+            lastCollectTime: 0,
+            gameClock: 10,
+            comboEventTimer: 0,
+            perfectZoneTimer: 0,
+        });
+        store.getState().collectCoin(98); // 98 × 39 = 3822
+    });
+
+    // Pausing fades the whole HUD layer to visibility:hidden, so assert layout/animation
+    // (not Playwright "visible"), and read everything in ONE synchronous evaluate: the
+    // feedback node is removed 720 ms after the event, so separate polls race with it.
+    const readFeedback = () => page.evaluate(() => {
+        const box = (id: string) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect() ?? null;
+        const feedback = document.querySelector('[data-testid="coin-feedback"]');
+        const m = box('score-multiplier'), f = box('coin-feedback'), p = box('score-panel');
+        return {
+            text: feedback?.textContent ?? null,
+            animationName: feedback ? getComputedStyle(feedback).animationName : null,
+            multiplierText: document.querySelector('[data-testid="score-multiplier"]')?.textContent ?? null,
+            multiplierBottom: m ? m.bottom : null,
+            feedbackTop: f ? f.top : null,
+            feedbackLeft: f ? f.left : null,
+            feedbackRight: f ? f.right : null,
+            panelLeft: p ? p.left : null,
+            panelRight: p ? p.right : null,
+        };
+    });
+    const collect = () => page.evaluate(() => {
+        const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
+        store.setState({ combo: 190, lastCollectTime: 0, gameClock: 10, comboEventTimer: 0 });
+        store.getState().collectCoin(98);
+    });
+
+    await expect(page.getByTestId('coin-feedback')).toHaveText('+3822');
+    const motion = await readFeedback();
+    expect(motion.multiplierText).toBe('×39');
+    expect(motion.animationName).toBe('strip-coin-inline-rise');
+    expect(motion.multiplierBottom).not.toBeNull();
+    expect(motion.feedbackTop).not.toBeNull();
+    expect(motion.multiplierBottom!).toBeLessThanOrEqual(motion.feedbackTop! + 1);
+    expect(motion.feedbackLeft!).toBeGreaterThanOrEqual(motion.panelLeft!);
+    expect(motion.feedbackRight!).toBeLessThanOrEqual(motion.panelRight! + 1);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await collect();
+    await expect(page.getByTestId('coin-feedback')).toHaveText(/^\+\d+$/);
+    expect((await readFeedback()).animationName).toBe('none');
 });

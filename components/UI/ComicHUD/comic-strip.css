@@ -730,3 +730,37 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+
+/* Keep coin reward feedback in its own currency row; never cover the multiplier. */
+.strip-coin-count .strip-coin-feedback {
+  position: relative;
+  inset: auto;
+  display: inline-block;
+  flex: 0 0 auto;
+  margin-left: 4px;
+  max-width: none;
+  overflow: visible;
+  color: #1f7655;
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 950;
+  white-space: nowrap;
+  text-overflow: clip;
+  z-index: auto;
+  animation: strip-coin-inline-rise .72s cubic-bezier(.2,.8,.25,1) both;
+}
+@keyframes strip-coin-inline-rise {
+  0% { opacity: 0; transform: translateY(3px) scale(.86); }
+  18% { opacity: 1; transform: translateY(0) scale(1.03); }
+  100% { opacity: 0; transform: translateY(-2px) scale(.96); }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .strip-coin-count .strip-coin-feedback {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

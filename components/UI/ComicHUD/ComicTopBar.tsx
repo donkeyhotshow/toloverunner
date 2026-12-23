@@ -18,8 +18,18 @@ function CoinCollectionFeedback() {
         });
     }, []);
 
+    // Remove the inline feedback after its visual lifetime so it cannot reserve
+    // horizontal space after becoming transparent.
+    useEffect(() => {
+        if (!pulse) return undefined;
+        const timeout = window.setTimeout(() => {
+            setPulse(current => current?.key === pulse.key ? null : current);
+        }, 720);
+        return () => window.clearTimeout(timeout);
+    }, [pulse]);
+
     if (!pulse) return null;
-    return <span key={pulse.key} className="strip-coin-feedback" aria-live="polite">+{pulse.points}</span>;
+    return <span key={pulse.key} data-testid="coin-feedback" className="strip-coin-feedback" aria-live="polite">+{pulse.points}</span>;
 }
 
 export function RunnerPauseButton({ minimal = false }: { minimal?: boolean }) {

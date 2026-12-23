@@ -250,7 +250,7 @@ const AppContent: React.FC = () => {
                   canvas.addEventListener('webglcontextrestored', handleContextRestored, false);
                 }
 
-                scene.background = new THREE.Color('#1a0515'); // Dark organic purple
+                scene.background = new THREE.Color('#29182c'); // Match horizon fog; avoid a dark disk at the open tunnel end
                 // Keep the atmospheric fade behind the adaptive culling horizon.
                 // This avoids a hard wall of fog and leaves room for distant silhouettes.
                 scene.fog = new THREE.Fog('#29182c', 46, 250);
