@@ -13,7 +13,7 @@ describe('pickup animation lifecycle', () => {
   it('keeps a deterministic track cycle in idle', () => {
     const a = createPickupAnimationState(7);
     const b = createPickupAnimationState(7);
-    const outA = { phase: a.phase, progress: 0, bob: 0, spin: 0, squash: 1, opacity: 1 };
+    const outA = { phase: a.phase, progress: 0, bob: 0, depth: 0, spin: 0, squash: 1, opacity: 1 };
     const outB = { ...outA };
     advancePickupAnimation(a, 0.05);
     advancePickupAnimation(b, 0.05);
@@ -21,6 +21,7 @@ describe('pickup animation lifecycle', () => {
     writePickupAnimation(b, 999, outB);
     expect(outA).toEqual(outB);
     expect(outA.opacity).toBe(1);
+    expect(outA.depth).toBe(0);
   });
 
   it('clamps idle time to 50ms and ignores invalid frame deltas', () => {
@@ -81,6 +82,7 @@ describe('pickup animation lifecycle', () => {
     expect(output.phase).toBe('COLLECTED');
     expect(output.squash).toBeLessThan(1);
     expect(output.opacity).toBeLessThan(1);
+    expect(output.depth).toBeGreaterThan(0);
     advancePickupAnimation(state, 0.05);
     writePickupAnimation(state, 1, output);
     expect(output.squash).toBeLessThan(0.8);
@@ -98,7 +100,7 @@ describe('pickup animation lifecycle', () => {
     resetPickupAnimation(state);
     const output = { phase: state.phase, progress: 1, bob: 1, spin: 1, squash: 2, opacity: 1 };
     writePickupAnimation(state, 4, output);
-    expect(output).toEqual({ phase: 'POOLED', progress: 0, bob: 0, spin: 0, squash: 1, opacity: 0 });
+    expect(output).toEqual({ phase: 'POOLED', progress: 0, bob: 0, depth: 0, spin: 0, squash: 1, opacity: 0 });
   });
 
   it('cleans up immediately when reset interrupts the collect phase', () => {
