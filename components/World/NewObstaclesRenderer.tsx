@@ -12,7 +12,7 @@ import { createComicVirus } from './comicVirusGeometry';
 import { ROAD_SURFACE_Y } from './trackLayout';
 import { RUNNER_HAZARDS } from '../../core/physics/runnerHazards';
 import { applyCellInk } from './shaders/inkTexture';
-import { hazardBreath, JUMP_SPIKE_COLOR, VIRUS_STYLES, type VirusStyle } from './organicCourse';
+import { hazardBreath, hazardVisualScale, JUMP_SPIKE_COLOR, VIRUS_STYLES, type VirusStyle } from './organicCourse';
 
 interface Props {
   objectsRef: React.MutableRefObject<GameObject[]>;
@@ -186,7 +186,8 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
           z
         );
         const squash = 1 + Math.sin(time * 2.15 + phase) * 0.025 * motionFactor;
-        dummy.scale.set(width * squash, height * breath / squash, style.halfDepth * 2 * squash);
+        const perspectiveScale = hazardVisualScale(z);
+        dummy.scale.set(width * squash * perspectiveScale, height * breath / squash * perspectiveScale, style.halfDepth * 2 * squash * perspectiveScale);
         dummy.rotation.set(
           Math.sin(time * 0.7 + phase) * 0.025 * motionFactor,
           Math.sin(time * 0.55 + phase) * (kind === 'dodge' ? 0.09 : 0.045) * motionFactor,
