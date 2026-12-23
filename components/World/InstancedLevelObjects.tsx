@@ -6,6 +6,7 @@
  */
 
 import { alignLifecycleSlot } from '../../core/visual/pickupLifecycleSlots';
+import { coinPerspectiveScale } from '../../core/visual/coinPerspectiveScale';
 import React, { useRef, useMemo, useEffect } from 'react';
 import { Color, MeshBasicMaterial, Object3D, MeshToonMaterial, TorusGeometry } from 'three';
 import { InstancedMesh } from 'three';
@@ -238,8 +239,8 @@ export const InstancedLevelObjects: React.FC<{
                     _dummy.rotation.x = Math.sin(phase * 0.5) * 0.055;
                     _dummy.rotation.z = .08;
                     _dummy.position.y += Math.sin(lifecycle.state.elapsed * 3.1 + lifecycle.state.seed + obj.position[2] * .24) * .072;
-                    // Visual-only perspective cap; collision radius and pickup collection remain unchanged.
-                    const coinSize = Math.max(.40, .48 - Math.max(0, -worldZ - 22) * .0017);
+                    // Visual-only perspective + lateral edge cap; collision radius and pickup collection remain unchanged.
+                    const coinSize = coinPerspectiveScale(worldZ, obj.position[0]);
                     // Keep the coin's face readable while applying a restrained vertical squash/stretch.
                     _dummy.scale.set(coinSize * pulse, coinSize * pulse * (0.82 + lifecycle.output.squash * 0.18), coinSize * pulse);
                     _dummy.updateMatrix();
