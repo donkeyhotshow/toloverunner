@@ -13,7 +13,7 @@ describe('pickup animation lifecycle', () => {
   it('keeps a deterministic track cycle in idle', () => {
     const a = createPickupAnimationState(7);
     const b = createPickupAnimationState(7);
-    const outA = { phase: a.phase, progress: 0, bob: 0, spin: 0, squash: 1, opacity: 1 };
+    const outA = { phase: a.phase, progress: 0, bob: 0, depth: 0, spin: 0, squash: 1, opacity: 1 };
     const outB = { ...outA };
     advancePickupAnimation(a, 0.05);
     advancePickupAnimation(b, 0.05);
