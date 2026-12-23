@@ -171,4 +171,7 @@ test('390px HUD keeps score multiplier and coin reward feedback separate', async
     expect(multiplierBox!.y + multiplierBox!.height).toBeLessThanOrEqual(feedbackBox!.y + 1);
     expect(feedbackBox!.x).toBeGreaterThanOrEqual(panelBox!.x);
     expect(feedbackBox!.x + feedbackBox!.width).toBeLessThanOrEqual(panelBox!.x + panelBox!.width + 1);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect.poll(() => feedback.evaluate(element => getComputedStyle(element).animationName)).toBe('none');
 });
