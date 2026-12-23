@@ -233,7 +233,7 @@ export const InstancedLevelObjects: React.FC<{
                     _dummy.rotation.z = .08;
                     _dummy.position.y += Math.sin(lifecycle.state.elapsed * 3.1 + lifecycle.state.seed + obj.position[2] * .24) * .072;
                     // Visual-only perspective cap; collision radius and pickup collection remain unchanged.
-                    const coinSize = Math.max(.44, .56 - Math.max(0, -worldZ - 22) * .0020);
+                    const coinSize = Math.max(.40, .48 - Math.max(0, -worldZ - 22) * .0017);
                     // Keep the coin's face readable while applying a restrained vertical squash/stretch.
                     _dummy.scale.set(coinSize * pulse, coinSize * pulse * (0.82 + lifecycle.output.squash * 0.18), coinSize * pulse);
                     _dummy.updateMatrix();
