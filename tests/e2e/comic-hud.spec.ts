@@ -55,7 +55,6 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     await expect(combo).toContainText('188 комбо');
     await expect(combo).not.toContainText(/×\d+/);
     const scoreBox = (await score.boundingBox())!;
-    expect(scoreBox.width).toBeGreaterThanOrEqual(120);
     const multiplierBox = (await scoreMultiplier.boundingBox())!;
     expect(multiplierBox.y).toBeGreaterThan(scoreBox.y + scoreBox.height - 1);
     await expect(scorePanel.getByTestId('score-multiplier')).toBeVisible();

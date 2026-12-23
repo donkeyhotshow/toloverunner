@@ -174,8 +174,7 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         const style = VIRUS_STYLES[kind];
         const width = obj.width && obj.width > 0 ? obj.width : style.width;
         const height = obj.height && obj.height > 0 ? obj.height : style.height;
-        // Breathing never widens or raises the collision silhouette. The
-        // lower edge of the floating ciliate stays exactly at its clearance.
+        // The floating ciliate keeps its lower edge at the configured clearance.
         const breath = hazardBreath(kind, time, obj.id.length * .23 + obj.position[2] * .31, motion.matches);
         // Keep the visual body rounded: breathing is a uniform contraction, never a
         // width expansion paired with a vertical squash. Low-profile art gets extra

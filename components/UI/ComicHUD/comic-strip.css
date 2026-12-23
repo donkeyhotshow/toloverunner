@@ -840,31 +840,3 @@
   .strip-coin-count > span { max-width: calc(100% - 34px); }
   .strip-coin-count .strip-coin-feedback { min-width: 27px; max-width: 31px; font-size: 7px; }
 }
-
-/* Mobile readability: reserve a little more room for score multipliers and rewards,
-   and keep the opening card clear of transient iOS system banners. */
-@media (max-width: 619px) {
-  .strip-hud {
-    grid-template-columns: 124px minmax(0, 1fr) 44px;
-  }
-  .strip-score {
-    width: 124px;
-    min-width: 124px;
-    max-width: 124px;
-  }
-  .strip-coin-count {
-    padding-right: 44px;
-  }
-  .strip-coin-count > span {
-    max-width: calc(100% - 44px);
-  }
-  .strip-coin-count .strip-coin-feedback {
-    min-width: 40px;
-    max-width: 40px;
-    font-size: 9px;
-    overflow: visible;
-  }
-  .runner-start-card {
-    top: calc(max(148px, env(safe-area-inset-top, 0px) + 132px) + min(4dvh, 24px));
-  }
-}
