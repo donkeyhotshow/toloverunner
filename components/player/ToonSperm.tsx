@@ -93,7 +93,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
   const tailGeo = useMemo(() => createTailGeometry(), []);
 
   const toonGradient = useMemo(() => {
-    const texture = new THREE.DataTexture(new Uint8Array([82, 82, 82, 255, 155, 155, 155, 255, 249, 249, 249, 255]), 3, 1, THREE.RGBAFormat);
+    const texture = new THREE.DataTexture(new Uint8Array([150, 150, 150, 255, 218, 218, 218, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
     texture.minFilter = THREE.NearestFilter;
     texture.magFilter = THREE.NearestFilter;
     texture.generateMipmaps = false;
@@ -103,8 +103,8 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
   const bodyMat = useMemo(() => new THREE.MeshToonMaterial({
     color: '#FFFFFF',
     gradientMap: toonGradient,
-    emissive: '#8498BC',
-    emissiveIntensity: 0.25,
+    emissive: '#B7D8E8',
+    emissiveIntensity: 0.34,
   }), [toonGradient]);
 
   const stripeGeo = useMemo(() => new THREE.SphereGeometry(1, 16, 10), []);
