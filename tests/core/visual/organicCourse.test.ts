@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { INTRO_END } from "../../../components/System/IntroCourse";
+import { RUNNER_HAZARDS } from '../../../core/physics/runnerHazards';
 import { EGG_START_DISTANCE, distantEggZ, hazardVisualHeight, hazardVisualScale } from '../../../components/World/organicCourse';
 import { createComicVirus } from '../../../components/World/comicVirusGeometry';
 import { ProceduralSystem } from '../../../components/System/Procedural';
