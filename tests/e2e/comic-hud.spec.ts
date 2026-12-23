@@ -94,7 +94,7 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     }, { timeout: 5000, intervals: [16, 16, 32, 50] }).toBe(true);
     const comicPanel = captured as unknown as { text: string; x: number; width: number };
     expect(comicPanel.text).toMatch(/Турбо|обмеження швидкості|форсаж|Гальма|біохімічний|Вчасно!/);
-    expect(comicPanel.width).toBeGreaterThan(200);
+    expect(comicPanel.width).toBeLessThanOrEqual(280);\n    expect(comicPanel.width).toBeGreaterThan(200);
     expect(comicPanel.x).toBeGreaterThanOrEqual(0);
     expect(comicPanel.x + comicPanel.width).toBeLessThanOrEqual(320);
 
@@ -124,7 +124,7 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
         store.getState().takeDamage();
     }));
     expect(result.content).toBe('Бац! −1 життя');
-    expect(result.duration).toBe('2.2s');
+    expect(result.duration).toBe('0.78s');
     // The visual deadline is 2.2s; removal can wait for a busy main thread.
     expect(result.endsHidden).toBe(true);
 });
@@ -196,4 +196,15 @@ test('390px HUD keeps score multiplier and coin reward feedback separate', async
     await collect();
     await expect(page.getByTestId('coin-feedback')).toHaveText(/^\+\d+$/);
     expect((await readFeedback()).animationName).toBe('none');
+});
+
+
+test('countdown stays below the mobile safe-area and system-banner region', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRunner(page);
+    await page.getByTestId('start-button').tap();
+    const countdown = page.getByTestId('countdown');
+    await expect(countdown).toBeVisible();
+    const top = await countdown.evaluate(element => element.getBoundingClientRect().top);
+    expect(top).toBeGreaterThanOrEqual(112);
 });

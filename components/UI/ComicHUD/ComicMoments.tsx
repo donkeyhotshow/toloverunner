@@ -3,7 +3,7 @@ import { useStore } from '../../../store';
 import { eventBus } from '../../../utils/eventBus';
 import { GameStatus } from '../../../types';
 
-const CALLOUT_MS = 1000;
+const CALLOUT_MS = 820;\nconst PERFECT_TOAST_COOLDOWN_SECONDS = 3.5;
 type Kind = 'aside' | 'timing' | 'impact' | 'record';
 const priority: Record<Kind, number> = { aside: 0, timing: 1, impact: 2, record: 3 };
 
@@ -36,29 +36,29 @@ const jokes = {
 
 const eventLines = {
     obstacle_wave: [
-        'Хвиля перешкод! Зміни смугу!',
-        'Перешкоди наступають з усіх боків!',
-        'Не стій на місці — хвиля вже тут!',
+        'Хвиля перешкод!',
+        'Зміни смугу!',
+        'Увага: перешкоди!',
     ],
     perfect_zone: [
-        'Ідеальна зона! Збирай усе на маршруті!',
-        'Точність винагороджується. Не збавляй темп!',
-        'Чистий маршрут — подвійна концентрація!',
+        'Ідеальна зона!',
+        'Точність — це бонус!',
+        'Чистий маршрут!',
     ],
     combo_multiplier: [
-        'Комбо-бонус активний! Не переривай серію!',
-        'Множник росте. Тримай ритм!',
-        'Кожен наступний рух має значення!',
+        'Комбо активне!',
+        'Множник зростає!',
+        'Тримай серію!',
     ],
     speed_boost: [
-        'Нітро активовано! Тримайся!',
-        'Швидкість зростає. Реакція — теж!',
-        'Форсаж! Дивись уперед!',
+        'Нітро активовано!',
+        'Швидкість зростає!',
+        'Форсаж!',
     ],
     coin_rain: [
-        'Грошовий дощ? Ні, генетичний!',
-        'Збирай усе — магніт допоможе!',
-        'Ресурси летять просто в руки!',
+        'Генетичний дощ!',
+        'Збирай усе!',
+        'Ресурси на маршруті!',
     ],
 } as const;
 
@@ -93,7 +93,10 @@ export function ComicMoments() {
                 if (type === 'magnet' || type === 'shield') aside(type);
             }),
             eventBus.on('player:perfect', ({ bonus }) => {
-                if (useStore.getState().showPopups && bonus > 0) show('timing', `Вчасно! +${bonus}`);
+                const { showPopups, gameClock } = useStore.getState();
+                if (!showPopups || bonus <= 0 || gameClock - lastPerfectToastAt < PERFECT_TOAST_COOLDOWN_SECONDS) return;
+                lastPerfectToastAt = gameClock;
+                show('timing', `Вчасно! +${bonus}`);
             }),
             eventBus.on('game:dynamic-event', ({ type, intensity }) => {
                 if (!useStore.getState().showPopups) return;
