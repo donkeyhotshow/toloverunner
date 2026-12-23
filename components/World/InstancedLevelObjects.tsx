@@ -5,6 +5,7 @@
  * InstancedLevelObjects - High quality instanced objects with better materials and animations
  */
 
+import { alignLifecycleSlot } from '../../core/visual/pickupLifecycleSlots';
 import React, { useRef, useMemo, useEffect } from 'react';
 import { Color, MeshBasicMaterial, Object3D, MeshToonMaterial, TorusGeometry } from 'three';
 import { InstancedMesh } from 'three';
@@ -176,7 +177,12 @@ export const InstancedLevelObjects: React.FC<{
 
             for (let i = 0; i < pickups.length; i++) {
                 const obj = pickups[i];
-                const lifecycle = pickupLifecycle[i % MAX_COUNT]!;
+                const slotIndex = i % MAX_COUNT;
+                // The packed pickup list shifts down when earlier pickups are released, so the
+                // lifecycle slot must follow the object id, not its array index. Swap the slot that
+                // already holds this id into place (no allocation) so mid-collect animations survive.
+                if (obj && obj.active) alignLifecycleSlot(pickupLifecycle, slotIndex, obj.id);
+                const lifecycle = pickupLifecycle[slotIndex]!;
                 if (!obj || !obj.active) {
                     if (lifecycle.id) {
                         resetPickupAnimation(lifecycle.state);
