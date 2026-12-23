@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import { useStore } from '../../store';
 import { visualDelta } from '../../utils/visualTime';
 import { GameStatus } from '../../types';
+import { useBiomeTransition } from '../../hooks/useBiomeManager';
 
 /**
  * ParallaxTunnel — Cartoon intestine tunnel with UV-scroll (no mesh movement)
