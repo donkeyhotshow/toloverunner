@@ -94,7 +94,8 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     }, { timeout: 5000, intervals: [16, 16, 32, 50] }).toBe(true);
     const comicPanel = captured as unknown as { text: string; x: number; width: number };
     expect(comicPanel.text).toMatch(/Турбо|обмеження швидкості|форсаж|Гальма|біохімічний|Вчасно!/);
-    expect(comicPanel.width).toBeLessThanOrEqual(280);\n    expect(comicPanel.width).toBeGreaterThan(200);
+    expect(comicPanel.width).toBeLessThanOrEqual(280);
+    expect(comicPanel.width).toBeGreaterThan(200);
     expect(comicPanel.x).toBeGreaterThanOrEqual(0);
     expect(comicPanel.x + comicPanel.width).toBeLessThanOrEqual(320);
 

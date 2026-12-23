@@ -3,7 +3,8 @@ import { useStore } from '../../../store';
 import { eventBus } from '../../../utils/eventBus';
 import { GameStatus } from '../../../types';
 
-const CALLOUT_MS = 820;\nconst PERFECT_TOAST_COOLDOWN_SECONDS = 3.5;
+const CALLOUT_MS = 820;
+const PERFECT_TOAST_COOLDOWN_SECONDS = 3.5;
 type Kind = 'aside' | 'timing' | 'impact' | 'record';
 const priority: Record<Kind, number> = { aside: 0, timing: 1, impact: 2, record: 3 };
 
