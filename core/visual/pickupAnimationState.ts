@@ -10,6 +10,7 @@ export interface PickupAnimationOutput {
   phase: PickupAnimationPhase;
   progress: number;
   bob: number;
+  depth: number;
   spin: number;
   squash: number;
   opacity: number;
@@ -64,6 +65,7 @@ export function writePickupAnimation(state: PickupAnimationState, _gameTime: num
   output.phase = state.phase;
   output.progress = 0;
   output.bob = 0;
+  output.depth = 0;
   output.spin = 0;
   output.squash = 1;
   output.opacity = state.phase === 'POOLED' ? 0 : 1;
@@ -83,7 +85,8 @@ export function writePickupAnimation(state: PickupAnimationState, _gameTime: num
   if (state.phase === 'COLLECTED') {
     output.progress = Math.min(1, state.elapsed / COLLECT_DURATION);
     const pulse = Math.sin(output.progress * Math.PI);
-    output.bob = pulse * 0.16;
+    output.bob = pulse * 0.30;
+    output.depth = output.progress * 0.72;
     output.spin = state.seed + output.progress * 14;
     // Collapse toward zero while fading so collected instances cannot linger
     // inside the player silhouette or camera near plane.

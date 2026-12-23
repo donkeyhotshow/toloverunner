@@ -60,9 +60,9 @@ export const Player: React.FC<PlayerProps> = ({
           <torusGeometry args={[0.72, 0.045, 8, 28]} />
           <meshBasicMaterial color="#d27aff" transparent opacity={0.85} depthWrite={false} />
         </mesh>}
-        {nitroTimer > 0 && <mesh rotation={[0, 0, Math.PI / 2]} userData={{ powerupType: 'nitro' }}>
-          <torusGeometry args={[0.79, 0.055, 8, 28]} />
-          <meshBasicMaterial color="#ffb52e" transparent opacity={0.9} depthWrite={false} />
+        {nitroTimer > 0 && <mesh position={[0, 0.56, 0.02]} rotation={[Math.PI / 2, 0, 0]} userData={{ powerupType: 'nitro' }}>
+          <torusGeometry args={[0.69, 0.026, 6, 40]} />
+          <meshBasicMaterial color="#ffb52e" transparent opacity={0.62} depthWrite={false} />
         </mesh>}
       </group>
     </group>
