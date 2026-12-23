@@ -157,28 +157,43 @@ test('390px HUD keeps score multiplier and coin reward feedback separate', async
         store.getState().collectCoin(98); // 98 × 39 = 3822
     });
 
-    const multiplier = page.getByTestId('score-multiplier');
-    const feedback = page.getByTestId('coin-feedback');
-    const panel = page.getByTestId('score-panel');
-    await expect(multiplier).toHaveText('×39');
-    await expect(feedback).toHaveText('+3822');
-    await expect(feedback).toBeVisible();
-    // The real event drives the entrance animation; capture while the reward is visible.
-    await expect.poll(() => feedback.evaluate(element => getComputedStyle(element).animationName)).toBe('strip-coin-inline-rise');
-    await page.waitForTimeout(140);
+    // Pausing fades the whole HUD layer to visibility:hidden, so assert layout/animation
+    // (not Playwright "visible"), and read everything in ONE synchronous evaluate: the
+    // feedback node is removed 720 ms after the event, so separate polls race with it.
+    const readFeedback = () => page.evaluate(() => {
+        const box = (id: string) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect() ?? null;
+        const feedback = document.querySelector('[data-testid="coin-feedback"]');
+        const m = box('score-multiplier'), f = box('coin-feedback'), p = box('score-panel');
+        return {
+            text: feedback?.textContent ?? null,
+            animationName: feedback ? getComputedStyle(feedback).animationName : null,
+            multiplierText: document.querySelector('[data-testid="score-multiplier"]')?.textContent ?? null,
+            multiplierBottom: m ? m.bottom : null,
+            feedbackTop: f ? f.top : null,
+            feedbackLeft: f ? f.left : null,
+            feedbackRight: f ? f.right : null,
+            panelLeft: p ? p.left : null,
+            panelRight: p ? p.right : null,
+        };
+    });
+    const collect = () => page.evaluate(() => {
+        const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
+        store.setState({ combo: 190, lastCollectTime: 0, gameClock: 10, comboEventTimer: 0 });
+        store.getState().collectCoin(98);
+    });
 
-    const [multiplierBox, feedbackBox, panelBox] = await Promise.all([
-        multiplier.boundingBox(), feedback.boundingBox(), panel.boundingBox(),
-    ]);
-    expect(multiplierBox).not.toBeNull();
-    expect(feedbackBox).not.toBeNull();
-    expect(panelBox).not.toBeNull();
-    expect(multiplierBox!.y + multiplierBox!.height).toBeLessThanOrEqual(feedbackBox!.y + 1);
-    expect(feedbackBox!.x).toBeGreaterThanOrEqual(panelBox!.x);
-    expect(feedbackBox!.x + feedbackBox!.width).toBeLessThanOrEqual(panelBox!.x + panelBox!.width + 1);
-
-    await page.screenshot({ path: info.outputPath('hud-390-feedback.png') });
+    await expect(page.getByTestId('coin-feedback')).toHaveText('+3822');
+    const motion = await readFeedback();
+    expect(motion.multiplierText).toBe('×39');
+    expect(motion.animationName).toBe('strip-coin-inline-rise');
+    expect(motion.multiplierBottom).not.toBeNull();
+    expect(motion.feedbackTop).not.toBeNull();
+    expect(motion.multiplierBottom!).toBeLessThanOrEqual(motion.feedbackTop! + 1);
+    expect(motion.feedbackLeft!).toBeGreaterThanOrEqual(motion.panelLeft!);
+    expect(motion.feedbackRight!).toBeLessThanOrEqual(motion.panelRight! + 1);
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expect.poll(() => feedback.evaluate(element => getComputedStyle(element).animationName)).toBe('none');
+    await collect();
+    await expect(page.getByTestId('coin-feedback')).toHaveText(/^\+\d+$/);
+    expect((await readFeedback()).animationName).toBe('none');
 });
