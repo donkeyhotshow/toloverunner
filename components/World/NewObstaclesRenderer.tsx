@@ -12,7 +12,7 @@ import { createComicVirus } from './comicVirusGeometry';
 import { ROAD_SURFACE_Y } from './trackLayout';
 import { RUNNER_HAZARDS } from '../../core/physics/runnerHazards';
 import { applyCellInk } from './shaders/inkTexture';
-import { hazardBreath, hazardVisualScale, JUMP_SPIKE_COLOR, VIRUS_STYLES, type VirusStyle } from './organicCourse';
+import { hazardBreath, hazardVisualHeight, hazardVisualScale, JUMP_SPIKE_COLOR, VIRUS_STYLES, type VirusStyle } from './organicCourse';
 
 interface Props {
   objectsRef: React.MutableRefObject<GameObject[]>;
@@ -177,7 +177,11 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         // Breathing never widens or raises the collision silhouette. The
         // lower edge of the floating ciliate stays exactly at its clearance.
         const breath = hazardBreath(kind, time, obj.id.length * .23 + obj.position[2] * .31, motion.matches);
-        const centerY = (kind === 'slide' ? RUNNER_HAZARDS.slide.clearance : 0) + height * breath * .5;
+        // Keep the visual body rounded: breathing is a uniform contraction, never a
+        // width expansion paired with a vertical squash. Low-profile art gets extra
+        // height without changing the physics dimensions used by collision detection.
+        const visualHeight = hazardVisualHeight(kind, height);
+        const centerY = (kind === 'slide' ? RUNNER_HAZARDS.slide.clearance : 0) + visualHeight * breath * .5;
         const phase = obj.id.length * 0.23 + obj.position[2] * 0.31;
         const motionFactor = motion.matches ? 0 : 1;
         dummy.position.set(
@@ -185,9 +189,9 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
           obj.position[1] + centerY + Math.sin(time * 1.7 + phase) * 0.025 * motionFactor,
           z
         );
-        const squash = 1 + Math.sin(time * 2.15 + phase) * 0.025 * motionFactor;
         const perspectiveScale = hazardVisualScale(z);
-        dummy.scale.set(width * squash * perspectiveScale, height * breath / squash * perspectiveScale, style.halfDepth * 2 * squash * perspectiveScale);
+        const bodyScale = breath * perspectiveScale;
+        dummy.scale.set(width * bodyScale, visualHeight * bodyScale, style.halfDepth * 2 * bodyScale);
         dummy.rotation.set(
           Math.sin(time * 0.7 + phase) * 0.025 * motionFactor,
           Math.sin(time * 0.55 + phase) * (kind === 'dodge' ? 0.09 : 0.045) * motionFactor,

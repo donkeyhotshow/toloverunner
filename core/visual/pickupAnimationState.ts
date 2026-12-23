@@ -85,8 +85,10 @@ export function writePickupAnimation(state: PickupAnimationState, _gameTime: num
   if (state.phase === 'COLLECTED') {
     output.progress = Math.min(1, state.elapsed / COLLECT_DURATION);
     const pulse = Math.sin(output.progress * Math.PI);
-    output.bob = pulse * 0.30;
-    output.depth = output.progress * 0.72;
+    // Retreat down the track and slightly downward while fading. Moving toward
+    // the camera here made collected DNA/coins overlap the runner's head.
+    output.bob = -pulse * 0.08;
+    output.depth = -output.progress * 0.38;
     output.spin = state.seed + output.progress * 14;
     // Collapse toward zero while fading so collected instances cannot linger
     // inside the player silhouette or camera near plane.
