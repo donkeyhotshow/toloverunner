@@ -5,25 +5,32 @@ export const EGG_START_DISTANCE = 113;
 export const EGG_HEIGHT = 7.0;
 export const EGG_HORIZON_SCALE = 0.6;
 
-/** Grow from 0.6 to 1.0 as remaining distance closes from 3,000 m to 250 m. */
+/** Visual size of the distant egg mark as the runner approaches the finish band. */
 export function horizonEggScale(remainingDistance: number, totalDistance = 3000): number {
-  const goal = Math.max(250, Number.isFinite(totalDistance) ? totalDistance : 3000);
-  if (goal === 250) return 1;
-  const remaining = Number.isFinite(remainingDistance) ? remainingDistance : goal;
-  const progress = Math.max(0, Math.min(1, (goal - remaining) / (goal - 250)));
-  const eased = progress * progress * (3 - 2 * progress);
-  return 0.6 + eased * 0.4;
+  const remaining = Number.isFinite(remainingDistance) ? remainingDistance : totalDistance;
+  const start = Math.max(220, totalDistance * 0.12);
+  if (remaining >= start) return EGG_HORIZON_SCALE;
+  if (remaining <= 0) return 1;
+  const t = 1 - remaining / start;
+  return EGG_HORIZON_SCALE + (1 - EGG_HORIZON_SCALE) * t * t * (3 - 2 * t);
 }
 
-/** Smoothly collapse the horizon gap during the final 250 m. */
+/** 0 at horizon band, 1 at the finish line (art only). */
 export function finishEggApproachProgress(remainingDistance: number): number {
-  const t = Math.max(0, Math.min(1, (250 - remainingDistance) / 250));
-  return t * t * (3 - 2 * t);
+  const remaining = Number.isFinite(remainingDistance) ? Math.max(0, remainingDistance) : EGG_START_DISTANCE;
+  if (remaining >= EGG_START_DISTANCE) return 0;
+  return 1 - remaining / EGG_START_DISTANCE;
 }
 
-/** Fixed horizon landmark. It never advances toward the runner during gameplay. */
+/** Fixed local-Z of the decorative horizon egg mark relative to the runner. */
 export function distantEggZ(_runDistance = 0, _goal = 3000): number {
   return -EGG_START_DISTANCE;
+}
+
+/** Visual-only perspective cap: near hazards must not fill the chase-camera frame. Collision bounds are untouched. */
+export function hazardVisualScale(distanceAhead: number): number {
+  const distance = Number.isFinite(distanceAhead) ? Math.max(0, -distanceAhead) : 0;
+  return Math.min(1, 0.68 + distance * 0.0135);
 }
 
 /** Danger red for jump spikes; intentionally separated from coin-gold hues. */
@@ -38,18 +45,15 @@ export const BIOLOGIC_ENEMY_COLORS = {
 
 export const VIRUS_STYLES = {
   jump: { color: '#E85A2A', accent: JUMP_SPIKE_COLOR, rim: '#FFB8C4', ...RUNNER_HAZARDS.jump },
-  slide: { color: '#3578D4', accent: '#8FC6FF', rim: '#C7E1FF', ...RUNNER_HAZARDS.slide },
-  dodge: { color: '#8B5FD9', accent: '#D4B0F5', rim: '#E8D0FF', ...RUNNER_HAZARDS.dodge },
-  weak: { color: '#C4A06A', accent: '#E8D4A8', rim: '#FFE8C8', ...RUNNER_HAZARDS.weak },
+  slide: { color: '#2BB89A', accent: '#7DFFD6', rim: '#B6FFE8', ...RUNNER_HAZARDS.slide },
+  dodge: { color: '#3D7CFF', accent: '#9EC0FF', rim: '#D6E6FF', ...RUNNER_HAZARDS.dodge },
+  weak: { color: '#3ECFB0', accent: '#9BFFEA', rim: '#D4FFF6', ...RUNNER_HAZARDS.weak },
 } as const;
 
 export type VirusStyle = keyof typeof VIRUS_STYLES;
 
-/** Art stays within the physics envelope even when an individual cell squishes. */
 export function hazardBreath(kind: VirusStyle, time: number, seed: number, reducedMotion: boolean) {
   if (reducedMotion) return 1;
-  const rate = { jump: 4.5, slide: 3.1, dodge: 1.55, weak: 7.2 }[kind];
-  const amount = { jump: .028, slide: .060, dodge: .042, weak: .14 }[kind];
-  const wave = .5 + .5 * Math.cos(time * rate + seed);
-  return 1 - amount * (kind === 'weak' ? wave ** 3 : wave);
+  const rate = kind === 'dodge' ? 2.4 : kind === 'slide' ? 1.6 : 1.9;
+  return 1 + Math.sin(time * rate + seed) * 0.035;
 }
