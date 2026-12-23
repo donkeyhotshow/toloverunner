@@ -10,6 +10,7 @@ export interface PickupAnimationOutput {
   phase: PickupAnimationPhase;
   progress: number;
   bob: number;
+  depth: number;
   spin: number;
   squash: number;
   opacity: number;
@@ -30,7 +31,6 @@ export function beginMagnetPull(state: PickupAnimationState): boolean {
   return true;
 }
 
-/** Ends a visual magnet pull when the pickup leaves the active radius. */
 export function endMagnetPull(state: PickupAnimationState): boolean {
   if (state.phase !== 'MAGNET_PULL') return false;
   state.phase = 'TRACK_IDLE';
@@ -38,7 +38,6 @@ export function endMagnetPull(state: PickupAnimationState): boolean {
   return true;
 }
 
-/** Idempotent guard: only the first collect can start the visual impulse. */
 export function beginPickupCollect(state: PickupAnimationState): boolean {
   if (state.phase === 'COLLECTED' || state.phase === 'POOLED') return false;
   state.phase = 'COLLECTED';
@@ -59,11 +58,11 @@ export function resetPickupAnimation(state: PickupAnimationState): void {
   state.elapsed = 0;
 }
 
-/** Writes deterministic visual values into caller-owned storage. */
 export function writePickupAnimation(state: PickupAnimationState, _gameTime: number, output: PickupAnimationOutput): void {
   output.phase = state.phase;
   output.progress = 0;
   output.bob = 0;
+  output.depth = 0;
   output.spin = 0;
   output.squash = 1;
   output.opacity = state.phase === 'POOLED' ? 0 : 1;
@@ -83,10 +82,9 @@ export function writePickupAnimation(state: PickupAnimationState, _gameTime: num
   if (state.phase === 'COLLECTED') {
     output.progress = Math.min(1, state.elapsed / COLLECT_DURATION);
     const pulse = Math.sin(output.progress * Math.PI);
-    output.bob = pulse * 0.16;
+    output.bob = pulse * 0.30;
+    output.depth = output.progress * 0.72;
     output.spin = state.seed + output.progress * 14;
-    // Collapse toward zero while fading so collected instances cannot linger
-    // inside the player silhouette or camera near plane.
     output.squash = Math.pow(Math.max(0, 1 - output.progress), 1.4);
     output.opacity = 1 - output.progress;
   }
