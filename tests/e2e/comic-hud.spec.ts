@@ -2,7 +2,7 @@ import { devices, expect, test } from '@playwright/test';
 import type { GameState } from '../../store/storeTypes';
 import { openRunner, startRun, state } from './support';
 
-type QAWindow = Window & { __TOLOVERUNNER_STORE__: { getState: () => GameState } };
+type QAWindow = Window & { __TOLOVERUNNER_STORE__: { getState: () => GameState; setState: (state: Partial<GameState>) => void } };
 
 test.use({ ...devices['iPhone 13'], defaultBrowserType: 'chromium', video: 'off', deviceScaleFactor: 1, viewport: { width: 320, height: 650 } });
 
@@ -144,26 +144,28 @@ test('390px HUD keeps score multiplier and coin reward feedback separate', async
 
     await page.evaluate(() => {
         const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
-        (store as unknown as { setState: (state: Partial<GameState>) => void }).setState({
-            multiplier: 39,
+        // Freeze the simulation, then use the real store action so React owns the feedback node.
+        store.getState().setStatus('PAUSED' as GameState['status']);
+        store.setState({
+            combo: 190,
             genesCollected: 1234,
+            lastCollectTime: 0,
+            gameClock: 10,
+            comboEventTimer: 0,
+            perfectZoneTimer: 0,
         });
-        const counter = document.querySelector('[data-testid="coin-count"]');
-        const feedback = document.createElement('span');
-        feedback.className = 'strip-coin-feedback';
-        feedback.dataset.testid = 'coin-feedback-fixture';
-        feedback.textContent = '+3822';
-        counter?.append(feedback);
+        store.getState().collectCoin(98); // 98 × 39 = 3822
     });
 
     const multiplier = page.getByTestId('score-multiplier');
-    const feedback = page.getByTestId('coin-feedback-fixture');
+    const feedback = page.getByTestId('coin-feedback');
     const panel = page.getByTestId('score-panel');
-    await expect(multiplier).toBeVisible();
+    await expect(multiplier).toHaveText('×39');
+    await expect(feedback).toHaveText('+3822');
     await expect(feedback).toBeVisible();
-    // Capture after the entrance animation reaches its visible phase.
-    await page.waitForTimeout(180);
-    await expect.poll(() => feedback.evaluate(element => Number(getComputedStyle(element).opacity))).toBeGreaterThan(0.9);
+    // The real event drives the entrance animation; capture while the reward is visible.
+    await expect.poll(() => feedback.evaluate(element => getComputedStyle(element).animationName)).toBe('strip-coin-inline-rise');
+    await page.waitForTimeout(140);
 
     const [multiplierBox, feedbackBox, panelBox] = await Promise.all([
         multiplier.boundingBox(), feedback.boundingBox(), panel.boundingBox(),
