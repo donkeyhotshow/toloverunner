@@ -151,13 +151,12 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
           float flank = pow(abs(cos(vAngle)), 2.5) * (1.0 - smoothstep(0.0,.55,length(fwidth(printCell))));
           baseColor = mix(baseColor, uColorDeep * .65, cellInk * flank * closeDetail * .34);
           baseColor += uColorHighlight * cellLight * flank * closeDetail * .065;
-          // Fade distant tissue into a warmer horizon tone instead of a dark
-          // circular band. The wider ramp stays subtle as the finish egg grows.
-          float haze = smoothstep(38.0, 158.0, vViewDepth);
+          // Fade the open end of the tunnel into the scene fog color. This keeps
+          // the far aperture from reading as a dark circular disk behind the egg.
+          float haze = smoothstep(78.0, 250.0, vViewDepth);
           float depthContrast = 1.0 - smoothstep(12.0, 118.0, vViewDepth);
-          vec3 horizonHazeColor = mix(uColorGroove, uColorFlesh, 0.42);
-          baseColor = mix(baseColor, horizonHazeColor, haze * 0.34);
-          baseColor *= 0.88 + depthContrast * 0.12;
+          baseColor = mix(baseColor, uColorGroove, haze * 0.78);
+          baseColor *= 0.94 + depthContrast * 0.06;
           // A restrained moving pulse is reserved for meaningful gameplay
           // feedback; it never changes collision or world timing.
           baseColor += uColorHighlight * uPulse * radialLight * 0.12;
