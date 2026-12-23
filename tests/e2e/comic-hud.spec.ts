@@ -135,3 +135,40 @@ test('zen mode toggle has an accessible name matching its visible label', async 
     await expect(toggle).toBeVisible();
     await expect(toggle).toContainText('Без інтерфейсу');
 });
+
+
+test('390px HUD keeps score multiplier and coin reward feedback separate', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRunner(page);
+    await startRun(page);
+
+    await page.evaluate(() => {
+        const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
+        (store as unknown as { setState: (state: Partial<GameState>) => void }).setState({
+            multiplier: 39,
+            genesCollected: 1234,
+        });
+        const counter = document.querySelector('[data-testid="coin-count"]');
+        const feedback = document.createElement('span');
+        feedback.className = 'strip-coin-feedback';
+        feedback.dataset.testid = 'coin-feedback-fixture';
+        feedback.textContent = '+3822';
+        counter?.append(feedback);
+    });
+
+    const multiplier = page.getByTestId('score-multiplier');
+    const feedback = page.getByTestId('coin-feedback-fixture');
+    const panel = page.getByTestId('score-panel');
+    await expect(multiplier).toBeVisible();
+    await expect(feedback).toBeVisible();
+
+    const [multiplierBox, feedbackBox, panelBox] = await Promise.all([
+        multiplier.boundingBox(), feedback.boundingBox(), panel.boundingBox(),
+    ]);
+    expect(multiplierBox).not.toBeNull();
+    expect(feedbackBox).not.toBeNull();
+    expect(panelBox).not.toBeNull();
+    expect(multiplierBox!.y + multiplierBox!.height).toBeLessThanOrEqual(feedbackBox!.y + 1);
+    expect(feedbackBox!.x).toBeGreaterThanOrEqual(panelBox!.x);
+    expect(feedbackBox!.x + feedbackBox!.width).toBeLessThanOrEqual(panelBox!.x + panelBox!.width + 1);
+});
