@@ -1,1 +1,8 @@
-/* CSS content too large for single tool arg - see follow-up */
+.strip-paper {
+  color: #241322;
+  background: #fff0d5;
+  border: 2.5px solid #211020;
+  box-shadow: 3px 3px 0 #211020;
+  border-radius: 9px 4px 8px 5px;
+  font-weight: 850;
+}
