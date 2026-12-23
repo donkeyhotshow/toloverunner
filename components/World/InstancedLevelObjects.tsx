@@ -48,7 +48,7 @@ export const InstancedLevelObjects: React.FC<{
     const pickupLifecycle = useMemo(() => Array.from({ length: MAX_COUNT }, (_, index) => ({
         id: '',
         state: createPickupAnimationState(index * 0.73),
-        output: { phase: 'TRACK_IDLE' as const, progress: 0, bob: 0, spin: 0, squash: 1, opacity: 1 } as PickupAnimationOutput,
+        output: { phase: 'TRACK_IDLE' as const, progress: 0, bob: 0, depth: 0, spin: 0, squash: 1, opacity: 1 } as PickupAnimationOutput,
     })), [MAX_COUNT]);
 
     useEffect(() => {
@@ -225,7 +225,7 @@ export const InstancedLevelObjects: React.FC<{
 
                 const curve = CurveHelper.getCurveAt(worldZ);
 
-                _dummy.position.set(curve.x + obj.position[0], obj.position[1] + (obj.type === ObjectType.COIN ? .16 : .43), worldZ);
+                _dummy.position.set(curve.x + obj.position[0], obj.position[1] + (obj.type === ObjectType.COIN ? .16 : .43), worldZ + lifecycle.output.depth);
                 const phase = lifecycle.state.elapsed * 3.6 + lifecycle.state.seed + obj.position[2] * 0.08;
                 const pulse = (1.0 + Math.sin(phase) * 0.09) * lifecycle.output.squash * lifecycle.output.opacity;
                 _dummy.position.y += lifecycle.output.bob + Math.sin(phase * 0.72) * (obj.type === ObjectType.COIN ? 0.035 : 0.085);

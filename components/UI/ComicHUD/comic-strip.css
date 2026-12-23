@@ -801,3 +801,42 @@
   white-space: nowrap;
   font-size: clamp(20px, 5vw, 34px);
 }
+
+
+/* Keep large coin rewards inside the score card without widening its currency row. */
+.strip-coin-count {
+  position: relative;
+  padding-right: 38px;
+}
+.strip-coin-count > span {
+  max-width: calc(100% - 38px);
+}
+.strip-coin-count .strip-coin-feedback {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: auto;
+  bottom: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  max-width: 36px;
+  margin: 0;
+  padding: 2px 3px;
+  border: 1px solid rgba(31, 118, 85, .3);
+  border-radius: 4px;
+  background: rgba(196, 244, 220, .94);
+  color: #155b42;
+  font-size: 8px;
+  line-height: 1;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+}
+@media (max-width: 360px) {
+  .strip-coin-count { padding-right: 34px; }
+  .strip-coin-count > span { max-width: calc(100% - 34px); }
+  .strip-coin-count .strip-coin-feedback { min-width: 27px; max-width: 31px; font-size: 7px; }
+}

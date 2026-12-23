@@ -13,7 +13,7 @@ describe('pickup animation lifecycle', () => {
   it('keeps a deterministic track cycle in idle', () => {
     const a = createPickupAnimationState(7);
     const b = createPickupAnimationState(7);
-    const outA = { phase: a.phase, progress: 0, bob: 0, spin: 0, squash: 1, opacity: 1 };
+    const outA = { phase: a.phase, progress: 0, bob: 0, depth: 0, spin: 0, squash: 1, opacity: 1 };
     const outB = { ...outA };
     advancePickupAnimation(a, 0.05);
     advancePickupAnimation(b, 0.05);
@@ -71,7 +71,7 @@ describe('pickup animation lifecycle', () => {
 
   it('collapses a collected pickup to zero scale while fading out', () => {
     const state = createPickupAnimationState(11);
-    const output = { phase: state.phase, progress: 0, bob: 0, spin: 0, squash: 1, opacity: 1 };
+    const output = { phase: state.phase, progress: 0, bob: 0, depth: 0, spin: 0, squash: 1, opacity: 1 };
     beginMagnetPull(state);
     advancePickupAnimation(state, 0.05);
     expect(state.phase).toBe('MAGNET_PULL');
@@ -96,9 +96,9 @@ describe('pickup animation lifecycle', () => {
     advancePickupAnimation(state, 10);
     expect(state.elapsed).toBeCloseTo(0.05);
     resetPickupAnimation(state);
-    const output = { phase: state.phase, progress: 1, bob: 1, spin: 1, squash: 2, opacity: 1 };
+    const output = { phase: state.phase, progress: 1, bob: 1, depth: 1, spin: 1, squash: 2, opacity: 1 };
     writePickupAnimation(state, 4, output);
-    expect(output).toEqual({ phase: 'POOLED', progress: 0, bob: 0, spin: 0, squash: 1, opacity: 0 });
+    expect(output).toEqual({ phase: 'POOLED', progress: 0, bob: 0, depth: 0, spin: 0, squash: 1, opacity: 0 });
   });
 
   it('cleans up immediately when reset interrupts the collect phase', () => {
