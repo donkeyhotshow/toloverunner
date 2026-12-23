@@ -94,8 +94,10 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
 
   const toonGradient = useMemo(() => {
     const texture = new THREE.DataTexture(new Uint8Array([150, 150, 150, 255, 218, 218, 218, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
-    texture.minFilter = THREE.NearestFilter;
-    texture.magFilter = THREE.NearestFilter;
+    // Interpolate the three-step toon ramp instead of producing hard pixel bands
+    // on the runner's smooth head at mobile device-pixel ratios.
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
     texture.generateMipmaps = false;
     texture.needsUpdate = true;
     return texture;

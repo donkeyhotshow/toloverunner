@@ -235,10 +235,9 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
           <meshBasicMaterial color="#f2b2ff" transparent opacity={0.62} depthWrite={false} />
           <InkOutline name="RunnerMagnetAuraSecondaryInk" pixels={2.3} />
         </mesh>
-        <mesh userData={{ powerupType: 'nitro' }} rotation={[0, 0, Math.PI / 2]}>
-          <torusGeometry args={[0.88, 0.045, 8, 36]} />
-          <meshBasicMaterial color="#ffb52e" transparent opacity={0.84} depthWrite={false} />
-          <InkOutline name="RunnerNitroAuraInk" pixels={2.3} />
+        <mesh userData={{ powerupType: 'nitro' }} scale={1.06}>
+          <sphereGeometry args={[0.66, 20, 14]} />
+          <meshBasicMaterial color="#ffb52e" transparent opacity={0.10} depthWrite={false} />
         </mesh>
       </group>
 
