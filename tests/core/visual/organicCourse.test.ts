@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { INTRO_END } from "../../../components/System/IntroCourse";
-import { EGG_START_DISTANCE, distantEggZ, hazardVisualScale } from '../../../components/World/organicCourse';
+import { EGG_START_DISTANCE, distantEggZ, hazardVisualHeight, hazardVisualScale } from '../../../components/World/organicCourse';
 import { createComicVirus } from '../../../components/World/comicVirusGeometry';
 import { ProceduralSystem } from '../../../components/System/Procedural';
 import { TYPE_MAP_KEYS } from '../../../components/System/PatternDefinitions';
@@ -25,6 +25,16 @@ describe('organic comic course', () => {
     expect(hazardVisualScale(-8)).toBeLessThan(1);
     expect(hazardVisualScale(0)).toBeCloseTo(0.68);
     expect(hazardVisualScale(Number.NaN)).toBeCloseTo(0.68);
+  });
+
+  it('restores vertical volume in low-profile hazard art without changing physics dimensions', () => {
+    const slideArtHeight = hazardVisualHeight('slide', RUNNER_HAZARDS.slide.height);
+    const jumpArtHeight = hazardVisualHeight('jump', RUNNER_HAZARDS.jump.height);
+    expect(slideArtHeight).toBeGreaterThan(RUNNER_HAZARDS.slide.height);
+    expect(jumpArtHeight).toBeGreaterThan(RUNNER_HAZARDS.jump.height);
+    expect(hazardVisualHeight('dodge', RUNNER_HAZARDS.dodge.height)).toBe(RUNNER_HAZARDS.dodge.height);
+    expect(RUNNER_HAZARDS.slide.height).toBe(0.78);
+    expect(RUNNER_HAZARDS.jump.height).toBe(0.92);
   });
 
   it('builds finite meshes with four ink color layers', () => {

@@ -51,6 +51,19 @@ export const VIRUS_STYLES = {
 
 export type VirusStyle = keyof typeof VIRUS_STYLES;
 
+/** Art-only vertical compensation for low-profile hazards; collision dimensions stay unchanged. */
+const HAZARD_VISUAL_HEIGHT_FACTOR: Record<VirusStyle, number> = {
+  jump: 1.12,
+  slide: 1.25,
+  dodge: 1,
+  weak: 1.12,
+};
+
+export function hazardVisualHeight(kind: VirusStyle, collisionHeight: number): number {
+  const height = Number.isFinite(collisionHeight) ? Math.max(0, collisionHeight) : 0;
+  return height * HAZARD_VISUAL_HEIGHT_FACTOR[kind];
+}
+
 /** Art stays within the physics envelope even when an individual cell squishes. */
 export function hazardBreath(kind: VirusStyle, time: number, seed: number, reducedMotion: boolean) {
   if (reducedMotion) return 1;
