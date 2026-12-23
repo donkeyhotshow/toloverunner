@@ -161,6 +161,9 @@ test('390px HUD keeps score multiplier and coin reward feedback separate', async
     const panel = page.getByTestId('score-panel');
     await expect(multiplier).toBeVisible();
     await expect(feedback).toBeVisible();
+    // Capture after the entrance animation reaches its visible phase.
+    await page.waitForTimeout(180);
+    await expect.poll(() => feedback.evaluate(element => Number(getComputedStyle(element).opacity))).toBeGreaterThan(0.9);
 
     const [multiplierBox, feedbackBox, panelBox] = await Promise.all([
         multiplier.boundingBox(), feedback.boundingBox(), panel.boundingBox(),
