@@ -764,3 +764,40 @@
     transform: none;
   }
 }
+
+
+/* Compact gameplay toasts: preserve the route and horizon as the visual priority. */
+.strip-callout-slot {
+  top: calc(max(136px, env(safe-area-inset-top, 0px) + 124px));
+  left: 50%;
+  right: auto;
+  width: min(calc(100vw - 32px), 280px);
+  max-width: min(calc(100vw - 32px), 280px);
+  transform: translateX(-50%);
+  text-align: center;
+}
+.strip-quip {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 7px 10px;
+  font-size: clamp(11px, 2.8vw, 13px);
+  line-height: 1.18;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  animation-duration: .78s;
+}
+
+/* Keep the countdown below transient iOS system banners and the safe-area inset. */
+.runner-start-card {
+  top: calc(max(112px, env(safe-area-inset-top, 0px) + 104px) + min(4dvh, 24px));
+  max-width: calc(100vw - 32px);
+}
+.runner-start-card strong {
+  white-space: nowrap;
+  font-size: clamp(20px, 5vw, 34px);
+}
