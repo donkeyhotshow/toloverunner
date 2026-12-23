@@ -755,3 +755,12 @@
   18% { opacity: 1; transform: translateY(0) scale(1.03); }
   100% { opacity: 0; transform: translateY(-2px) scale(.96); }
 }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .strip-coin-count .strip-coin-feedback {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
