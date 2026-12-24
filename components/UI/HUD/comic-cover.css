@@ -38,3 +38,7 @@ html[data-render-ready="true"] .comic-cover-art > svg:first-child { visibility:h
 }
 
 @media (max-width: 550px) { .comic-cover-keys { display:none; } .comic-cover-touch { display:inline; } }
+
+.comic-cover-quality { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; padding:9px 10px; border:2px solid #241222; border-radius:6px; background:#f8dfb9; color:#291725; font-size:13px; font-weight:850; }
+.comic-cover-quality select { min-height:40px; max-width:58%; padding:5px 30px 5px 9px; border:2px solid #241222; border-radius:5px; background:#fff4df; color:#291725; font:inherit; font-weight:800; }
+.comic-cover-quality select:focus-visible { outline:3px solid #7546a5; outline-offset:2px; }
