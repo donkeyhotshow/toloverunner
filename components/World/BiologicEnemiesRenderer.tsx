@@ -225,7 +225,7 @@ export const BiologicEnemiesRenderer: React.FC<{
                     const bodyPulse = 1 + Math.sin(time * 2.15 + phase) * 0.035;
                     _dummy.scale.set(
                         baseX * (0.06 + peek * 0.94) * bodyPulse,
-                        baseY * (0.72 + peek * 0.28) / bodyPulse,
+                        baseY * (0.72 + peek * 0.28) * bodyPulse,
                         baseZ * bodyPulse
                     );
                     _dummy.position.y = curve.y + (isBossWorm ? 1.0 : isClassicWorm ? 0.75 : 0.58)
@@ -289,7 +289,7 @@ export const BiologicEnemiesRenderer: React.FC<{
                     const interactionBump = bacteriaBumps.get(obj.id) ?? 0;
                     _dummy.position.x += bacteriaSway(temperament, time, phase) + interactionBump;
                     if (type === ObjectType.BACTERIA_HAPPY) {
-                        _dummy.scale.set(WEAK_BACTERIUM.width / 2 * breathe, WEAK_BACTERIUM.height / 2 * breathe, WEAK_BACTERIUM.halfDepth);
+                        _dummy.scale.set(WEAK_BACTERIUM.width / 2 * breathe, WEAK_BACTERIUM.height / 2 * breathe, WEAK_BACTERIUM.halfDepth * breathe);
                         _dummy.position.y = curve.y + WEAK_BACTERIUM.height / 2;
                         _dummy.rotation.z = bacteriaLean(temperament, time, phase) + interactionBump * 0.35;
                     } else if (type === ObjectType.BACTERIA_WALL) {
@@ -327,11 +327,9 @@ export const BiologicEnemiesRenderer: React.FC<{
                     }
 
                     const morph = virusAttackMorph(worldZ, time, phase);
-                    _dummy.scale.set(
-                        _dummy.scale.x * (1 + morph * 0.18),
-                        _dummy.scale.y * (1 - morph * 0.14),
-                        _dummy.scale.z * (1 + morph * 0.12)
-                    );
+                    // Attack morph scales the complete capsid uniformly. Opposing
+                    // per-axis factors flattened the near-field virus at close range.
+                    _dummy.scale.multiplyScalar(1 + morph * 0.12);
                     _dummy.rotation.set(time * 2 + morph * 0.08, time * 2.5, morph * 0.06);
                     _dummy.updateMatrix();
                     const virusColor = type === ObjectType.VIRUS_KILLER_HIGH
