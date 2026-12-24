@@ -40,4 +40,23 @@ describe('comic organic enemy geometry', () => {
 
     expect(geometry.getAttribute('position').count).toBeGreaterThan(500);
   });
+
+  it('keeps the blue central underpass clear above the road-contact legs', () => {
+    const geometry = createComicVirus('slide');
+    geometries.push(geometry);
+    const position = geometry.getAttribute('position');
+    let lowestCentralBodyY = Number.POSITIVE_INFINITY;
+
+    for (let index = 0; index < position.count; index += 1) {
+      const x = position.getX(index);
+      const z = position.getZ(index);
+      if (Math.abs(x) <= 0.12 && Math.abs(z) <= 0.12) {
+        lowestCentralBodyY = Math.min(lowestCentralBodyY, position.getY(index));
+      }
+    }
+
+    // The legs may touch the road at the sides, but the central torso must
+    // remain elevated; the renderer applies additional art-only vertical scale.
+    expect(lowestCentralBodyY).toBeGreaterThan(0.48);
+  });
 });
