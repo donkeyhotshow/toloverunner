@@ -26,8 +26,13 @@ jobs:
 
       - name: Git diff whitespace check
         run: |
-          git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
-          git diff --check FETCH_HEAD HEAD
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
+            git diff --check FETCH_HEAD HEAD
+          else
+            git fetch --no-tags --depth=2 origin "${{ github.sha }}"
+            git diff --check FETCH_HEAD^ FETCH_HEAD
+          fi
 
       - uses: actions/setup-node@v4
         with:
@@ -91,6 +96,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Build base visual baseline
+        if: github.event_name == 'pull_request'
         run: |
           git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
           git worktree add --detach /tmp/toloverunner-before FETCH_HEAD
@@ -101,6 +107,7 @@ jobs:
           VITE_VQA_EXPOSE_STORE: "1"
 
       - name: Capture before frame at 390x844
+        if: github.event_name == 'pull_request'
         run: npm run test:e2e -- tests/e2e/visual-remediation-snapshot.spec.ts
         env:
           E2E_USE_DIST: "1"
