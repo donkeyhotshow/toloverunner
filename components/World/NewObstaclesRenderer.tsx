@@ -178,7 +178,9 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         // Keep that arch rigid so its visual opening cannot pulse into the runner.
         const isSlideArch = kind === 'slide';
         const breath = isSlideArch ? 1 : hazardBreath(kind, time, obj.id.length * .23 + obj.position[2] * .31, motion.matches);
-        const visualHeight = height * HAZARD_VISUAL_BULK.height;
+        // The blue model has legs reaching the floor; give its raised body extra
+        // art-only height so the central tunnel clears the sliding runner safely.
+        const visualHeight = height * HAZARD_VISUAL_BULK.height * (isSlideArch ? 1.25 : 1);
         const baseY = 0;
         const phase = obj.id.length * 0.23 + obj.position[2] * 0.31;
         const motionFactor = motion.matches ? 0 : 1;
