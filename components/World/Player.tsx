@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { Group, Mesh } from 'three';
 import { useFrame } from '@react-three/fiber';
 import { ToonSperm } from '../player/ToonSperm';
@@ -20,6 +20,7 @@ export const Player: React.FC<PlayerProps> = ({
   const meshRef = useRef<Group>(null);
   const auraRef = useRef<Group>(null);
   const visualElapsedTime = useRef(0);
+  const reducedMotion = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)'), []);
   const shieldTimer = useStore(s => s.shieldActive ? s.shieldTimer : 0);
   const magnetTimer = useStore(s => s.magnetActive ? s.magnetTimer : 0);
   const nitroTimer = useStore(s => s.speedBoostActive ? s.speedBoostTimer : 0);
@@ -35,7 +36,7 @@ export const Player: React.FC<PlayerProps> = ({
     }
     if (auraRef.current) {
       auraRef.current.visible = shieldTimer > 0 || magnetTimer > 0 || nitroTimer > 0;
-      auraRef.current.scale.setScalar(0.82 * (1 + Math.sin(elapsedTime * 4) * 0.025));
+      auraRef.current.scale.setScalar(0.82 * (reducedMotion.matches ? 1 : 1 + Math.sin(elapsedTime * 4) * 0.025));
       const children = auraRef.current.children;
       for (let i = 0; i < children.length; i++) {
         const child = children[i];
@@ -49,7 +50,7 @@ export const Player: React.FC<PlayerProps> = ({
           ? material.userData.powerupBaseOpacity
           : material.opacity;
         material.userData.powerupBaseOpacity = baseOpacity;
-        material.opacity = powerupAuraOpacity(baseOpacity, remaining, elapsedTime);
+        material.opacity = reducedMotion.matches ? baseOpacity : powerupAuraOpacity(baseOpacity, remaining, elapsedTime);
       }
     }
   });
