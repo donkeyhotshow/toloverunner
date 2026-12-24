@@ -26,6 +26,7 @@
 import * as THREE from 'three';
 import { debugLog, debugWarn } from '../../utils/debug';
 import { shouldRunQualityAdaptation } from '../../core/performance/qualityAdaptationThrottle';
+import { CRITICAL_FPS_SAMPLE_COUNT, shouldEnableEmergencyQuality } from '../../core/performance/qualityAdaptationPolicy';
 import {
     registerDebugMetricsLog,
     registerDebugQuality,
@@ -145,7 +146,8 @@ export class PerformanceManager {
     private qualitySwitchCooldown = 0;
     private readonly QUALITY_SWITCH_COOLDOWN = 3000; // 3 секунды между переключениями
     private lowFpsCounter = 0;
-    private readonly LOW_FPS_THRESHOLD_COUNT = 180; // 180 кадров (3 сек) для переключения
+    // adaptQuality runs every 500ms, so six consecutive samples represent 3 seconds.
+    private readonly LOW_FPS_THRESHOLD_COUNT = CRITICAL_FPS_SAMPLE_COUNT;
 
     // Renderer reference (для draw calls и triangles)
     private renderer: THREE.WebGLRenderer | null = null;
@@ -434,14 +436,16 @@ export class PerformanceManager {
         ); // Chronological newest window, including after ring-buffer wrap
         const fpsTrend = this.calculateTrend(recentFps);
 
-        // Критично низкий FPS с учетом тренда
+        // Require a sustained three-second critical window. Adaptation is sampled
+        // every 500ms, not every rendered frame.
         if (avgFps < FPS_THRESHOLDS.CRITICAL || (avgFps < 40 && fpsTrend < -2)) {
             this.lowFpsCounter++;
-            if (this.lowFpsCounter >= this.LOW_FPS_THRESHOLD_COUNT && this.currentQuality !== QualityLevel.LOW) {
+            if (shouldEnableEmergencyQuality(avgFps, fpsTrend, this.lowFpsCounter, this.LOW_FPS_THRESHOLD_COUNT)
+                && this.currentQuality !== QualityLevel.LOW) {
                 this.setQuality(QualityLevel.LOW);
                 this.lowFpsCounter = 0;
 
-                // Экстренные меры для критически низкого FPS
+                // Emergency optimizations are only enabled after sustained pressure.
                 this.enableEmergencyOptimizations();
 
                 debugWarn(`🚨 CRITICAL FPS (${avgFps}, trend: ${fpsTrend.toFixed(1)}) - emergency optimizations enabled`);
@@ -449,8 +453,8 @@ export class PerformanceManager {
             return;
         }
 
-        // Сброс счётчика при нормальном FPS
-        if (avgFps >= FPS_THRESHOLDS.MEDIUM) {
+        // Reset consecutive critical samples as soon as the signal recovers.
+        if (avgFps >= 40) {
             this.lowFpsCounter = 0;
         }
 
@@ -586,6 +590,12 @@ export class PerformanceManager {
         if (this.onQualityChange) {
             const settings = QUALITY_PRESETS[quality];
             this.onQualityChange(quality, settings);
+        }
+
+        if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('tolove:quality-changed', {
+                detail: { quality },
+            }));
         }
 
         debugLog(`🎨 Quality changed to: ${quality}`);
