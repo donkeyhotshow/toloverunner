@@ -31,7 +31,7 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
         sz: number,
     ) => {
         layers[layer]!.push(
-            new SphereGeometry(1, 20, 14).scale(sx, sy, sz).translate(x, y, z),
+            new SphereGeometry(1, 16, 10).scale(sx, sy, sz).translate(x, y, z),
         );
     };
 
@@ -46,7 +46,7 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
         depth = 1,
     ) => {
         layers[layer]!.push(
-            new CapsuleGeometry(radius, length, 5, 9)
+            new CapsuleGeometry(radius, length, 4, 8)
                 .scale(1, 1, depth)
                 .rotateZ(angle)
                 .translate(x, y, z),
@@ -56,6 +56,9 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
     const segment = (layer: number, start: Vector3, end: Vector3, radius: number) => {
         const direction = end.clone().sub(start);
         const distance = direction.length();
+        if (distance < 1e-6) {
+            throw new Error('Comic virus limb endpoints must not coincide');
+        }
         const center = start.clone().add(end).multiplyScalar(0.5);
         const geometry = new CapsuleGeometry(radius, Math.max(0.02, distance - radius * 2), 4, 8);
         geometry.applyQuaternion(
@@ -202,8 +205,24 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
     }
 
     const mergedLayers = layers.map((parts) => {
-        const mergedLayer = mergeGeometries(parts);
+        // Three.js requires every geometry in a merge batch to agree on index
+        // representation. PolyhedronGeometry (used by the blue crystal head)
+        // is non-indexed, while the primitive geometries are indexed.
+        const requiresNonIndexed = parts.some((part) => part.index === null);
+        const mergeParts = requiresNonIndexed
+            ? parts.map((part) => (part.index === null ? part : part.toNonIndexed()))
+            : parts;
+        const mergedLayer = mergeGeometries(mergeParts);
         parts.forEach((part) => part.dispose());
+        if (requiresNonIndexed) {
+            mergeParts.forEach((part, index) => {
+                if (mergeParts[index] !== parts[index]) {
+                    // Dispose only converted temporary geometries; original
+                    // source geometries were disposed above.
+                    if (!parts.includes(mergeParts[index]!)) mergeParts[index]!.dispose();
+                }
+            });
+        }
         if (!mergedLayer) {
             throw new Error(`Failed to merge comic virus material layer for "${kind}"`);
         }
