@@ -843,12 +843,12 @@
 
 /* Peak-state layout: reserve real width for high multipliers and full reward values. */
 .strip-hud {
-  grid-template-columns: minmax(112px, 128px) minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(112px, 132px) minmax(0, 1fr) 44px;
 }
 .strip-score {
   width: 100%;
   min-width: 112px;
-  max-width: 128px;
+  max-width: 132px;
   box-sizing: border-box;
 }
 .strip-score .strip-multiplier {
