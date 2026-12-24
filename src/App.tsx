@@ -43,7 +43,6 @@ import { GameplayFeedbackUI } from '../components/UI/GameplayFeedbackUI';
 import { EnhancedControls } from '../components/Input/EnhancedControls';
 import { AssetShowcase } from '../components/Debug/AssetShowcase';
 const LazyAssetInspectorRoom = React.lazy(() => import('../components/Debug/AssetInspectorRoom').then(m => ({ default: m.AssetInspectorRoom })));
-import { AssetInspectorRoom } from '../components/Debug/AssetInspectorRoom';
 import { VintageOverlay } from '../components/UI/VintageOverlay';
 import { CurvedWorldEffect } from '../components/Effects/CurvedWorldEffect';
 import SpeedLinesEffect from '../components/Effects/SpeedLinesEffect';
@@ -136,7 +135,6 @@ const AppContent: React.FC = () => {
 
   const isAssetInspector = new URLSearchParams(window.location.search).get('room') === 'assets';
 
-  const isAssetInspector = new URLSearchParams(window.location.search).get('room') === 'assets';
 
   const showGameScene =
     status === GameStatus.MENU ||
@@ -153,8 +151,6 @@ const AppContent: React.FC = () => {
   }
 
   if (isAssetInspector) return <Suspense fallback={<div className="fixed inset-0 grid place-items-center bg-[#29182c] text-white">Завантаження 3D Inspector…</div>}><LazyAssetInspectorRoom /></Suspense>;
-
-  if (isAssetInspector) return <AssetInspectorRoom />;
 
   return (
     <div className="relative w-full h-screen bg-[#000033] overflow-hidden select-none">
