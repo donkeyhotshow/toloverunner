@@ -93,7 +93,7 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
         return captured !== null;
     }, { timeout: 5000, intervals: [16, 16, 32, 50] }).toBe(true);
     const comicPanel = captured as unknown as { text: string; x: number; width: number };
-    expect(comicPanel.text).toMatch(/Турбо|обмеження швидкості|форсаж|Гальма|біохімічний|Вчасно!/);
+    expect(comicPanel.text).toMatch(/Турбо|обмеження швидкості|форсаж|Гальма|біохімічний|Вчасно!|Вірус промахнувся/);
     expect(comicPanel.width).toBeLessThanOrEqual(280);
     expect(comicPanel.width).toBeGreaterThan(200);
     expect(comicPanel.x).toBeGreaterThanOrEqual(0);
@@ -149,11 +149,17 @@ test('390px HUD keeps score multiplier and coin reward feedback separate', async
         store.getState().setStatus('PAUSED' as GameState['status']);
         store.setState({
             combo: 190,
-            genesCollected: 1234,
+            genesCollected: 123456789,
             lastCollectTime: 0,
             gameClock: 10,
             comboEventTimer: 0,
             perfectZoneTimer: 0,
+            shieldActive: true,
+            shieldTimer: 5,
+            magnetActive: true,
+            magnetTimer: 5,
+            speedBoostActive: true,
+            speedBoostTimer: 5,
         });
         store.getState().collectCoin(98); // 98 × 39 = 3822
     });
@@ -182,6 +188,11 @@ test('390px HUD keeps score multiplier and coin reward feedback separate', async
         store.setState({ combo: 190, lastCollectTime: 0, gameClock: 10, comboEventTimer: 0 });
         store.getState().collectCoin(98);
     });
+    const collectLarge = () => page.evaluate(() => {
+        const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
+        store.setState({ combo: 190, lastCollectTime: 0, gameClock: 10, comboEventTimer: 0 });
+        store.getState().collectCoin(987654);
+    });
 
     await expect(page.getByTestId('coin-feedback')).toHaveText('+3822');
     const motion = await readFeedback();
@@ -197,6 +208,33 @@ test('390px HUD keeps score multiplier and coin reward feedback separate', async
     await collect();
     await expect(page.getByTestId('coin-feedback')).toHaveText(/^\+\d+$/);
     expect((await readFeedback()).animationName).toBe('none');
+
+    await collectLarge();
+    await expect(page.getByTestId('coin-feedback')).toHaveText('+38518506');
+    const largeFeedback = await readFeedback();
+    expect(largeFeedback.feedbackRight!).toBeLessThanOrEqual(largeFeedback.panelRight! + 1);
+    const badge = page.getByTestId('coin-feedback');
+    const badgeFits = await badge.evaluate(element => element.scrollWidth <= element.clientWidth);
+    expect(badgeFits).toBe(true);
+
+    const timerLocators = [
+        page.getByTestId('powerup-shield'),
+        page.getByTestId('powerup-magnet'),
+        page.getByTestId('powerup-speed'),
+    ];
+    const widthsAtFive = await Promise.all(timerLocators.map(async locator => (await locator.boundingBox())!.width));
+    await page.evaluate(() => {
+        const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
+        store.setState({ shieldTimer: 1, magnetTimer: 1, speedBoostTimer: 1 });
+    });
+    await expect(page.getByTestId('powerup-shield')).toHaveAttribute('aria-label', 'Щит: 1 с');
+    await expect(page.getByTestId('powerup-magnet')).toHaveAttribute('aria-label', 'Магніт: 1 с');
+    await expect(page.getByTestId('powerup-speed')).toHaveAttribute('aria-label', 'Прискорення: 1 с');
+    const widthsAtOne = await Promise.all(timerLocators.map(async locator => (await locator.boundingBox())!.width));
+    for (let index = 0; index < widthsAtFive.length; index++) {
+        expect(widthsAtOne[index]).toBeCloseTo(widthsAtFive[index]!, 1);
+    }
+    await page.screenshot({ path: info.outputPath('hud-390x844-after.png') });
 });
 
 
@@ -206,6 +244,11 @@ test('countdown stays below the mobile safe-area and system-banner region', asyn
     await page.getByTestId('start-button').tap();
     const countdown = page.getByTestId('countdown');
     await expect(countdown).toBeVisible();
-    const top = await countdown.evaluate(element => element.getBoundingClientRect().top);
-    expect(top).toBeGreaterThanOrEqual(112);
+    const top = await countdown.evaluate(element => {
+        const card = element.closest<HTMLElement>('.runner-start-card');
+        if (!card) throw new Error('Start card wrapper missing');
+        card.style.setProperty('--runner-safe-top', '56px');
+        return card.getBoundingClientRect().top;
+    });
+    expect(top).toBeGreaterThanOrEqual(184);
 });
