@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   calculateCameraFov,
+  cameraViewportAspect,
   clampCameraFov,
   composeCameraRoll,
   laneRollTarget,
@@ -8,12 +9,14 @@ import {
 } from '../../../components/World/cameraLensRig';
 
 describe('cameraLensRig', () => {
-  it('keeps the lens inside 52–66 degrees for portrait, tablet and landscape aspects', () => {
-    // Vertical FOV remains stable; the renderer updates aspect independently.
-    for (const aspect of [390 / 844, 375 / 667, 430 / 932, 16 / 9, 4 / 3]) {
-      expect(Number.isFinite(aspect)).toBe(true);
+  it('keeps vertical FOV stable while resolving portrait, tablet and landscape aspects', () => {
+    const sizes: Array<[number, number]> = [[390, 844], [375, 667], [430, 932], [844, 390], [1024, 768]];
+    for (const [width, height] of sizes) {
+      expect(cameraViewportAspect(width, height)).toBeCloseTo(width / height);
       expect(clampCameraFov(CAMERA_LENS_LIMITS.baseFov)).toBe(58);
     }
+    expect(cameraViewportAspect(0, 0)).toBeCloseTo(390 / 844);
+
     expect(clampCameraFov(1)).toBe(52);
     expect(clampCameraFov(100)).toBe(66);
     expect(clampCameraFov(Number.NaN)).toBe(58);
