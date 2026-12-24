@@ -116,6 +116,14 @@ jobs:
           E2E_SNAPSHOT_PREFIX: before
           VITE_VQA_EXPOSE_STORE: "1"
 
+      - name: Preserve before frame for final artifact
+        if: github.event_name == 'pull_request'
+        run: |
+          before_frame="$(find test-results -name 'visual-remediation-before-390x844.png' -print -quit)"
+          if [ -n "$before_frame" ]; then
+            cp "$before_frame" "$RUNNER_TEMP/visual-remediation-before-390x844.png"
+          fi
+
       - name: Production build (required by playwright webServer)
         run: npm run build:prod
         env:
@@ -133,6 +141,14 @@ jobs:
       - name: Run E2E tests
         run: npm run test:e2e
         timeout-minutes: 35
+
+      - name: Restore before frame for artifact upload
+        if: always() && github.event_name == 'pull_request'
+        run: |
+          if [ -f "$RUNNER_TEMP/visual-remediation-before-390x844.png" ]; then
+            mkdir -p test-results
+            cp "$RUNNER_TEMP/visual-remediation-before-390x844.png" test-results/visual-remediation-before-390x844.png
+          fi
 
       - name: Upload Playwright diagnostics
         if: always()
