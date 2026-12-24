@@ -289,8 +289,8 @@ export const BiologicEnemiesRenderer: React.FC<{
                     const interactionBump = bacteriaBumps.get(obj.id) ?? 0;
                     _dummy.position.x += bacteriaSway(temperament, time, phase) + interactionBump;
                     if (type === ObjectType.BACTERIA_HAPPY) {
-                        _dummy.scale.set(WEAK_BACTERIUM.width / 2 * breathe, WEAK_BACTERIUM.height / 2 * breathe, WEAK_BACTERIUM.halfDepth * breathe);
-                        _dummy.position.y = curve.y + WEAK_BACTERIUM.height / 2;
+                        _dummy.scale.set(WEAK_BACTERIUM.width * 0.64 * breathe, WEAK_BACTERIUM.height * 0.64 * breathe, WEAK_BACTERIUM.halfDepth * 1.28 * breathe);
+                        _dummy.position.y = curve.y + WEAK_BACTERIUM.height * 0.64;
                         _dummy.rotation.z = bacteriaLean(temperament, time, phase) + interactionBump * 0.35;
                     } else if (type === ObjectType.BACTERIA_WALL) {
                         _dummy.scale.set(3.0 * breathe, 4.0 * breathe, 2.0 * breathe);
@@ -406,19 +406,19 @@ export const BiologicEnemiesRenderer: React.FC<{
     return (
         <group>
             <instancedMesh ref={wormMeshRef} args={[wormBodyGeo, wormMat, MAX_COUNT]} frustumCulled={false}>
-                <InkOutline name="wormCellInk" pixels={2.3} />
+                <InkOutline name="wormCellInk" pixels={2.3} inkColor="#241322" rimColor="#FFE8C8" rimPixels={2.8} rimName="wormCellRim" />
             </instancedMesh>
 
             <instancedMesh ref={bacteriaMeshRef} args={[bacteriaBodyGeo, bacteriaMat, MAX_COUNT]} frustumCulled={false}>
-                <InkOutline name="bacteriaCellInk" pixels={2.8} inkColor="#142E2A" rimColor="#C8FFF0" rimPixels={3.1} rimName="bacteriaCellRim" />
+                <InkOutline name="bacteriaCellInk" pixels={2.3} inkColor="#241322" rimColor="#FFE8C8" rimPixels={2.8} rimName="bacteriaCellRim" />
             </instancedMesh>
 
             <instancedMesh ref={virusMeshRef} args={[virusGeo, virusMat, MAX_COUNT]} frustumCulled={false}>
-                <InkOutline name="virusCellInk" pixels={2.3} />
+                <InkOutline name="virusCellInk" pixels={2.3} inkColor="#241322" rimColor="#FFE8C8" rimPixels={2.8} rimName="virusCellRim" />
             </instancedMesh>
 
             <instancedMesh ref={immuneMeshRef} args={[immuneCellGeo, immuneMat, MAX_COUNT]} frustumCulled={false}>
-                <InkOutline name="immuneCellInk" pixels={2.3} />
+                <InkOutline name="immuneCellInk" pixels={2.3} inkColor="#241322" rimColor="#FFE8C8" rimPixels={2.8} rimName="immuneCellRim" />
             </instancedMesh>
 
             <instancedMesh ref={membraneMeshRef} args={[membraneGeo, membraneMat, MAX_COUNT]} frustumCulled={false} />
