@@ -71,6 +71,10 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
     const eye = (x: number, y: number, z: number, w: number, h: number, gaze = 0) => {
         sphere(2, x, y, z, w, h, 0.064);
         sphere(3, x + gaze, y - h * 0.16, z + 0.053, w * 0.41, h * 0.54, 0.025);
+        // Small catchlights give the eyes a wet, dimensional finish and keep
+        // expressions readable at runner distance. They share the eye-white
+        // material layer, so this adds no draw calls or material switches.
+        sphere(2, x - w * 0.19 + gaze * 0.35, y + h * 0.25, z + 0.077, w * 0.15, h * 0.17, 0.012);
     };
 
     if (kind === 'jump') {
