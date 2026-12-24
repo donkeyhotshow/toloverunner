@@ -138,7 +138,7 @@ const AssetModel: React.FC<ModelProps> = ({ asset, paused, speed, phase, pivot, 
           <mesh castShadow rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.72, 0.022, 8, 48]} /><meshBasicMaterial color="#ff8a3d" transparent opacity={0.62} depthWrite={false} /></mesh>
         </group>}
       </group>
-      {bounds && <mesh castShadow><boxGeometry args={[asset.dimensions[0], asset.dimensions[1], asset.dimensions[2]]} /><meshBasicMaterial color="#9ddcff" wireframe transparent opacity={0.72} depthWrite={false} /></mesh>}
+      {bounds && <mesh castShadow position={asset.id === 'hero' ? [0, 0.55, 0] : [0, 0, 0]}><boxGeometry args={[asset.dimensions[0], asset.dimensions[1], asset.dimensions[2]]} /><meshBasicMaterial color="#9ddcff" wireframe transparent opacity={0.72} depthWrite={false} /></mesh>}
     </group>
   );
 };
@@ -167,7 +167,7 @@ const InspectorCanvas: React.FC<CanvasProps> = (props) => {
     <Suspense fallback={null}><AssetModel {...props} /></Suspense>
     <OrbitControls key={props.cameraKey} ref={controls} makeDefault enableDamping dampingFactor={0.08}
       enablePan={false} minDistance={2.2} maxDistance={11} minPolarAngle={0.001} maxPolarAngle={Math.PI * 0.88}
-      rotateSpeed={0.72} zoomSpeed={0.82} target={[0, props.pivot === 'floor' ? props.asset.pivotHeight : 0, 0]}
+      rotateSpeed={0.72} zoomSpeed={0.82} target={[0, props.pivot === 'floor' ? (props.asset.id === 'hero' ? 0.6 : props.asset.pivotHeight) : 0, 0]}
       autoRotate={false} />
   </Canvas>;
 };
