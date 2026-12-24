@@ -209,3 +209,20 @@ test('countdown stays below the mobile safe-area and system-banner region', asyn
     const top = await countdown.evaluate(element => element.getBoundingClientRect().top);
     expect(top).toBeGreaterThanOrEqual(112);
 });
+
+test('390px HUD coin counter is never ellipsized, even while a reward chip is shown', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRunner(page);
+    await startRun(page);
+    for (const genes of [128, 8123, 118123]) {
+        const result = await page.evaluate((count) => {
+            const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
+            store.getState().setStatus('PAUSED' as GameState['status']);
+            store.setState({ genesCollected: count, combo: 190, lastCollectTime: 0, gameClock: 10, comboEventTimer: 0 });
+            store.getState().collectCoin(98);
+            const number = document.querySelector('[data-testid="coin-count"] > span:not(.strip-coin-feedback)') as HTMLElement;
+            return { scrollWidth: number.scrollWidth, clientWidth: number.clientWidth };
+        }, genes);
+        expect(result.scrollWidth, `genes=${genes}`).toBeLessThanOrEqual(result.clientWidth);
+    }
+});
