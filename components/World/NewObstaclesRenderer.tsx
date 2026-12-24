@@ -174,19 +174,20 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         const style = VIRUS_STYLES[kind];
         const width = obj.width && obj.width > 0 ? obj.width : style.width;
         const height = obj.height && obj.height > 0 ? obj.height : style.height;
-        // Breathing never widens or raises the collision silhouette. The
-        // lower edge of the floating ciliate stays exactly at its clearance.
-        const breath = hazardBreath(kind, time, obj.id.length * .23 + obj.position[2] * .31, motion.matches);
+        // Bottom pivot: road contact for jump, exact underpass clearance for slide.
+        // Slide arch stays rigid; animation cannot squash, bob, or tilt its opening.
+        const isSlideArch = kind === 'slide';
+        const breath = isSlideArch ? 1 : hazardBreath(kind, time, obj.id.length * .23 + obj.position[2] * .31, motion.matches);
         const visualHeight = height * HAZARD_VISUAL_BULK.height;
-        const centerY = (kind === 'slide' ? RUNNER_HAZARDS.slide.clearance : 0) + visualHeight * breath * .5;
+        const baseY = isSlideArch ? RUNNER_HAZARDS.slide.clearance : 0;
         const phase = obj.id.length * 0.23 + obj.position[2] * 0.31;
         const motionFactor = motion.matches ? 0 : 1;
         dummy.position.set(
           obj.position[0] + Math.sin(time * (kind === 'dodge' ? 1.35 : 0.82) + phase) * 0.035 * motionFactor,
-          obj.position[1] + centerY + Math.sin(time * 1.7 + phase) * 0.025 * motionFactor,
+          obj.position[1] + baseY + (isSlideArch ? 0 : Math.sin(time * 1.7 + phase) * 0.025 * motionFactor),
           z - style.halfDepth * (HAZARD_VISUAL_BULK.depth - 1)
         );
-        const squash = 1 + Math.sin(time * 2.15 + phase) * 0.025 * motionFactor;
+        const squash = isSlideArch ? 1 : 1 + Math.sin(time * 2.15 + phase) * 0.025 * motionFactor;
         const perspectiveScale = hazardVisualScale(z);
         dummy.scale.set(
           width * HAZARD_VISUAL_BULK.width * squash * perspectiveScale,
@@ -194,9 +195,9 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
           style.halfDepth * 2 * HAZARD_VISUAL_BULK.depth * squash * perspectiveScale
         );
         dummy.rotation.set(
-          Math.sin(time * 0.7 + phase) * 0.025 * motionFactor,
-          Math.sin(time * 0.55 + phase) * (kind === 'dodge' ? 0.09 : 0.045) * motionFactor,
-          Math.sin(time * (kind === 'slide' ? 1.25 : 0.8) + phase) * (kind === 'slide' ? 0.035 : 0.055) * motionFactor
+          isSlideArch ? 0 : Math.sin(time * 0.7 + phase) * 0.025 * motionFactor,
+          isSlideArch ? 0 : Math.sin(time * 0.55 + phase) * (kind === 'dodge' ? 0.09 : 0.045) * motionFactor,
+          isSlideArch ? 0 : Math.sin(time * 0.8 + phase) * 0.055 * motionFactor
         );
         dummy.updateMatrix();
         const index = counts[kind]++;
@@ -211,14 +212,17 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         }
       }
       for (const kind of KINDS) {
+        const count = counts[kind];
         const mesh = refs[kind].current;
-        if (!mesh) continue;
-        mesh.count = counts[kind];
-        if (mesh.count) scheduleMatrixUpdate(mesh);
         const cue = footprints.current[KINDS.indexOf(kind)];
+        if (mesh) {
+          mesh.count = count;
+          if (count) scheduleMatrixUpdate(mesh);
+        }
+        // Clear pooled road cues on the zero-count transition as well.
         if (cue) {
-          cue.count = mesh.count;
-          if (cue.count) scheduleMatrixUpdate(cue);
+          cue.count = count;
+          if (count) scheduleMatrixUpdate(cue);
         }
       }
     };

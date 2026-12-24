@@ -52,6 +52,16 @@ export const roadFragmentShader = /* glsl */ `
     float dotEdge = length(fract(grid) - 0.5);
     float dots = (1.0 - smoothstep(0.15, 0.28, dotEdge)) * (1.0 - smoothstep(12.0, 30.0, vViewDepth));
     col = mix(col, ink, dots * shoulder * 0.40);
+    // Repeating bio-organic floor engraving, anchored to world distance.
+    vec2 motif = vec2(vWorldPos.x * 1.15, track * 0.34);
+    vec2 cell = fract(motif + 0.5) - 0.5;
+    float arcRadius = length(vec2(cell.x * 0.72, cell.y));
+    float arcBand = 1.0 - smoothstep(0.018, 0.042, abs(arcRadius - 0.31));
+    float spine = 1.0 - smoothstep(0.012, 0.032, abs(cell.x));
+    float crossTick = 1.0 - smoothstep(0.012, 0.03, abs(cell.y));
+    float motifFade = (1.0 - smoothstep(18.0, 52.0, vViewDepth)) * (1.0 - shoulder * 0.72);
+    col = mix(col, ink, arcBand * motifFade * 0.17);
+    col = mix(col, uAccent, spine * crossTick * motifFade * 0.12);
     // Irregular substrate just outside the running lines. The center stays
     // quiet, so a gold pickup or a hazard shadow remains a readable signal.
     float shoulderFlow = sin(track * .73 + abs(vWorldPos.x) * 2.0) * sin(track * .21 - vWorldPos.x * 4.0);
