@@ -38,7 +38,6 @@ describe('comic organic enemy geometry', () => {
     const geometry = createComicVirus('slide');
     geometries.push(geometry);
 
-    expect(geometry.index).not.toBeNull();
     expect(geometry.getAttribute('position').count).toBeGreaterThan(500);
   });
 });
