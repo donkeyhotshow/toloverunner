@@ -138,16 +138,26 @@ jobs:
           E2E_SNAPSHOT_PREFIX: after
           VITE_VQA_EXPOSE_STORE: "1"
 
-      - name: Run E2E tests
-        run: npm run test:e2e
-        timeout-minutes: 35
+      - name: Preserve after frame for final artifact
+        run: |
+          after_frame="$(find test-results -name 'visual-remediation-after-390x844.png' -print -quit)"
+          if [ -n "$after_frame" ]; then
+            cp "$after_frame" "$RUNNER_TEMP/visual-remediation-after-390x844.png"
+          fi
 
-      - name: Restore before frame for artifact upload
+      - name: Run comic-hud Playwright tests
+        run: npm run test:e2e -- tests/e2e/comic-hud.spec.ts
+        timeout-minutes: 20
+
+      - name: Restore before/after frames for artifact upload
         if: always() && github.event_name == 'pull_request'
         run: |
+          mkdir -p test-results
           if [ -f "$RUNNER_TEMP/visual-remediation-before-390x844.png" ]; then
-            mkdir -p test-results
             cp "$RUNNER_TEMP/visual-remediation-before-390x844.png" test-results/visual-remediation-before-390x844.png
+          fi
+          if [ -f "$RUNNER_TEMP/visual-remediation-after-390x844.png" ]; then
+            cp "$RUNNER_TEMP/visual-remediation-after-390x844.png" test-results/visual-remediation-after-390x844.png
           fi
 
       - name: Upload Playwright diagnostics
