@@ -1,13 +1,9 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { getPerformanceManager, QualityLevel } from '../../../infrastructure/performance/PerformanceManager';
+import { describe, expect, it } from 'vitest';
+import { PerformanceManager, QualityLevel } from '../../../infrastructure/performance/PerformanceManager';
 
 describe('PerformanceManager quality mode', () => {
-  afterEach(() => {
-    getPerformanceManager().setAutomaticQuality();
-  });
-
   it('keeps a manually selected profile out of automatic adaptation', () => {
-    const manager = getPerformanceManager();
+    const manager = new PerformanceManager(QualityLevel.MEDIUM);
     manager.setManualQuality(QualityLevel.ULTRA);
 
     expect(manager.getQualityMode()).toBe('manual');
@@ -15,7 +11,7 @@ describe('PerformanceManager quality mode', () => {
   });
 
   it('can return to automatic quality adaptation', () => {
-    const manager = getPerformanceManager();
+    const manager = new PerformanceManager(QualityLevel.MEDIUM);
     manager.setManualQuality(QualityLevel.LOW);
     manager.setAutomaticQuality();
 
