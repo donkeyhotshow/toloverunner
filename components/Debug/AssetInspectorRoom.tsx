@@ -83,7 +83,7 @@ const AssetModel: React.FC<ModelProps> = ({ asset, paused, speed, phase, pivot, 
       <group ref={pulse}>
         {asset.id === 'hero' && <group rotation={[0, Math.PI * 0.72, 0]}>
           <ToonSperm scale={1.18} speed={1} />
-          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.55, -0.04]}>
+          <mesh castShadow rotation={[Math.PI / 2, 0, 0]} position={[0, 0.55, -0.04]}>
             <torusGeometry args={[0.88, 0.025, 8, 48]} /><meshBasicMaterial color="#ffb52e" transparent opacity={0.56} depthWrite={false} />
           </mesh>
           <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.55, -0.04]} scale={1.13}>
@@ -169,11 +169,11 @@ interface CanvasProps extends ModelProps { cameraKey: number; reducedMotion: boo
 const InspectorCanvas: React.FC<CanvasProps> = (props) => {
   const controls = useRef<OrbitControlsImpl>(null);
   const cameraPosition: [number, number, number] = props.view === 'side' ? [7, 2.6, 0] : props.view === 'top' ? [0, 8, 0.001] : [0, 2.6, 7];
-  return <Canvas shadows dpr={[1, 2]} camera={{ position: cameraPosition, fov: 42, near: 0.1, far: 100 }}
+  return <Canvas shadows dpr={[1, 2]}
     gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
     onDoubleClick={() => controls.current?.reset()}
     onCreated={({ scene, gl }) => { scene.background = new THREE.Color('#29182c'); gl.outputColorSpace = THREE.SRGBColorSpace; }}>
-    <PerspectiveCamera key={props.cameraKey} makeDefault position={cameraPosition} fov={42} />
+    <PerspectiveCamera key={props.cameraKey} makeDefault position={cameraPosition} up={props.view === 'top' ? [0, 0, -1] : [0, 1, 0]} fov={42} />
     <ambientLight intensity={0.58} />
     <hemisphereLight args={['#f6e9ff', '#130d1a', 0.72]} />
     <directionalLight position={[-4, 8, 5]} intensity={2.15} color="#fff1dd" castShadow />
@@ -188,7 +188,7 @@ const InspectorCanvas: React.FC<CanvasProps> = (props) => {
     <mesh position={[0, -0.23, 0]}><cylinderGeometry args={[1.78, 1.9, 0.22, 64]} /><meshStandardMaterial color="#39253e" roughness={0.56} metalness={0.2} /></mesh>
     <Suspense fallback={null}><AssetModel {...props} /></Suspense>
     <OrbitControls key={props.cameraKey} ref={controls} makeDefault enableDamping dampingFactor={0.08}
-      enablePan={false} minDistance={2.2} maxDistance={11} minPolarAngle={0.12} maxPolarAngle={Math.PI * 0.88}
+      enablePan={false} minDistance={2.2} maxDistance={11} minPolarAngle={0.001} maxPolarAngle={Math.PI * 0.88}
       rotateSpeed={0.72} zoomSpeed={0.82} target={[0, props.pivot === 'floor' ? props.asset.pivotHeight : 0, 0]}
       autoRotate={false} />
   </Canvas>;
