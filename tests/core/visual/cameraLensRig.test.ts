@@ -4,6 +4,7 @@ import {
   clampCameraFov,
   clampLaneRoll,
   composeCameraRoll,
+  speedAdjustedCameraFov,
   CAMERA_LENS_LIMITS,
 } from '../../../components/World/cameraLensRig';
 
@@ -23,6 +24,12 @@ describe('camera lens and rig limits', () => {
     expect(clampLaneRoll(1)).toBe(CAMERA_LENS_LIMITS.maxLaneRoll);
     expect(clampLaneRoll(-1)).toBe(-CAMERA_LENS_LIMITS.maxLaneRoll);
     expect(clampLaneRoll(Number.NaN)).toBe(0);
+  });
+
+  it('keeps speed FOV monotonic when the adaptive base exceeds the nominal ceiling', () => {
+    expect(speedAdjustedCameraFov(66, 65, 0.75)).toBe(66);
+    expect(speedAdjustedCameraFov(58, 65, 0.5)).toBeCloseTo(61.5);
+    expect(speedAdjustedCameraFov(58, 65, 2)).toBe(65);
   });
 
   it('preserves combat Dutch tilt while independently bounding lane roll', () => {
