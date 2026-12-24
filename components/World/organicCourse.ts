@@ -56,8 +56,8 @@ export const BIOLOGIC_ENEMY_COLORS = {
 } as const;
 
 export const VIRUS_STYLES = {
-  jump: { color: '#E85A2A', accent: JUMP_SPIKE_COLOR, rim: '#FFB8C4', ...RUNNER_HAZARDS.jump },
-  slide: { color: '#3578D4', accent: '#8FC6FF', rim: '#C7E1FF', ...RUNNER_HAZARDS.slide },
+  jump: { color: '#D92F43', accent: JUMP_SPIKE_COLOR, rim: '#FFC0CA', ...RUNNER_HAZARDS.jump },
+  slide: { color: '#287FD8', accent: '#8FD4FF', rim: '#D2F0FF', ...RUNNER_HAZARDS.slide },
   dodge: { color: '#8B5FD9', accent: '#D4B0F5', rim: '#E8D0FF', ...RUNNER_HAZARDS.dodge },
   weak: { color: '#C4A06A', accent: '#E8D4A8', rim: '#FFE8C8', ...RUNNER_HAZARDS.weak },
 } as const;
