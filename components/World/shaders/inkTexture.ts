@@ -29,6 +29,8 @@ export function applyCellInk(material: MeshToonMaterial, kind: CellInk) {
       ${pattern}
       float readable = 1.0 - smoothstep(0.15, 0.45, length(fwidth(p)));
       diffuseColor.rgb *= 1.0 - mark * readable * 0.36;
+      // Form shading: lit crown, darker belly. Gives the flat sticker body real volume.
+      diffuseColor.rgb *= 0.70 + 0.40 * smoothstep(-0.55, 0.85, normalize(vNormal).y);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.83, 0.76), shine * readable * 0.13);
       `,
     );

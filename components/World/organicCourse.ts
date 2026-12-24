@@ -26,11 +26,24 @@ export function distantEggZ(_runDistance = 0, _goal = 3000): number {
   return -EGG_START_DISTANCE;
 }
 
-/** Visual-only perspective cap: near hazards must not fill the chase-camera frame. Collision bounds are untouched. */
+/**
+ * Visual-only perspective cap: near hazards must not fill the chase-camera frame.
+ * Collision bounds are untouched. The floor is high enough that close enemies stay
+ * chunky instead of shrinking into flat stickers just before the player reaches them.
+ */
 export function hazardVisualScale(distanceAhead: number): number {
   const distance = Number.isFinite(distanceAhead) ? Math.max(0, -distanceAhead) : 0;
-  return Math.min(1, 0.68 + distance * 0.0135);
+  return Math.min(1, 0.86 + distance * 0.007);
 }
+
+/**
+ * Visual-only bulk. Meshes are normalised to their collision box, which is only
+ * ~0.9 deep, so they read as flat cut-outs. Width/height grow slightly about the
+ * floor (slide gate: about its clearance edge, so the gap stays honest) and depth
+ * grows backwards from the collision front face, leaving the first contact
+ * surface exactly where the hitbox is. Never read by physics.
+ */
+export const HAZARD_VISUAL_BULK = { width: 1.22, height: 1.28, depth: 2.4 } as const;
 
 /** Danger red for jump spikes; intentionally separated from coin-gold hues. */
 export const JUMP_SPIKE_COLOR = '#FF2E4D';

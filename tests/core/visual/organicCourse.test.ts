@@ -23,8 +23,8 @@ describe('organic comic course', () => {
     expect(hazardVisualScale(-150)).toBe(1);
     expect(hazardVisualScale(-24)).toBe(1);
     expect(hazardVisualScale(-8)).toBeLessThan(1);
-    expect(hazardVisualScale(0)).toBeCloseTo(0.68);
-    expect(hazardVisualScale(Number.NaN)).toBeCloseTo(0.68);
+    expect(hazardVisualScale(0)).toBeCloseTo(0.86);
+    expect(hazardVisualScale(Number.NaN)).toBeCloseTo(0.86);
   });
 
   it('builds finite meshes with four ink color layers', () => {
