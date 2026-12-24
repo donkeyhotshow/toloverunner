@@ -2,7 +2,10 @@ import { BufferGeometry, CapsuleGeometry, ConeGeometry, SphereGeometry, TorusGeo
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { VirusStyle } from './organicCourse';
 
-/** Four printable colors, one batched mesh per archetype. Geometry is normalized to its collision bounds. */
+/**
+ * Four printable colors, one batched mesh per archetype.
+ * X/Z are centered; Y is bottom-pivoted so the road/clearance edge is exact.
+ */
 export function createComicVirus(kind: VirusStyle): BufferGeometry {
     const layers: BufferGeometry[][] = [[], [], [], []];
     const sphere = (layer: number, x: number, y: number, z: number, sx: number, sy: number, sz: number) =>
@@ -15,77 +18,73 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
     };
 
     if (kind === 'jump') {
-        // A viral colony: four capsid cones erupt out of one low,
-        // pill-shaped membrane. The tips still say “jump” at a glance.
-        rod(0, 0, -.35, -.02, .155, .71, Math.PI / 2, 2.03);
-        rod(1, .012, -.25, .247, .047, .69, Math.PI / 2, .90);
-        for (const [i, x] of [-.36, -.12, .12, .36].entries()) {
-            const h = i === 1 || i === 2 ? .74 : .58;
-            layers[1]!.push(new ConeGeometry(.137, h, 8).translate(x, -.235 + h / 2, -.075));
-            sphere(0, x, -.21, -.075, .14, .059, .16);
-            sphere(2, x - .028, -.016, .051, .016, .10, .018);
+        // Red jump virus: a squat, continuous ground-planted dome.
+        // Its wide membrane seals the road edge; spikes project upward and outward.
+        sphere(0, 0, .205, -.015, .49, .205, .34);
+        rod(0, 0, .105, -.015, .17, .66, Math.PI / 2, 1.7);
+        for (const [index, x] of [-.39, -.22, 0, .22, .39].entries()) {
+            const height = index === 1 || index === 2 || index === 3 ? .46 : .34;
+            const baseY = .23 - Math.abs(x) * .12;
+            layers[1]!.push(new ConeGeometry(index === 2 ? .105 : .09, height, 7)
+                .translate(x, baseY + height * .5, -.045));
+            sphere(0, x, baseY, -.045, .09, .055, .10);
         }
-        eye(-.25, -.345, .276, .084, .074, .033);
-        eye(.21, -.343, .268, .072, .063, -.023);
-        sphere(3, 0, -.391, .308, .083, .040, .022);
-        for (const x of [-.44, .41]) sphere(1, x, -.39, .223, .041, .034, .045);
+        // Heavy angled brows and low-set eyes make the ground barrier look hostile.
+        eye(-.19, .205, .286, .075, .052, .025);
+        eye(.18, .205, .286, .075, .052, -.025);
+        rod(3, -.19, .274, .31, .018, .14, 1.78, .65);
+        rod(3, .18, .274, .31, .018, .14, 1.36, .65);
+        sphere(3, 0, .12, .326, .07, .028, .018);
     } else if (kind === 'slide') {
-        // Long floating ciliate: a bright rim and dangling hairs make the gap legible.
-        rod(0, 0, .065, 0, .29, .63, Math.PI / 2, 1.08);
-        rod(1, 0, .176, .244, .074, .65, Math.PI / 2, .63);
-        for (let i = 0; i < 7; i++) {
-            const x = (i - 3) * .139;
-            const length = i % 2 ? .148 : .11;
-            rod(i % 2 ? 1 : 0, x, -.227, .03, .034, length, (i - 3) * -.115, 1.4);
-            sphere(1, x - .017, .306, -.055, .042, .039, .07);
-        }
-        eye(-.17, .065, .293, .082, .111, .022);
-        eye(.17, .05, .293, .096, .104, -.021);
-        sphere(3, .014, -.099, .299, .091, .062, .039);
-        sphere(1, .038, -.123, .329, .049, .023, .017);
-        rod(3, -.163, .203, .248, .015, .12, 1.88, .70);
-        rod(3, .185, .171, .272, .015, .12, 1.45, .70);
-        for (const [idx, x] of [-.43,-.31,.32,.44].entries()) {
-            sphere(1, x, -.01 + .025 * (idx % 2), .24, .064, .034, .07);
-            sphere(2, x, .023 + .025 * (idx % 2), .295, .02, .013, .018);
-        }
+        // Blue slide phage: a raised capsid carried by exactly two separated legs.
+        // The central negative space is deliberately left empty for the runner.
+        rod(0, 0, .79, 0, .20, .52, Math.PI / 2, .92);
+        sphere(0, 0, .82, .015, .34, .17, .29);
+        // Two long supports at the outer edges; no center strut or dangling fringe.
+        rod(1, -.405, .365, -.015, .055, .67, 0, 1.12);
+        rod(1, .405, .365, -.015, .055, .67, 0, 1.12);
+        sphere(1, -.405, .045, -.015, .072, .065, .075);
+        sphere(1, .405, .045, -.015, .072, .065, .075);
+        // Calm forward-facing eyes sit on the elevated head.
+        eye(-.145, .805, .276, .070, .082, .012);
+        eye(.145, .805, .276, .070, .082, -.012);
+        sphere(3, 0, .695, .302, .075, .028, .018);
+        // Small lateral capsid plates reinforce the vertical arch silhouette.
+        sphere(1, -.285, .84, .11, .075, .105, .12);
+        sphere(1, .285, .84, .11, .075, .105, .12);
     } else if (kind === 'dodge') {
-        // Neutrophil bouncer: a solid membrane and lobes rebuild the tall wall
-        // as a character. The body intentionally has no gaps to jump through.
-        rod(0, 0, .012, -.078, .29, .56, 0, 1.05);
-        for (const [index, y] of [-.377, -.16, .098, .342].entries()) {
+        // Neutrophil bouncer: a solid membrane and lobes rebuild the tall wall.
+        rod(0, 0, .51, -.078, .29, .56, 0, 1.05);
+        for (const [index, y] of [.14, .39, .64, .88].entries()) {
             const x = index % 2 ? .028 : -.028;
             rod(0, x, y, -.008, .142, .53, Math.PI / 2 + (index % 2 ? .09 : -.12), 1.93);
             for (const dx of [-.289, .289]) sphere(1, x + dx, y + .014, .099, .095, .060, .12);
         }
-        // Three connected lobes suggest a segmented nucleus in the cytoplasm.
-        rod(1, 0, -.217, .233, .039, .29, Math.PI / 2 -.27, 1.3);
-        sphere(1, -.166, -.272, .242, .123, .095, .074);
-        sphere(1, -.013, -.213, .247, .108, .086, .081);
-        sphere(1, .135, -.159, .247, .114, .083, .081);
-        for (const [x,y] of [[-.22,-.325], [.21,-.32], [-.13,-.069], [.24,-.038], [.25,.042], [.013,-.342]] as const) {
+        rod(1, 0, .30, .233, .039, .29, Math.PI / 2 -.27, 1.3);
+        sphere(1, -.166, .245, .242, .123, .095, .074);
+        sphere(1, -.013, .304, .247, .108, .086, .081);
+        sphere(1, .135, .359, .247, .114, .083, .081);
+        for (const [x,y] of [[-.22,.18], [.21,.19], [-.13,.43], [.24,.46], [.25,.54], [.013,.16]] as const) {
             sphere(2, x, y, .254, .018, .013, .016);
         }
-        // Heavy lids and a single tooth: not malicious, just doing his shift.
-        eye(-.147, .245, .272, .105, .072, .024);
-        eye(.152, .240, .275, .092, .062, -.030);
-        rod(3, -.145, .294, .295, .020, .17, 1.82, .69);
-        rod(3, .156, .286, .300, .019, .14, 1.35, .69);
-        sphere(3, .045, .105, .279, .125, .054, .039);
-        sphere(2, -.003, .128, .313, .031, .023, .014);
+        eye(-.147, .73, .272, .105, .072, .024);
+        eye(.152, .725, .275, .092, .062, -.030);
+        rod(3, -.145, .779, .295, .020, .17, 1.82, .69);
+        rod(3, .156, .771, .300, .019, .14, 1.35, .69);
+        sphere(3, .045, .59, .279, .125, .054, .039);
     } else {
         // A tiny budding yeast cell: soft round body, two little buds, no spikes.
-        sphere(0, -.08, -.05, 0, .41, .39, .36);
-        sphere(1, .30, .14, .064, .17, .18, .22);
-        sphere(1, -.34, .20, -.04, .125, .15, .19);
-        sphere(1, -.25, .048, .313, .10, .057, .032);
-        eye(-.15, .045, .33, .093, .105, -.006);
-        eye(.066, .08, .33, .08, .095, .027);
-        layers[3]!.push(new TorusGeometry(.073, .023, 6, 10, Math.PI).rotateZ(Math.PI).translate(-.04, -.092, .353));
-        sphere(2, .025, -.125, .376, .032, .036, .017);
-        sphere(1, .19, -.04, .323, .079, .043, .027);
-        sphere(1, -.21, -.023, .351, .075, .038, .027);
-        for (const [x, y, z] of [[-.29,-.15,.292],[.19,-.10,.276],[.32,.164,.268]] as const) {
+        sphere(0, -.08, .45, 0, .41, .39, .36);
+        sphere(1, .30, .64, .064, .17, .18, .22);
+        sphere(1, -.34, .70, -.04, .125, .15, .19);
+        sphere(1, -.25, .498, .313, .10, .057, .032);
+        eye(-.15, .495, .33, .093, .105, -.006);
+        eye(.066, .53, .33, .08, .095, .027);
+        layers[3]!.push(new TorusGeometry(.073, .023, 6, 10, Math.PI).rotateZ(Math.PI).translate(-.04, .398, .353));
+        sphere(2, .025, .375, .376, .032, .036, .017);
+        sphere(1, .19, .46, .323, .079, .043, .027);
+        sphere(1, -.21, .477, .351, .075, .038, .027);
+        for (const [x, y, z] of [[-.29,.35,.292],[.19,.40,.276],[.32,.664,.268]] as const) {
             sphere(1, x, y, z, .062, .034, .026);
             sphere(2, x - .015, y + .01, z + .025, .015, .010, .009);
         }
@@ -98,9 +97,14 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
     });
     const geometry = mergeGeometries(merged, true);
     merged.forEach(layer => layer.dispose());
-    geometry.center();
+    if (!geometry) throw new Error('Failed to merge comic virus geometry');
+    geometry.computeBoundingBox();
     const bounds = geometry.boundingBox!;
-    geometry.scale(1 / (bounds.max.x - bounds.min.x), 1 / (bounds.max.y - bounds.min.y), 1 / (bounds.max.z - bounds.min.z));
+    const width = bounds.max.x - bounds.min.x;
+    const height = bounds.max.y - bounds.min.y;
+    const depth = bounds.max.z - bounds.min.z;
+    geometry.translate(-(bounds.max.x + bounds.min.x) * .5, -bounds.min.y, -(bounds.max.z + bounds.min.z) * .5);
+    geometry.scale(1 / width, 1 / height, 1 / depth);
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
     return geometry;
