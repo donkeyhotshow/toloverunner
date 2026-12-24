@@ -10,6 +10,7 @@ import { useThree } from '@react-three/fiber';
 import { useStore } from '../../store';
 import { GameStatus } from '../../types';
 import { getPerformanceManager } from '../../infrastructure/performance/PerformanceManager';
+import { getQualityPixelRatio } from '../../core/performance/qualityRenderScale';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from './GameLoopRegistry';
 
 export const RenderController: React.FC = () => {
@@ -28,6 +29,28 @@ export const RenderController: React.FC = () => {
       perfManager.setRenderer(null);
     };
   }, [gl, isDev]);
+
+  // Apply the active quality profile to the actual WebGL backing resolution.
+  // Canvas keeps its initial DPR prop; this listener updates the renderer whenever
+  // the adaptive quality manager changes profile.
+  useEffect(() => {
+    const applyResolution = () => {
+      if (typeof window === 'undefined') return;
+      const isMobile = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+      const nextPixelRatio = getQualityPixelRatio(
+        getPerformanceManager().getCurrentQuality(),
+        window.devicePixelRatio,
+        isMobile,
+      );
+      if (Math.abs(gl.getPixelRatio() - nextPixelRatio) > 0.01) {
+        gl.setPixelRatio(nextPixelRatio);
+      }
+    };
+
+    applyResolution();
+    window.addEventListener('tolove:quality-changed', applyResolution);
+    return () => window.removeEventListener('tolove:quality-changed', applyResolution);
+  }, [gl]);
 
   useEffect(() => {
     const callback = (delta: number, _time: number) => {

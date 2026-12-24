@@ -1,8 +1,9 @@
 /** @license SPDX-License-Identifier: Apache-2.0 */
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Eye, Flag, FlaskConical, Play } from 'lucide-react';
 import { useStore } from '../../../store';
 import { GameMode, GameStatus } from '../../../types';
+import { getPerformanceManager, QualityLevel } from '../../../infrastructure/performance/PerformanceManager';
 import './comic-cover.css';
 
 function CoverArt() {
@@ -53,9 +54,33 @@ export const MainMenuScreen: React.FC = () => {
     const setShowPopups = useStore(s => s.setShowPopups);
     const zenMode = useStore(s => s.zenMode);
     const setZenMode = useStore(s => s.setZenMode);
+    const [qualitySelection, setQualitySelection] = useState('auto');
 
     const heading = useRef<HTMLHeadingElement>(null);
     useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
+    useEffect(() => {
+        const performanceManager = getPerformanceManager();
+        const syncSelection = () => {
+            setQualitySelection(performanceManager.getQualityMode() === 'manual'
+                ? String(performanceManager.getCurrentQuality())
+                : 'auto');
+        };
+        syncSelection();
+        window.addEventListener('tolove:quality-changed', syncSelection);
+        return () => window.removeEventListener('tolove:quality-changed', syncSelection);
+    }, []);
+
+    const handleQualityChange = (value: string) => {
+        const performanceManager = getPerformanceManager();
+        if (value === 'auto') {
+            performanceManager.setAutomaticQuality();
+            setQualitySelection('auto');
+            return;
+        }
+        const quality = Number(value) as QualityLevel;
+        performanceManager.setManualQuality(quality);
+        setQualitySelection(value);
+    };
 
     return (
         <main className="comic-cover-shell" data-testid="comic-cover">
@@ -85,6 +110,21 @@ export const MainMenuScreen: React.FC = () => {
                             <Eye size={17} aria-hidden="true" /> {zenMode ? 'З інтерфейсом' : 'Без інтерфейсу'}
                         </button>
                     </div>
+                    <label className="comic-cover-quality">
+                        <span>Якість графіки</span>
+                        <select
+                            data-testid="graphics-quality-select"
+                            aria-label="Якість графіки"
+                            value={qualitySelection}
+                            onChange={event => handleQualityChange(event.currentTarget.value)}
+                        >
+                            <option value="auto">Автоматично</option>
+                            <option value={String(QualityLevel.LOW)}>Низька</option>
+                            <option value={String(QualityLevel.MEDIUM)}>Середня</option>
+                            <option value={String(QualityLevel.HIGH)}>Висока</option>
+                            <option value={String(QualityLevel.ULTRA)}>Ультра</option>
+                        </select>
+                    </label>
                 </div>
             </div>
         </main>
