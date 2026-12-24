@@ -12,14 +12,14 @@
   left: max(10px, env(safe-area-inset-left));
   right: max(10px, env(safe-area-inset-right));
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) 44px;
+  grid-template-columns: 120px minmax(0, 1fr) 44px;
   align-items: start;
   gap: 6px;
   pointer-events: none;
   font-variant-numeric: tabular-nums;
   z-index: 100;
 }
-.strip-score { justify-self: start; width: 112px; min-width: 112px; max-width: 112px; flex-shrink: 0; box-sizing: border-box; padding: 5px 7px; background: #ffc86b; }
+.strip-score { justify-self: start; width: 120px; min-width: 120px; max-width: 120px; flex-shrink: 0; box-sizing: border-box; padding: 5px 7px; background: #ffc86b; }
 .strip-score small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .075em; }
 .strip-score strong { display: block; font-size: clamp(16px, 2.3vw, 28px); line-height: 1.1; white-space: nowrap; }
 .strip-score .strip-multiplier { margin-top: 2px; font-size: 11px; line-height: 1; letter-spacing: 0; white-space: nowrap; }
@@ -77,8 +77,8 @@
   top: auto;
   top: calc(max(76px, env(safe-area-inset-top, 0px) + 68px));
   bottom: auto;
-  width: min(86vw, 420px);
-  max-width: min(86vw, 420px);
+  width: min(280px, calc(100vw - 32px));
+  max-width: min(280px, calc(100vw - 32px));
   transform: translateX(-50%);
   z-index: 120;
   pointer-events: none;
@@ -107,6 +107,10 @@
   line-height: 1.25;
   text-wrap: pretty;
   overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   animation: strip-quip-in 1s ease both;
   border-radius: 8px 5px 10px 6px;
 }
@@ -127,10 +131,10 @@
 }
 @media (min-width: 620px) {
   .strip-hud { right: auto; width: min(calc(100% - 20px), 520px); }
-  .strip-callout-slot { width: min(64vw, 420px); max-width: min(64vw, 420px); }
+  .strip-callout-slot { width: 280px; max-width: min(280px, calc(100vw - 32px)); }
 }
 @media (max-height: 450px) {
-  .strip-callout-slot { bottom: calc(max(8px, env(safe-area-inset-bottom, 0px)) + 72px); width: min(76vw, 380px); max-width: min(76vw, 380px); }
+  .strip-callout-slot { bottom: calc(max(8px, env(safe-area-inset-bottom, 0px)) + 72px); width: min(280px, 76vw); max-width: min(280px, 76vw); }
 }
 .strip-finish-frame { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .strip-finish-tape {
@@ -809,8 +813,7 @@
   padding-right: 38px;
 }
 .strip-coin-count > span {
-  /* The container already reserves the reward-chip lane via padding-right; do not subtract it twice. */
-  max-width: 100%;
+  max-width: calc(100% - 38px);
 }
 .strip-coin-count .strip-coin-feedback {
   position: absolute;
@@ -838,5 +841,6 @@
 }
 @media (max-width: 360px) {
   .strip-coin-count { padding-right: 34px; }
+  .strip-coin-count > span { max-width: calc(100% - 34px); }
   .strip-coin-count .strip-coin-feedback { min-width: 27px; max-width: 31px; font-size: 7px; }
 }
