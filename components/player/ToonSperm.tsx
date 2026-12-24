@@ -93,9 +93,17 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
   const tailGeo = useMemo(() => createTailGeometry(), []);
 
   const toonGradient = useMemo(() => {
-    const texture = new THREE.DataTexture(new Uint8Array([150, 150, 150, 255, 218, 218, 218, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
-    texture.minFilter = THREE.NearestFilter;
-    texture.magFilter = THREE.NearestFilter;
+    const texture = new THREE.DataTexture(new Uint8Array([
+      104, 104, 104, 255,
+      132, 132, 132, 255,
+      164, 164, 164, 255,
+      198, 198, 198, 255,
+      226, 226, 226, 255,
+      246, 246, 246, 255,
+      255, 255, 255, 255,
+    ]), 7, 1, THREE.RGBAFormat);
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
     texture.generateMipmaps = false;
     texture.needsUpdate = true;
     return texture;
@@ -137,13 +145,13 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     const inAir = anim !== 'run';
     const isSliding = sliding?.current ?? false;
     const isDashing = dash?.current ?? false;
-    const turn = lateralTilt?.current ?? 0;
-    runPhaseRef.current += dt * (isDashing ? 12 : inAir ? 5 : 7 + spd * 1.9);
+    const turn = motion.matches ? 0 : lateralTilt?.current ?? 0;
+    runPhaseRef.current += dt * (motion.matches ? 0 : isDashing ? 12 : inAir ? 5 : 7 + spd * 1.9);
     const phase = runPhaseRef.current;
-    const wobble = motion.matches ? .38 : 1;
+    const wobble = motion.matches ? 0 : 1;
     const headBob = wobble * Math.sin(phase * 1.1) * (isSliding ? 0.009 : inAir ? 0.012 : 0.032);
     const pitch = isSliding ? 0.09 : anim === 'jump' ? -0.24 : anim === 'fall' ? 0.22 : -0.06;
-    const flash = isDashing ? 1 : 0;
+    const flash = isDashing && !motion.matches ? 1 : 0;
     bodyMat.emissiveIntensity = damp(bodyMat.emissiveIntensity, 0.31 + 0.68 * flash, 16, dt);
     tailMat.emissiveIntensity = damp(tailMat.emissiveIntensity, 0.17 + 0.78 * flash, 16, dt);
 
@@ -196,10 +204,10 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     }
 
     const style = styleRef.current;
-    style.amplitude = damp(style.amplitude, isDashing ? 0.20 : isSliding ? 0.13 : inAir ? 0.27 : 0.38, 12, dt);
-    style.drag = damp(style.drag, turn, 18, dt);
-    style.length = damp(style.length, TAIL_LENGTH * (isDashing ? 1.18 : isSliding ? 0.93 : 1), 10, dt);
-    style.lift = damp(style.lift, isSliding ? -0.14 : anim === 'jump' ? -0.22 : anim === 'fall' ? 0.24 : 0.035, 10, dt);
+    style.amplitude = damp(style.amplitude, motion.matches ? 0.32 : isDashing ? 0.20 : isSliding ? 0.13 : inAir ? 0.27 : 0.38, 12, dt);
+    style.drag = damp(style.drag, motion.matches ? 0 : turn, 18, dt);
+    style.length = damp(style.length, motion.matches ? TAIL_LENGTH : TAIL_LENGTH * (isDashing ? 1.18 : isSliding ? 0.93 : 1), 10, dt);
+    style.lift = damp(style.lift, motion.matches ? 0 : isSliding ? -0.14 : anim === 'jump' ? -0.22 : anim === 'fall' ? 0.24 : 0.035, 10, dt);
     // Both head and tail are children of the same squash rig. Keep the
     // attachment in that rig's local space instead of applying its matrix
     // twice, which lifted the tail into the middle of the sphere.
@@ -287,7 +295,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
           </group>
         </mesh>
         <mesh name="RunnerTail" geometry={tailGeo} material={tailMat} frustumCulled={false}>
-          <InkOutline name="RunnerTailInk" pixels={3.2} inkColor="#173044" rimColor="#DDF7FF" rimPixels={1.35} rimName="RunnerTailRim" />
+          <InkOutline name="RunnerTailInk" pixels={2.3} />
         </mesh>
       </group>
     </group>

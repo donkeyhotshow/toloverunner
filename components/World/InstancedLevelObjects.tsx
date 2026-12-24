@@ -248,7 +248,7 @@ export const InstancedLevelObjects: React.FC<{
                 } else if (obj.type === ObjectType.GENE || obj.type === ObjectType.DNA_HELIX) {
                     if (geneCount >= MAX_COUNT / 4) continue;
                     _dummy.rotation.x = .11;
-                    _dummy.rotation.y = lifecycle.output.spin + i;
+                    _dummy.rotation.y = lifecycle.output.spin + lifecycle.state.seed;
                     _dummy.rotation.z = Math.sin(phase * 0.6) * 0.08;
                     // The double-helix silhouette reads oversized at close mobile perspective.
                     // Scale only the rendered instance; gameplay radius and pickup logic are untouched.
@@ -261,7 +261,7 @@ export const InstancedLevelObjects: React.FC<{
                     _dummy.updateMatrix();
                     shieldMeshRef.current?.setMatrixAt(shieldCount++, _dummy.matrix);
                     _dummy.scale.setScalar(1.72 * pulse);
-                    _dummy.rotation.set(.24, lifecycle.output.spin + i * .3, .12);
+                    _dummy.rotation.set(.24, lifecycle.output.spin + lifecycle.state.seed * .3, .12);
                     _dummy.updateMatrix();
                     powerupRingRef.current?.setMatrixAt(ringCount, _dummy.matrix);
                     powerupRingRef.current?.setColorAt(ringCount++, ringColors.shield);
@@ -272,7 +272,7 @@ export const InstancedLevelObjects: React.FC<{
                     _dummy.updateMatrix();
                     boostMeshRef.current?.setMatrixAt(boostCount++, _dummy.matrix);
                     _dummy.scale.setScalar(1.72 * pulse);
-                    _dummy.rotation.set(.28, lifecycle.output.spin + i * .4, -.2);
+                    _dummy.rotation.set(.28, lifecycle.output.spin + lifecycle.state.seed * .4, -.2);
                     _dummy.updateMatrix();
                     powerupRingRef.current?.setMatrixAt(ringCount, _dummy.matrix);
                     powerupRingRef.current?.setColorAt(ringCount++, ringColors.boost);
@@ -283,7 +283,7 @@ export const InstancedLevelObjects: React.FC<{
                     _dummy.updateMatrix();
                     magnetMeshRef.current?.setMatrixAt(magnetCount++, _dummy.matrix);
                     _dummy.scale.setScalar(1.72 * pulse);
-                    _dummy.rotation.set(.34, lifecycle.output.spin + i * .4, .18);
+                    _dummy.rotation.set(.34, lifecycle.output.spin + lifecycle.state.seed * .4, .18);
                     _dummy.updateMatrix();
                     powerupRingRef.current?.setMatrixAt(ringCount, _dummy.matrix);
                     powerupRingRef.current?.setColorAt(ringCount++, ringColors.magnet);
