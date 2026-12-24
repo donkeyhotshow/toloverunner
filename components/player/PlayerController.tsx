@@ -254,7 +254,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
         <shaderMaterial {...SHADOW_SHADER} uniforms={shadowUniforms.current} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
       </mesh>
       <group ref={costumeRef} name="RunnerComicPose">
-      <group ref={powerupAuraRef} name="RunnerPowerupAuras" position={[0, 0.51, 0]} visible={false}>
+      <group ref={powerupAuraRef} name="RunnerPowerupAuras" position={[0, 0.51, 0]} scale={0.82} visible={false}>
         <mesh userData={{ powerupType: 'shield' }} scale={1.2}>
           <sphereGeometry args={[0.66, 24, 18]} />
           <meshBasicMaterial color="#67dcff" transparent opacity={0.24} wireframe depthWrite={false} />
