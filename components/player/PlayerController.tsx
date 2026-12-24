@@ -254,7 +254,9 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
         <shaderMaterial {...SHADOW_SHADER} uniforms={shadowUniforms.current} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
       </mesh>
       <group ref={costumeRef} name="RunnerComicPose">
-      {/* Centered on the body (head centre), not on the feet, so rings/arcs hug the runner. */}
+      {/* Centered on the body (head centre), not on the feet, so rings/arcs hug the runner.
+          Magnet rings use rotation order YXZ so the per-frame spin turns them around the world
+          vertical with a fixed tilt; with XYZ the spin tipped the ring edge-on (a vertical bar). */}
       <group ref={powerupAuraRef} name="RunnerPowerupAuras" position={[0, 0.62, 0]} visible={false}>
         {/* Radius 0.66 lifted 0.1: bottom sits ~0.04 above the road so the dome never sinks into the floor. */}
         <mesh userData={{ powerupType: 'shield' }} position={[0, 0.1, 0]}>
@@ -262,12 +264,12 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
           <meshBasicMaterial color="#67dcff" transparent opacity={0.24} wireframe depthWrite={false} />
           <InkOutline name="RunnerShieldAuraInk" pixels={2.3} />
         </mesh>
-        <mesh userData={{ powerupType: 'magnet' }} rotation={[Math.PI / 2, 0, 0]}>
+        <mesh userData={{ powerupType: 'magnet' }} rotation={[Math.PI / 2, 0, 0]} rotation-order="YXZ">
           <torusGeometry args={[0.78, 0.035, 8, 36]} />
           <meshBasicMaterial color="#d27aff" transparent opacity={0.78} depthWrite={false} />
           <InkOutline name="RunnerMagnetAuraInk" pixels={2.3} />
         </mesh>
-        <mesh userData={{ powerupType: 'magnet' }} rotation={[0.45, 0, Math.PI / 2]}>
+        <mesh userData={{ powerupType: 'magnet' }} rotation={[0.45, 0, Math.PI / 2]} rotation-order="YXZ">
           <torusGeometry args={[0.9, 0.025, 8, 36]} />
           <meshBasicMaterial color="#f2b2ff" transparent opacity={0.62} depthWrite={false} />
           <InkOutline name="RunnerMagnetAuraSecondaryInk" pixels={2.3} />

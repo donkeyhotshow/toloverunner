@@ -153,11 +153,11 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
           float flank = pow(abs(cos(vAngle)), 2.5) * (1.0 - smoothstep(0.0,.55,length(fwidth(printCell))));
           baseColor = mix(baseColor, uColorDeep * .65, cellInk * flank * closeDetail * .34);
           baseColor += uColorHighlight * cellLight * flank * closeDetail * .065;
-          // Fade the open end of the tunnel into the scene fog color. This keeps
-          // the far aperture from reading as a dark circular disk behind the egg.
+          // Haze is applied AFTER tone mapping (below): the scene background is
+          // not tone mapped, so mixing the fog colour in before ACES darkens the
+          // far walls and leaves a lighter hard-edged disk at the tunnel mouth.
           float haze = smoothstep(112.0, 260.0, vViewDepth);
           float depthContrast = 1.0 - smoothstep(12.0, 118.0, vViewDepth);
-          baseColor = mix(baseColor, uColorFog, haze);
           baseColor *= 0.98 + depthContrast * 0.02;
           // A restrained moving pulse is reserved for meaningful gameplay
           // feedback; it never changes collision or world timing.
@@ -165,6 +165,7 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
           gl_FragColor = vec4(baseColor, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(uColorFog, 1.0)).rgb, haze);
         }
       `,
     });

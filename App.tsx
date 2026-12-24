@@ -233,6 +233,8 @@ const AppContent: React.FC = () => {
                 width: '100%',
                 height: '100%',
                 zIndex: 1,
+                // Own stacking context: nothing inside the WebGL canvas can climb above HUD/modal layers.
+                isolation: 'isolate',
               }}
               frameloop={status === GameStatus.MENU || status === GameStatus.PAUSED || status === GameStatus.SHOP ? "demand" : "always"}
               onCreated={({ scene, camera, gl }) => {
