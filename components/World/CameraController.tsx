@@ -21,6 +21,7 @@ import { damp } from '../../utils/damp';
 import { RUNNER_CHASE } from '../player/runnerOpening';
 import { chaseFraming } from './chaseFraming';
 import { visualDelta } from '../../utils/visualTime';
+import { adaptiveCameraFov, clampCameraFov, clampLaneRoll, CAMERA_LENS_LIMITS } from './cameraLensRig';
 
 const CAMERA_CONFIG = {
 
@@ -32,9 +33,9 @@ const CAMERA_CONFIG = {
   BOOST_HEIGHT_OFFSET: 2.9,
 
   BASE_FOV: RUNNER_CHASE.fov,
-  MAX_FOV: 70,
-  DASH_FOV: 74,
-  BOOST_FOV: RUNNER_CHASE.fov + 7,
+  MAX_FOV: 65,
+  DASH_FOV_KICK: 4,
+  BOOST_FOV_KICK: 3.2,
 
   FOV_LERP: 2.8,
   MAX_SHAKE: 0.08,
@@ -42,7 +43,7 @@ const CAMERA_CONFIG = {
 };
 
 const CameraController: React.FC = () => {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const reduceMotion = useReducedMotion();
   const dutchTilt = useRef(0);
   const targetDutchTilt = useRef(0);
@@ -61,6 +62,9 @@ const CameraController: React.FC = () => {
   const lookAtTarget = useRef(new Vector3());
 
   const aimOffset = useRef(new Vector3());
+  const previousPlayerX = useRef(Number.NaN);
+  const laneRoll = useRef(0);
+  const damagePulse = useRef(0);
   useEffect(() => useStore.subscribe((next, prev) => {
     if (next.status !== prev.status && next.status === GameStatus.COUNTDOWN) {
       cameraInitialized.current = false;
@@ -70,6 +74,9 @@ const CameraController: React.FC = () => {
       dutchTilt.current = targetDutchTilt.current = 0;
       dutchResetTimerA.current = dutchResetTimerB.current = 0;
       shakeDirection.current.set(0, 0, 0);
+      previousPlayerX.current = Number.NaN;
+      laneRoll.current = 0;
+      damagePulse.current = 0;
     }
   }), []);
 
@@ -78,6 +85,7 @@ const CameraController: React.FC = () => {
       useCameraShake.getState().shake(intensity, duration);
     });
     const unsubHit = eventBus.on('player:hit', () => {
+      damagePulse.current = 1;
       useCameraShake.getState().shake(0.24, 0.07);
     });
     const unsubCollect = eventBus.on('player:collect', () => {
@@ -164,6 +172,12 @@ const CameraController: React.FC = () => {
       }
       const playerPos = playerPosRef.current;
       const framing = chaseFraming(playerPos.x, playerPos.y, localPlayerState.isSliding, Boolean(reduceMotion));
+      const previousX = previousPlayerX.current;
+      const laneDelta = Number.isFinite(previousX) ? playerPos.x - previousX : 0;
+      previousPlayerX.current = playerPos.x;
+      const laneRollTarget = reduceMotion ? 0 : clampLaneRoll(-laneDelta * 0.055);
+      laneRoll.current = damp(laneRoll.current, laneRollTarget, 13, delta);
+      damagePulse.current = damp(damagePulse.current, 0, 9, delta);
 
       const gameState = useStore.getState();
       const targetDistance = reduceMotion ? CAMERA_CONFIG.BASE_DISTANCE : gameState.isDashing
@@ -175,18 +189,22 @@ const CameraController: React.FC = () => {
         ? CAMERA_CONFIG.BOOST_HEIGHT_OFFSET
         : CAMERA_CONFIG.HEIGHT_OFFSET;
 
+      const viewportAspect = size.width / Math.max(1, size.height);
+      const baseFov = adaptiveCameraFov(CAMERA_CONFIG.BASE_FOV, viewportAspect);
       let targetFOV: number;
       if (reduceMotion) {
-        targetFOV = CAMERA_CONFIG.BASE_FOV;
+        targetFOV = baseFov;
       } else if (gameState.isDashing) {
-        targetFOV = CAMERA_CONFIG.DASH_FOV;
+        targetFOV = baseFov + CAMERA_CONFIG.DASH_FOV_KICK;
       } else if (gameState.speedBoostActive) {
-        targetFOV = CAMERA_CONFIG.BOOST_FOV;
+        targetFOV = baseFov + CAMERA_CONFIG.BOOST_FOV_KICK;
       } else {
         const speedRange = Math.max(1, GAMEPLAY_CONFIG.MAX_SPEED - RUN_SPEED_BASE);
         const speedT = Math.min(1, Math.max(0, (gameState.speed - RUN_SPEED_BASE) / speedRange));
-        targetFOV = CAMERA_CONFIG.BASE_FOV + speedT * (CAMERA_CONFIG.MAX_FOV - CAMERA_CONFIG.BASE_FOV);
+        targetFOV = baseFov + speedT * (CAMERA_CONFIG.MAX_FOV - baseFov);
       }
+      if (!reduceMotion) targetFOV += damagePulse.current * CAMERA_LENS_LIMITS.damageFovKick;
+      targetFOV = clampCameraFov(targetFOV);
 
       targetPos.current.set(framing.cameraX, targetHeightOffset + framing.cameraLift, targetDistance);
 
@@ -232,14 +250,14 @@ const CameraController: React.FC = () => {
       camera.position.copy(currentPos.current).add(shakeDirection.current);
 
       const perspectiveCamera = camera as PerspectiveCamera;
-      if (perspectiveCamera.isPerspectiveCamera && Math.abs(perspectiveCamera.fov - targetFOV) > .001) {
-        perspectiveCamera.fov = damp(
-          perspectiveCamera.fov,
-          targetFOV,
-          CAMERA_CONFIG.FOV_LERP,
-          delta
-        );
-        perspectiveCamera.updateProjectionMatrix();
+      if (perspectiveCamera.isPerspectiveCamera) {
+        const aspectChanged = Math.abs(perspectiveCamera.aspect - viewportAspect) > 0.0001;
+        const nextFov = damp(perspectiveCamera.fov, targetFOV, CAMERA_CONFIG.FOV_LERP, delta);
+        const fovChanged = Math.abs(perspectiveCamera.fov - nextFov) > 0.001;
+        if (aspectChanged) perspectiveCamera.aspect = viewportAspect;
+        if (fovChanged) perspectiveCamera.fov = nextFov;
+        // One projection rebuild per actual lens/aspect change; zero-delta frames stay inert.
+        if (aspectChanged || fovChanged) perspectiveCamera.updateProjectionMatrix();
       }
 
       // Follow the player's direction with an independently damped aim.
@@ -257,12 +275,12 @@ const CameraController: React.FC = () => {
         const eased = t * t * (3 - 2 * t);
         camera.quaternion.copy(startupStartQuaternion.current).slerp(startupTargetQuaternion.current, eased);
       }
-      if (!reduceMotion) camera.rotation.z += dutchTilt.current;
+      if (!reduceMotion) camera.rotation.z += dutchTilt.current + laneRoll.current;
     };
 
     registerGameLoopCallback('lateUpdate', updateCamera);
     return () => unregisterGameLoopCallback('lateUpdate', updateCamera);
-  }, [camera, reduceMotion]);
+  }, [camera, reduceMotion, size.width, size.height]);
 
   return null;
 };
