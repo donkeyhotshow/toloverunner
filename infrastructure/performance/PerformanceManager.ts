@@ -115,6 +115,7 @@ const FPS_THRESHOLDS = {
 
 export class PerformanceManager {
     private currentQuality: QualityLevel = QualityLevel.LOW;
+    private qualityMode: 'auto' | 'manual' = 'auto';
     private metrics: PerformanceMetrics = {
         fps: 60,
         averageFps: 60,
@@ -301,7 +302,7 @@ export class PerformanceManager {
         }
 
         // Throttle quality adaptation independently from the 100ms metrics sampler.
-        if (!isMenu && this.qualitySwitchCooldown <= 0) {
+        if (!isMenu && this.qualityMode === 'auto' && this.qualitySwitchCooldown <= 0) {
             if (shouldRunQualityAdaptation(now, this.lastQualityAdaptationTime)) {
                 this.lastQualityAdaptationTime = now;
                 this.adaptQuality();
@@ -570,6 +571,34 @@ export class PerformanceManager {
         }
     }
 
+    /** Lock the selected quality profile and suspend automatic profile switching. */
+    setManualQuality(quality: QualityLevel) {
+        this.qualityMode = 'manual';
+        this.setQuality(quality);
+        if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('tolove:quality-changed', {
+                detail: { quality: this.currentQuality, mode: this.qualityMode },
+            }));
+        }
+    }
+
+    /** Re-enable automatic quality adaptation from the current profile. */
+    setAutomaticQuality() {
+        this.qualityMode = 'auto';
+        this.lowFpsCounter = 0;
+        this.lastQualityAdaptationTime = performance.now();
+        this.qualitySwitchCooldown = 0;
+        if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('tolove:quality-changed', {
+                detail: { quality: this.currentQuality, mode: this.qualityMode },
+            }));
+        }
+    }
+
+    getQualityMode(): 'auto' | 'manual' {
+        return this.qualityMode;
+    }
+
     /**
      * Установить уровень качества
      */
@@ -592,7 +621,7 @@ export class PerformanceManager {
 
         if (typeof window !== 'undefined') {
             window.dispatchEvent(new CustomEvent('tolove:quality-changed', {
-                detail: { quality },
+                detail: { quality, mode: this.qualityMode },
             }));
         }
 
