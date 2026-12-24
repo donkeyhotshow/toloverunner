@@ -29,3 +29,9 @@ export function clampLaneRoll(roll: number): number {
 export function composeCameraRoll(dutchTilt: number, laneRoll: number): number {
   return (Number.isFinite(dutchTilt) ? dutchTilt : 0) + clampLaneRoll(laneRoll);
 }
+
+/** Increase FOV with speed without reversing the slope when the adaptive base exceeds the nominal ceiling. */
+export function speedAdjustedCameraFov(baseFov: number, maxFov: number, speedT: number): number {
+  const progress = Number.isFinite(speedT) ? Math.min(1, Math.max(0, speedT)) : 0;
+  return baseFov + progress * Math.max(0, maxFov - baseFov);
+}
