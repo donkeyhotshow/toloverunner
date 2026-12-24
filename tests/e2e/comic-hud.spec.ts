@@ -226,3 +226,52 @@ test('390px HUD coin counter is never ellipsized, even while a reward chip is sh
         expect(result.scrollWidth, `genes=${genes}`).toBeLessThanOrEqual(result.clientWidth);
     }
 });
+
+
+test('390px HUD keeps peak score and power-up values inside their panels', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRunner(page);
+    await startRun(page);
+    await page.evaluate(() => {
+        const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
+        store.getState().setStatus('PAUSED' as GameState['status']);
+        store.setState({
+            genesCollected: 123456789,
+            combo: 190,
+            lastCollectTime: 0,
+            gameClock: 10,
+            comboEventTimer: 0,
+            shieldActive: true,
+            shieldTimer: 5,
+            magnetActive: true,
+            magnetTimer: 5,
+            speedBoostActive: true,
+            speedBoostTimer: 5,
+        });
+        store.getState().collectCoin(987654);
+    });
+    const result = await page.evaluate(() => {
+        const selectors = [
+            '.strip-score strong',
+            '[data-testid="coin-count"] > span:not(.strip-coin-feedback)',
+            '[data-testid="powerup-shield"]',
+            '[data-testid="powerup-magnet"]',
+            '[data-testid="powerup-speed"]',
+        ];
+        return selectors.map(selector => {
+            const element = document.querySelector(selector) as HTMLElement | null;
+            if (!element) return null;
+            return {
+                text: element.textContent ?? '',
+                scrollWidth: element.scrollWidth,
+                clientWidth: element.clientWidth,
+                right: element.getBoundingClientRect().right,
+            };
+        });
+    });
+    expect(result.every(Boolean)).toBe(true);
+    for (const item of result) {
+        expect(item!.scrollWidth).toBeLessThanOrEqual(item!.clientWidth);
+        expect(item!.right).toBeLessThanOrEqual(390);
+    }
+});
