@@ -218,7 +218,7 @@ export const AssetInspectorRoom: React.FC = () => {
       </div>
     </header>
 
-    <aside className={'absolute bottom-[14rem] left-3 top-[76px] z-20 flex w-[min(21rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#1c1421]/88 shadow-2xl backdrop-blur-2xl transition-transform duration-200 sm:bottom-5 sm:left-5 sm:top-[88px] ' + (panelOpen ? 'translate-x-0' : '-translate-x-[calc(100%+2rem)]')}>
+    <aside className={'absolute bottom-[20rem] left-3 top-[76px] z-20 flex w-[min(21rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#1c1421]/88 shadow-2xl backdrop-blur-2xl transition-transform duration-200 sm:bottom-5 sm:left-5 sm:top-[88px] ' + (panelOpen ? 'translate-x-0' : '-translate-x-[calc(100%+2rem)]')}>
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
         <div><div className="text-[10px] uppercase tracking-[0.2em] text-[#b69bbd]">Каталог</div><div className="mt-0.5 text-sm font-semibold">Об’єкти сцени</div></div>
         <button type="button" aria-label="Згорнути каталог" onClick={() => setPanelOpen(false)} className="rounded-lg px-2 py-1 text-lg text-[#c8b5cd] hover:bg-white/10">‹</button>
