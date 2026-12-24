@@ -111,3 +111,20 @@ describe('pickup animation lifecycle', () => {
     expect(beginPickupCollect(state)).toBe(false);
   });
 });
+
+
+  it('moves collected pickups away from the runner silhouette before pooling', () => {
+    const state = createPickupAnimationState(13);
+    const output = { phase: state.phase, progress: 0, bob: 0, depth: 0, spin: 0, squash: 1, opacity: 1 };
+    beginPickupCollect(state);
+    advancePickupAnimation(state, 0.10);
+    writePickupAnimation(state, 1, output);
+    expect(output.phase).toBe('COLLECTED');
+    expect(output.depth).toBeLessThan(0);
+    expect(output.bob).toBeLessThan(0);
+    expect(output.opacity).toBeLessThan(1);
+    for (let i = 0; i < 5; i++) advancePickupAnimation(state, 0.05);
+    writePickupAnimation(state, 1, output);
+    expect(output.phase).toBe('POOLED');
+    expect(output.opacity).toBe(0);
+  });
