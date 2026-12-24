@@ -23,6 +23,7 @@ import { runnerOpeningPose } from './runnerOpening';
 import { visualDelta } from '../../utils/visualTime';
 import { powerupAuraOpacity } from '../World/powerupAura';
 import { InkOutline } from '../World/InkOutline';
+import { shouldRefreshRunnerMaterials } from '../../core/visual/runnerMaterialRefresh';
 
 interface PlayerControllerProps {
   visible?: boolean;
@@ -89,6 +90,8 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
 }) => {
   const reduceMotion = useReducedMotion();
   const costumeRef = useRef<THREE.Group>(null);
+  const materialFlashKeyRef = useRef('');
+  const runnerMaterialsReadyRef = useRef(false);
   const headingRef = useRef<THREE.Group>(null);
   const openingElapsed = useRef(0);
   const beatState = useRef(createRunnerAnimationState());
@@ -145,6 +148,26 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
     const flashPhase = Math.floor(state.gameClock * 14) % 2 === 0;
     materialFlashState.current.invincible = invincible;
     materialFlashState.current.flashPhase = flashPhase;
+    const nextMaterialFlashKey = invincible ? `1:${flashPhase ? 1 : 0}` : '0';
+    if (costumeRef.current && shouldRefreshRunnerMaterials(
+      materialFlashKeyRef.current,
+      nextMaterialFlashKey,
+      runnerMaterialsReadyRef.current,
+    )) {
+      let hasRunnerHead = false;
+      let hasRunnerTail = false;
+      costumeRef.current.traverse(node => {
+        applyMaterialFlashToNode(node);
+        if (node.name === 'RunnerHead') hasRunnerHead = true;
+        if (node.name === 'RunnerTail') hasRunnerTail = true;
+      });
+      // ToonSperm is Suspense-mounted. Do not mark the cache ready until both
+      // primary meshes exist; this also handles a delayed asset mount safely.
+      if (hasRunnerHead && hasRunnerTail) {
+        runnerMaterialsReadyRef.current = true;
+        materialFlashKeyRef.current = nextMaterialFlashKey;
+      }
+    }
     const shieldRemaining = state.shieldActive ? state.shieldTimer : 0;
     const magnetRemaining = state.magnetActive ? state.magnetTimer : 0;
     const nitroRemaining = state.speedBoostActive ? state.speedBoostTimer : 0;
@@ -169,7 +192,6 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
         if (!reduceMotion) child.rotation.y += delta * (type === 'magnet' ? 2.8 : type === 'nitro' ? 3.6 : 0.8);
       }
     }
-    if (costumeRef.current) costumeRef.current.traverse(applyMaterialFlashToNode);
     if (status === GameStatus.COUNTDOWN) {
       // Keep physics and the opening animation separate. Paused/hidden tabs do not eat the face reveal.
       groupRef.current?.position.set(0, 0, 0);
