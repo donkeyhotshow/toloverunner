@@ -76,8 +76,10 @@ const AssetModel: React.FC<ModelProps> = ({ asset, paused, speed, phase, pivot, 
     if (dna.current) dna.current.rotation.y = t * 0.7;
   });
 
+  const pivotOffset = asset.id === 'hero' ? (pivot === 'floor' ? 0 : -0.55) : (pivot === 'floor' ? asset.pivotHeight : 0);
+
   return (
-    <group ref={root} position={[0, pivot === 'floor' ? asset.pivotHeight : 0, 0]}>
+    <group ref={root} position={[0, pivotOffset, 0]}>
       <group ref={pulse}>
         {asset.id === 'hero' && <group rotation={[0, Math.PI * 0.72, 0]}>
           <ToonSperm scale={1.18} speed={1} />
@@ -239,7 +241,7 @@ export const AssetInspectorRoom: React.FC = () => {
       </div>
     </header>
 
-    <aside className={'absolute bottom-3 left-3 top-[76px] z-20 flex w-[min(21rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#1c1421]/88 shadow-2xl backdrop-blur-2xl transition-transform duration-200 sm:bottom-5 sm:left-5 sm:top-[88px] ' + (panelOpen ? 'translate-x-0' : '-translate-x-[calc(100%+2rem)]')}>
+    <aside className={'absolute bottom-[14rem] left-3 top-[76px] z-20 flex w-[min(21rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#1c1421]/88 shadow-2xl backdrop-blur-2xl transition-transform duration-200 sm:bottom-5 sm:left-5 sm:top-[88px] ' + (panelOpen ? 'translate-x-0' : '-translate-x-[calc(100%+2rem)]')}>
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
         <div><div className="text-[10px] uppercase tracking-[0.2em] text-[#b69bbd]">Каталог</div><div className="mt-0.5 text-sm font-semibold">Об’єкти сцени</div></div>
         <button type="button" aria-label="Згорнути каталог" onClick={() => setPanelOpen(false)} className="rounded-lg px-2 py-1 text-lg text-[#c8b5cd] hover:bg-white/10">‹</button>
@@ -286,9 +288,9 @@ export const AssetInspectorRoom: React.FC = () => {
       <div>
         <div className="mb-1.5 text-[9px] uppercase tracking-widest text-[#b69bbd]">Ракурс камери</div>
         <div className="grid grid-cols-3 gap-1 rounded-lg bg-black/20 p-1">
-          <button type="button" onClick={() => { setViewPreset('front'); setCameraKey(value => value + 1); }} aria-pressed={viewPreset === 'front'} className="rounded-md bg-white/5 py-1.5 text-[10px]">0° Front</button>
-          <button type="button" onClick={() => { setViewPreset('side'); setCameraKey(value => value + 1); }} aria-pressed={viewPreset === 'side'} className="rounded-md bg-white/5 py-1.5 text-[10px]">90° Side</button>
-          <button type="button" onClick={() => { setViewPreset('top'); setCameraKey(value => value + 1); }} aria-pressed={viewPreset === 'top'} className="rounded-md bg-white/5 py-1.5 text-[10px]">Top-down</button>
+          <button type="button" onClick={() => { setViewPreset('front'); setCameraKey(value => value + 1); }} aria-pressed={viewPreset === 'front'} className={'rounded-md py-1.5 text-[10px] ' + (viewPreset === 'front' ? 'bg-[#8b5d96] text-white' : 'bg-white/5 text-[#c6b8ca]')}>0° Front</button>
+          <button type="button" onClick={() => { setViewPreset('side'); setCameraKey(value => value + 1); }} aria-pressed={viewPreset === 'side'} className={'rounded-md py-1.5 text-[10px] ' + (viewPreset === 'side' ? 'bg-[#8b5d96] text-white' : 'bg-white/5 text-[#c6b8ca]')}>90° Side</button>
+          <button type="button" onClick={() => { setViewPreset('top'); setCameraKey(value => value + 1); }} aria-pressed={viewPreset === 'top'} className={'rounded-md py-1.5 text-[10px] ' + (viewPreset === 'top' ? 'bg-[#8b5d96] text-white' : 'bg-white/5 text-[#c6b8ca]')}>Top-down</button>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2">
