@@ -11,6 +11,7 @@ import { InkOutline } from './InkOutline';
 import { createComicVirus } from './comicVirusGeometry';
 import { ROAD_SURFACE_Y } from './trackLayout';
 import { applyCellInk } from './shaders/inkTexture';
+import { hazardMotion } from '../../core/visual/hazardMotion';
 import { HAZARD_VISUAL_BULK, hazardBreath, hazardVisualScale, JUMP_SPIKE_COLOR, VIRUS_STYLES, type VirusStyle } from './organicCourse';
 
 interface Props {
@@ -183,24 +184,20 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         const visualHeight = height * HAZARD_VISUAL_BULK.height * (isSlideArch ? 1.25 : 1);
         const baseY = 0;
         const phase = obj.id.length * 0.23 + obj.position[2] * 0.31;
-        const motionFactor = motion.matches ? 0 : 1;
+        const pose = hazardMotion(kind, time, phase, motion.matches);
         dummy.position.set(
-          obj.position[0] + Math.sin(time * (kind === 'dodge' ? 1.35 : 0.82) + phase) * 0.035 * motionFactor,
-          obj.position[1] + baseY + (isSlideArch ? 0 : Math.sin(time * 1.7 + phase) * 0.025 * motionFactor),
+          obj.position[0] + pose.x,
+          obj.position[1] + baseY + pose.y,
           z - style.halfDepth * (HAZARD_VISUAL_BULK.depth - 1)
         );
-        const squash = isSlideArch ? 1 : 1 + Math.sin(time * 2.15 + phase) * 0.025 * motionFactor;
+        const squash = isSlideArch ? 1 : 1 + Math.sin(time * 2.15 + phase) * 0.018 * (motion.matches ? 0 : 1);
         const perspectiveScale = hazardVisualScale(z);
         dummy.scale.set(
-          width * HAZARD_VISUAL_BULK.width * squash * perspectiveScale,
-          visualHeight * breath / squash * perspectiveScale,
-          style.halfDepth * 2 * HAZARD_VISUAL_BULK.depth * squash * perspectiveScale
+          width * HAZARD_VISUAL_BULK.width * squash * pose.scaleX * perspectiveScale,
+          visualHeight * breath * pose.scaleY / squash * perspectiveScale,
+          style.halfDepth * 2 * HAZARD_VISUAL_BULK.depth * squash * pose.scaleZ * perspectiveScale
         );
-        dummy.rotation.set(
-          isSlideArch ? 0 : Math.sin(time * 0.7 + phase) * 0.025 * motionFactor,
-          isSlideArch ? 0 : Math.sin(time * 0.55 + phase) * (kind === 'dodge' ? 0.09 : 0.045) * motionFactor,
-          isSlideArch ? 0 : Math.sin(time * 0.8 + phase) * 0.055 * motionFactor
-        );
+        dummy.rotation.set(pose.rotationX, pose.rotationY, pose.rotationZ);
         dummy.updateMatrix();
         const index = counts[kind]++;
         mesh.setMatrixAt(index, dummy.matrix);
