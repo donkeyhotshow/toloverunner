@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import { ToonSperm } from '../player/ToonSperm';
 import { useStore } from '../../store';
 import { powerupAuraOpacity } from './powerupAura';
+import { GameStatus } from '../../types';
 
 export interface PlayerProps {
   totalDistance?: number;
@@ -23,6 +24,8 @@ export const Player: React.FC<PlayerProps> = ({
   const nitroTimer = useStore(s => s.speedBoostActive ? s.speedBoostTimer : 0);
 
   useFrame(({ clock }) => {
+    if (useStore.getState().status === GameStatus.PAUSED) return;
+
     if (meshRef.current) {
       // Deterministic Y lock and rotation wobble
       meshRef.current.position.y = playerY;
@@ -31,20 +34,21 @@ export const Player: React.FC<PlayerProps> = ({
     if (auraRef.current) {
       auraRef.current.visible = shieldTimer > 0 || magnetTimer > 0 || nitroTimer > 0;
       auraRef.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 4) * 0.04);
-      auraRef.current.children.forEach(child => {
-        if (!(child instanceof Mesh)) return;
+      const children = auraRef.current.children;
+      for (let i = 0; i < children.length; i++) {
+        const child = children[i];
+        if (!(child instanceof Mesh)) continue;
         const remaining = child.userData.powerupType === 'shield' ? shieldTimer
           : child.userData.powerupType === 'magnet' ? magnetTimer
           : child.userData.powerupType === 'nitro' ? nitroTimer : 0;
         const material = child.material;
-        if (!Array.isArray(material)) {
-          const baseOpacity = typeof material.userData.powerupBaseOpacity === 'number'
-            ? material.userData.powerupBaseOpacity
-            : material.opacity;
-          material.userData.powerupBaseOpacity = baseOpacity;
-          material.opacity = powerupAuraOpacity(baseOpacity, remaining, clock.elapsedTime);
-        }
-      });
+        if (Array.isArray(material)) continue;
+        const baseOpacity = typeof material.userData.powerupBaseOpacity === 'number'
+          ? material.userData.powerupBaseOpacity
+          : material.opacity;
+        material.userData.powerupBaseOpacity = baseOpacity;
+        material.opacity = powerupAuraOpacity(baseOpacity, remaining, clock.elapsedTime);
+      }
     }
   });
 
