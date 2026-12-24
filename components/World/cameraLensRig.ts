@@ -1,0 +1,26 @@
+/** Pure camera-lens and rig limits shared by runtime and visual regression tests. */
+
+export const CAMERA_LENS_LIMITS = {
+  minFov: 52,
+  maxFov: 66,
+  referenceAspect: 390 / 844,
+  aspectGain: 5.5,
+  maxLaneRoll: 0.038,
+  damageFovKick: 1.2,
+} as const;
+
+export function adaptiveCameraFov(baseFov: number, aspect: number): number {
+  const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : CAMERA_LENS_LIMITS.referenceAspect;
+  const aspectOffset = (safeAspect - CAMERA_LENS_LIMITS.referenceAspect) * CAMERA_LENS_LIMITS.aspectGain;
+  return clampCameraFov(baseFov + aspectOffset);
+}
+
+export function clampCameraFov(fov: number): number {
+  if (!Number.isFinite(fov)) return 58;
+  return Math.min(CAMERA_LENS_LIMITS.maxFov, Math.max(CAMERA_LENS_LIMITS.minFov, fov));
+}
+
+export function clampLaneRoll(roll: number): number {
+  if (!Number.isFinite(roll)) return 0;
+  return Math.min(CAMERA_LENS_LIMITS.maxLaneRoll, Math.max(-CAMERA_LENS_LIMITS.maxLaneRoll, roll));
+}
