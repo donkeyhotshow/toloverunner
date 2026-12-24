@@ -54,8 +54,6 @@ import { DebugRecorder } from '../infrastructure/debug/DebugRecorder';
 import { getGeometryPool } from '../infrastructure/rendering/GeometryPool';
 import { accessibility } from '../core/accessibility/AccessibilityManager';
 
-const LazyAssetInspectorRoom = React.lazy(() => import('../components/Debug/AssetInspectorRoom').then(m => ({ default: m.AssetInspectorRoom })));
-
 
 const AppContent: React.FC = () => {
   const init = useStore((s) => s.init);
@@ -134,9 +132,6 @@ const AppContent: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [toggleDebug, showDebug]);
 
-  const isAssetInspector = new URLSearchParams(window.location.search).get('room') === 'assets';
-
-
   const showGameScene =
     status === GameStatus.MENU ||
     status === GameStatus.PLAYING ||
@@ -145,9 +140,7 @@ const AppContent: React.FC = () => {
     status === GameStatus.VICTORY ||
     status === GameStatus.GAME_OVER;
 
-  useCursorHide(showGameScene && !isAssetInspector);
-
-  if (isAssetInspector) return <Suspense fallback={<div className="fixed inset-0 grid place-items-center bg-[#29182c] text-white">Завантаження 3D Inspector…</div>}><LazyAssetInspectorRoom /></Suspense>;
+  useCursorHide(showGameScene);
 
   if (!ready || !loadingComplete) {
     return <EnhancedLoadingScreen onComplete={() => setLoadingComplete(true)} />;

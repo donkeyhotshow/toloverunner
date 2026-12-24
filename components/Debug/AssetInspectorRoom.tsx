@@ -202,7 +202,7 @@ export const AssetInspectorRoom: React.FC = () => {
     setPhase(0);
   };
 
-  return <main className="fixed inset-0 z-[100] overflow-hidden bg-[#29182c] text-[#f5edf6] select-none">
+  return <main data-testid="asset-inspector-room" className="fixed inset-0 z-[100] overflow-hidden bg-[#29182c] text-[#f5edf6] select-none">
     <div className="absolute inset-0">
       <InspectorCanvas asset={selected} paused={paused || reducedMotion} speed={speed} phase={phase} pivot={pivot}
         wireframe={wireframe} bounds={showBounds} cameraKey={cameraKey} reducedMotion={reducedMotion} view={viewPreset} />

@@ -33,8 +33,8 @@ test('3D asset inspector supports mobile, asset selection, camera presets and re
   await page.screenshot({ path: info.outputPath('asset-inspector-top-390x844.png') });
   await page.getByRole('button', { name: /Пауза/ }).click();
   await expect(page.getByRole('button', { name: /Продовжити/ })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: /0.5×/ }).click();
-  await expect(page.getByRole('button', { name: /0.5×/ })).toBeVisible();
+  await page.getByRole('button', { name: /1\.0×/ }).click();
+  await expect(page.getByRole('button', { name: /0\.5×/ })).toBeVisible();
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.getByText(/автоматичні рухи зупинено/)).toBeVisible();

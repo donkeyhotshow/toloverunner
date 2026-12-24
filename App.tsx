@@ -73,6 +73,8 @@ import { accessibility } from './core/accessibility/AccessibilityManager';
 /**
  * Inner App component that uses GameSystems context
  */
+const LazyAssetInspectorRoom = React.lazy(() => import('./components/Debug/AssetInspectorRoom').then(m => ({ default: m.AssetInspectorRoom })));
+
 const AppContent: React.FC = () => {
   const init = useStore((s) => s.init);
   const status = useStore((s) => s.status);
@@ -173,7 +175,12 @@ const AppContent: React.FC = () => {
 
   // Hide cursor during gameplay
   // IMPORTANT: Hook must be BEFORE conditional return (React Rules of Hooks)
-  useCursorHide(showGameScene);
+  const isAssetInspector = new URLSearchParams(window.location.search).get('room') === 'assets';
+  useCursorHide(showGameScene && !isAssetInspector);
+
+  if (isAssetInspector) {
+    return <Suspense fallback={<div className="fixed inset-0 grid place-items-center bg-[#29182c] text-white">Завантаження 3D Inspector…</div>}><LazyAssetInspectorRoom /></Suspense>;
+  }
 
   // Show enhanced loading screen until ready and loading complete
   if (!ready || !loadingComplete) {
