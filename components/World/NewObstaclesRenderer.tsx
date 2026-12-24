@@ -12,7 +12,7 @@ import { createComicVirus } from './comicVirusGeometry';
 import { ROAD_SURFACE_Y } from './trackLayout';
 import { RUNNER_HAZARDS } from '../../core/physics/runnerHazards';
 import { applyCellInk } from './shaders/inkTexture';
-import { hazardBreath, hazardVisualScale, JUMP_SPIKE_COLOR, VIRUS_STYLES, type VirusStyle } from './organicCourse';
+import { HAZARD_VISUAL_BULK, hazardBreath, hazardVisualScale, JUMP_SPIKE_COLOR, VIRUS_STYLES, type VirusStyle } from './organicCourse';
 
 interface Props {
   objectsRef: React.MutableRefObject<GameObject[]>;
@@ -114,11 +114,11 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
       }),
       geometry: createComicVirus(kind),
       materials: [
-        applyCellInk(new MeshToonMaterial({ color: style.color, emissive: style.color, emissiveIntensity: 0.23 }),
+        applyCellInk(new MeshToonMaterial({ color: style.color, emissive: style.color, emissiveIntensity: 0.12 }),
           kind === 'slide' ? 'ridges' : kind === 'dodge' ? 'plates' : 'spores'),
         kind === 'jump'
           ? new MeshBasicMaterial({ color: JUMP_SPIKE_COLOR, toneMapped: false, fog: false })
-          : new MeshToonMaterial({ color: style.accent, emissive: style.accent, emissiveIntensity: 0.21 }),
+          : new MeshToonMaterial({ color: style.accent, emissive: style.accent, emissiveIntensity: 0.12 }),
         new MeshBasicMaterial({ color: '#FFF5DE', toneMapped: false }),
         new MeshBasicMaterial({ color: '#21142C', toneMapped: false }),
       ],
@@ -177,17 +177,22 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         // Breathing never widens or raises the collision silhouette. The
         // lower edge of the floating ciliate stays exactly at its clearance.
         const breath = hazardBreath(kind, time, obj.id.length * .23 + obj.position[2] * .31, motion.matches);
-        const centerY = (kind === 'slide' ? RUNNER_HAZARDS.slide.clearance : 0) + height * breath * .5;
+        const visualHeight = height * HAZARD_VISUAL_BULK.height;
+        const centerY = (kind === 'slide' ? RUNNER_HAZARDS.slide.clearance : 0) + visualHeight * breath * .5;
         const phase = obj.id.length * 0.23 + obj.position[2] * 0.31;
         const motionFactor = motion.matches ? 0 : 1;
         dummy.position.set(
           obj.position[0] + Math.sin(time * (kind === 'dodge' ? 1.35 : 0.82) + phase) * 0.035 * motionFactor,
           obj.position[1] + centerY + Math.sin(time * 1.7 + phase) * 0.025 * motionFactor,
-          z
+          z - style.halfDepth * (HAZARD_VISUAL_BULK.depth - 1)
         );
         const squash = 1 + Math.sin(time * 2.15 + phase) * 0.025 * motionFactor;
         const perspectiveScale = hazardVisualScale(z);
-        dummy.scale.set(width * squash * perspectiveScale, height * breath / squash * perspectiveScale, style.halfDepth * 2 * squash * perspectiveScale);
+        dummy.scale.set(
+          width * HAZARD_VISUAL_BULK.width * squash * perspectiveScale,
+          visualHeight * breath / squash * perspectiveScale,
+          style.halfDepth * 2 * HAZARD_VISUAL_BULK.depth * squash * perspectiveScale
+        );
         dummy.rotation.set(
           Math.sin(time * 0.7 + phase) * 0.025 * motionFactor,
           Math.sin(time * 0.55 + phase) * (kind === 'dodge' ? 0.09 : 0.045) * motionFactor,
