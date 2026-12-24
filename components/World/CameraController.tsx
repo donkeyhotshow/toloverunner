@@ -189,7 +189,7 @@ const CameraController: React.FC = () => {
         ? CAMERA_CONFIG.BOOST_HEIGHT_OFFSET
         : CAMERA_CONFIG.HEIGHT_OFFSET;
 
-      const viewportAspect = size.width / Math.max(1, size.height);
+      const viewportAspect = Math.min(3, Math.max(0.25, size.width / Math.max(1, size.height)));
       const baseFov = adaptiveCameraFov(CAMERA_CONFIG.BASE_FOV, viewportAspect);
       let targetFOV: number;
       if (reduceMotion) {
@@ -275,7 +275,7 @@ const CameraController: React.FC = () => {
         const eased = t * t * (3 - 2 * t);
         camera.quaternion.copy(startupStartQuaternion.current).slerp(startupTargetQuaternion.current, eased);
       }
-      if (!reduceMotion) camera.rotation.z += dutchTilt.current + laneRoll.current;
+      if (!reduceMotion) camera.rotation.z += clampLaneRoll(dutchTilt.current + laneRoll.current);
     };
 
     registerGameLoopCallback('lateUpdate', updateCamera);
