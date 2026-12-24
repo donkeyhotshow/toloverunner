@@ -180,6 +180,7 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         const squash = 1 + Math.sin(time * 2.15 + phase) * 0.025 * motionFactor;
         const perspectiveScale = hazardVisualScale(z);
         const bodyScale = breath * squash * perspectiveScale;
+        const silhouetteScale = perspectiveScale;
         const centerY = (kind === 'slide' ? RUNNER_HAZARDS.slide.clearance : 0) + height * bodyScale * 0.5;
         dummy.position.set(
           obj.position[0] + Math.sin(time * (kind === 'dodge' ? 1.35 : 0.82) + phase) * 0.035 * motionFactor,
@@ -187,7 +188,7 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
           z
         );
         // Breathing, pulse and perspective attenuation preserve the authored silhouette.
-        dummy.scale.set(width * bodyScale, height * bodyScale, style.halfDepth * 2 * bodyScale);
+        dummy.scale.set(width * silhouetteScale, height * bodyScale, style.halfDepth * 2 * silhouetteScale);
         dummy.rotation.set(
           Math.sin(time * 0.7 + phase) * 0.025 * motionFactor,
           Math.sin(time * 0.55 + phase) * (kind === 'dodge' ? 0.09 : 0.045) * motionFactor,
