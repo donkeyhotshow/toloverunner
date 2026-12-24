@@ -87,7 +87,7 @@ const AssetModel: React.FC<ModelProps> = ({ asset, paused, speed, phase, pivot, 
           <mesh castShadow position={[0, 0.35, 0]}><cylinderGeometry args={[0.075, 0.075, 0.72, 12]} /><meshStandardMaterial color="#8bd4ed" wireframe={wireframe} /></mesh>
           {[-0.72, 0.72].map(x => <group key={x} position={[x, -0.32, 0]}>
             <mesh castShadow><cylinderGeometry args={[0.11, 0.15, 1.3, 12]} /><meshStandardMaterial color="#4d91c8" wireframe={wireframe} /></mesh>
-            <mesh castShadow position={[x < 0 ? -0.18 : 0.18, -0.62, 0]} rotation={[0, 0, x < 0 ? 0.28 : -0.28]}>
+            <mesh castShadow position={[x < 0 ? -0.18 : 0.18, -0.79, 0]} rotation={[0, 0, x < 0 ? 0.28 : -0.28]}>
               <cylinderGeometry args={[0.035, 0.045, 0.48, 8]} /><meshStandardMaterial color="#8bd4ed" wireframe={wireframe} />
             </mesh>
           </group>)}
