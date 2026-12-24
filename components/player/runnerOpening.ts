@@ -1,7 +1,7 @@
 import { blend, easeInOut } from '../../utils/visualTime';
 
 /** Shared boundary for the last cinematic frame and first playable chase frame. */
-export const RUNNER_CHASE = { y: 2.6, z: 8, fov: 58, targetY: .75, aimDepth: 6 } as const;
+export const RUNNER_CHASE = { y: 2.6, z: 7.4, fov: 58, targetY: .94, aimDepth: 5.6 } as const;
 export const RUNNER_OPENING = { faceSeconds: .72, turnSeconds: .82, readySeconds: .16, reducedSeconds: .8 } as const;
 
 export function runnerOpeningPose(seconds: number, reduced = false) {
