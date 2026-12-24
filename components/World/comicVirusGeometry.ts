@@ -82,6 +82,18 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
         sphere(0, 0.27, 0.035, 0.015, 0.24, 0.035, 0.30);
         sphere(0, 0, 0.055, -0.29, 0.30, 0.045, 0.19);
         sphere(0, 0, 0.055, 0.25, 0.31, 0.045, 0.20);
+        // Short radial root-veins flatten into the road, making the base read as
+        // grown tissue rather than a creature standing on top of the track.
+        for (const side of [-1, 1] as const) {
+            for (const z of [-0.22, 0.02, 0.23] as const) {
+                const root = new CapsuleGeometry(0.032, 0.22, 4, 7)
+                    .scale(1.55, 0.34, 1)
+                    .rotateZ(side * 0.18)
+                    .translate(side * 0.39, 0.035, z);
+                layers[1]!.push(root);
+                sphere(1, side * 0.48, 0.025, z, 0.055, 0.022, 0.075);
+            }
+        }
         // Raised fleshy folds visually weld the organism to the road surface.
         layers[1]!.push(
             new TorusGeometry(0.34, 0.055, 7, 24)
@@ -151,6 +163,14 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
             }
         }
 
+        // Small luminous dorsal nodules make the blue phage readable in motion
+        // and distinguish the head from the six-leg silhouette.
+        for (const [x, z, radius] of [
+            [-0.16, -0.16, 0.055], [0, -0.23, 0.065], [0.16, -0.16, 0.055],
+        ] as const) {
+            sphere(1, x, 1.105, z, radius, 0.075, radius);
+            sphere(2, x, 1.16, z, radius * 0.42, 0.018, radius * 0.42);
+        }
         // Faceted brow plates and eyes face the approaching runner.
         eye(-0.125, 0.91, 0.278, 0.073, 0.082, 0.014);
         eye(0.125, 0.91, 0.278, 0.073, 0.082, -0.014);
@@ -181,6 +201,14 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
         for (const [x, y] of [[-0.22, 0.18], [0.21, 0.19], [-0.13, 0.43], [0.24, 0.46], [0.25, 0.54], [0.013, 0.16]] as const) {
             sphere(2, x, y, 0.254, 0.018, 0.013, 0.016);
         }
+        // Uneven violet surface nodules break the stacked silhouette.
+        for (const [x, y, z, size] of [
+            [-0.27, 0.58, 0.15, 0.055], [0.27, 0.34, 0.15, 0.048],
+            [-0.24, 0.91, 0.12, 0.045], [0.25, 0.79, 0.14, 0.052],
+        ] as const) {
+            sphere(1, x, y, z, size, size * 0.72, size);
+            sphere(2, x, y + size * 0.65, z + size * 0.55, size * 0.24, size * 0.18, size * 0.18);
+        }
         eye(-0.147, 0.73, 0.272, 0.105, 0.072, 0.024);
         eye(0.152, 0.725, 0.275, 0.092, 0.062, -0.030);
         rod(3, -0.145, 0.779, 0.295, 0.020, 0.17, 1.82, 0.69);
@@ -198,6 +226,16 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
         sphere(2, 0.025, 0.375, 0.376, 0.032, 0.036, 0.017);
         sphere(1, 0.19, 0.46, 0.323, 0.079, 0.043, 0.027);
         sphere(1, -0.21, 0.477, 0.351, 0.075, 0.038, 0.027);
+        // Budding cell texture: small raised membrane pearls with restrained
+        // highlights, avoiding noisy detail at the runner's viewing distance.
+        for (const [x, y, z, size] of [
+            [-0.36, 0.56, 0.13, 0.052], [0.28, 0.32, 0.16, 0.046],
+            [0.02, 0.82, 0.12, 0.048], [-0.28, 0.83, -0.08, 0.04],
+            [0.34, 0.68, -0.12, 0.044],
+        ] as const) {
+            sphere(1, x, y, z, size, size * 0.72, size);
+            sphere(2, x - size * 0.22, y + size * 0.42, z + size * 0.72, size * 0.22, size * 0.16, size * 0.12);
+        }
         for (const [x, y, z] of [[-0.29, 0.35, 0.292], [0.19, 0.40, 0.276], [0.32, 0.664, 0.268]] as const) {
             sphere(1, x, y, z, 0.062, 0.034, 0.026);
             sphere(2, x - 0.015, y + 0.01, z + 0.025, 0.015, 0.010, 0.009);
