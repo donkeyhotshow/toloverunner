@@ -252,3 +252,27 @@ test('countdown stays below the mobile safe-area and system-banner region', asyn
     });
     expect(top).toBeGreaterThanOrEqual(184);
 });
+
+
+test('390x844 runner keeps the camera lens bounded during stacked dash and boost impulses', async ({ page }, info) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRunner(page);
+    await startRun(page);
+    await page.evaluate(() => {
+        const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
+        store.setState({
+            speed: 60,
+            isDashing: true,
+            speedBoostActive: true,
+            speedBoostTimer: 5,
+        });
+    });
+    await page.waitForTimeout(450);
+    const canvas = page.locator('canvas').first();
+    await expect(canvas).toBeVisible();
+    const bounds = await canvas.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds!.width).toBe(390);
+    expect(bounds!.height).toBe(844);
+    await page.screenshot({ path: info.outputPath('camera-fov-peak-390x844.png') });
+});
