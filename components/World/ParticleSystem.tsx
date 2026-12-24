@@ -31,6 +31,7 @@ const shouldDisableParticles = () => {
 
 const COUNT = Math.min(80, SAFETY_CONFIG.MAX_PARTICLES); // Increased to support 40+ burst count
 const GRAVITY = -18;
+const HIT_BURST_MAX_PARTICLES = 8;
 
 interface Particle {
   active: boolean;
@@ -94,9 +95,11 @@ export const ParticleSystem: React.FC = () => {
       if (type === 'dust') return; // Disable smoke/dust effect
       const [px, py, pz] = position || [0, 0, 0];
 
+      const requestedCount = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 12;
+      const spawnLimit = Math.min(COUNT, type === 'hit' ? HIT_BURST_MAX_PARTICLES : requestedCount);
       let spawned = 0;
       for (let i = 0; i < COUNT; i++) {
-        if (spawned >= count) break;
+        if (spawned >= spawnLimit) break;
         const p = particles.current[i];
         if (!p || p.active) continue;
 
@@ -105,14 +108,14 @@ export const ParticleSystem: React.FC = () => {
         p.pos.set(px, py, pz);
         p.color.set(color || 'white');
 
-        const spd = type === 'collect-flash' ? 0.45 : type === 'hit' ? 6 : type === 'combat-kill' ? 12 : type === 'powerup' ? 3 : 2;
+        const spd = type === 'collect-flash' ? 0.45 : type === 'hit' ? 2.2 : type === 'combat-kill' ? 12 : type === 'powerup' ? 3 : 2;
         p.vel.set(
           (Math.random() - 0.5) * spd,
           (Math.random() - 0.5) * (spd * 0.8),
           (Math.random() - 0.5) * spd
         );
-        p.maxLife = type === 'collect-flash' ? 0.14 : type === 'hit' ? 0.5 : type === 'combat-kill' ? 0.4 : type === 'powerup' ? 0.6 : 0.4;
-        p.scale = type === 'collect-flash' ? 1.35 : type === 'combat-kill' ? 0.6 + Math.random() * 0.5 : 0.5 + Math.random() * 0.3;
+        p.maxLife = type === 'collect-flash' ? 0.14 : type === 'hit' ? 0.24 : type === 'combat-kill' ? 0.4 : type === 'powerup' ? 0.6 : 0.4;
+        p.scale = type === 'collect-flash' ? 1.35 : type === 'hit' ? 0.28 + Math.random() * 0.12 : type === 'combat-kill' ? 0.6 + Math.random() * 0.5 : 0.5 + Math.random() * 0.3;
         p.color.set(color || (type === 'combat-kill' ? '#00ffff' : '#ffffff'));
 
         spawned++;
