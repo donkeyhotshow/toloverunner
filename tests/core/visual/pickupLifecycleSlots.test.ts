@@ -25,7 +25,7 @@ describe('alignLifecycleSlot', () => {
         expect(alignLifecycleSlot(slots, 1, 'new')).toBe(false);
         expect(slots).toEqual(snapshot);
     });
-    
+
     it('preserves object-owned animation slots through repeated packed-list compaction', () => {
         const slots = mk(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
         let activeIds = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
