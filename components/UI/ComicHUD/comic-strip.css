@@ -77,8 +77,8 @@
   top: auto;
   top: calc(max(76px, env(safe-area-inset-top, 0px) + 68px));
   bottom: auto;
-  width: min(86vw, 420px);
-  max-width: min(86vw, 420px);
+  width: min(280px, calc(100vw - 32px));
+  max-width: min(280px, calc(100vw - 32px));
   transform: translateX(-50%);
   z-index: 120;
   pointer-events: none;
@@ -107,6 +107,10 @@
   line-height: 1.25;
   text-wrap: pretty;
   overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   animation: strip-quip-in 1s ease both;
   border-radius: 8px 5px 10px 6px;
 }
@@ -127,10 +131,10 @@
 }
 @media (min-width: 620px) {
   .strip-hud { right: auto; width: min(calc(100% - 20px), 520px); }
-  .strip-callout-slot { width: min(64vw, 420px); max-width: min(64vw, 420px); }
+  .strip-callout-slot { width: 280px; max-width: min(280px, calc(100vw - 32px)); }
 }
 @media (max-height: 450px) {
-  .strip-callout-slot { bottom: calc(max(8px, env(safe-area-inset-bottom, 0px)) + 72px); width: min(76vw, 380px); max-width: min(76vw, 380px); }
+  .strip-callout-slot { bottom: calc(max(8px, env(safe-area-inset-bottom, 0px)) + 72px); width: min(280px, 76vw); max-width: min(280px, 76vw); }
 }
 .strip-finish-frame { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .strip-finish-tape {
