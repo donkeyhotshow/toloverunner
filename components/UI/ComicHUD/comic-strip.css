@@ -809,7 +809,8 @@
   padding-right: 38px;
 }
 .strip-coin-count > span {
-  max-width: calc(100% - 38px);
+  /* The container already reserves the reward-chip lane via padding-right; do not subtract it twice. */
+  max-width: 100%;
 }
 .strip-coin-count .strip-coin-feedback {
   position: absolute;
@@ -837,6 +838,5 @@
 }
 @media (max-width: 360px) {
   .strip-coin-count { padding-right: 34px; }
-  .strip-coin-count > span { max-width: calc(100% - 34px); }
   .strip-coin-count .strip-coin-feedback { min-width: 27px; max-width: 31px; font-size: 7px; }
 }
