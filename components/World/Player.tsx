@@ -60,7 +60,7 @@ export const Player: React.FC<PlayerProps> = ({
   return (
     <group ref={meshRef}>
       <ToonSperm scale={1} isJumping={isJumping} />
-      <group ref={auraRef} position={[0, 0.51, 0]} visible={false}>
+      <group ref={auraRef} position={[0, 0.69, 0]} visible={false}>
         {shieldTimer > 0 && <mesh scale={1.18} userData={{ powerupType: 'shield' }}>
           <sphereGeometry args={[0.62, 20, 14]} />
           <meshBasicMaterial color="#5bd7ff" transparent opacity={0.28} depthWrite={false} wireframe />
@@ -69,9 +69,13 @@ export const Player: React.FC<PlayerProps> = ({
           <torusGeometry args={[0.72, 0.045, 8, 28]} />
           <meshBasicMaterial color="#d27aff" transparent opacity={0.85} depthWrite={false} />
         </mesh>}
-        {nitroTimer > 0 && <mesh rotation={[Math.PI / 2, 0, 0]} userData={{ powerupType: 'nitro' }}>
-          <torusGeometry args={[0.69, 0.026, 6, 40]} />
-          <meshBasicMaterial color="#ffb52e" transparent opacity={0.62} depthWrite={false} />
+        {nitroTimer > 0 && <mesh rotation={[0, 0, -0.52]} userData={{ powerupType: 'nitro' }}>
+          <torusGeometry args={[0.58, 0.026, 6, 40, Math.PI * 1.42]} />
+          <meshBasicMaterial color="#ffb52e" transparent opacity={0.72} depthWrite={false} />
+        </mesh>
+        <mesh rotation={[0, Math.PI * 0.12, Math.PI + 0.52]} userData={{ powerupType: 'nitro' }}>
+          <torusGeometry args={[0.58, 0.026, 6, 40, Math.PI * 1.42]} />
+          <meshBasicMaterial color="#ffe08a" transparent opacity={0.58} depthWrite={false} />
         </mesh>}
       </group>
     </group>
