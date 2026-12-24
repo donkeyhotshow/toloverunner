@@ -25,4 +25,33 @@ describe('alignLifecycleSlot', () => {
         expect(alignLifecycleSlot(slots, 1, 'new')).toBe(false);
         expect(slots).toEqual(snapshot);
     });
+
+    it('preserves object-owned animation slots through repeated packed-list compaction', () => {
+        const slots = mk(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
+        let activeIds = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+        for (let step = 0; step < 240; step++) {
+            const removeAt = step % activeIds.length;
+            activeIds.splice(removeAt, 1);
+            for (let index = 0; index < activeIds.length; index++) {
+                const id = activeIds[index]!;
+                if (!alignLifecycleSlot(slots, index, id)) {
+                    slots[index]!.id = id;
+                    slots[index]!.tag = `state-${id}`;
+                }
+            }
+            for (let index = activeIds.length; index < slots.length; index++) {
+                slots[index]!.id = '';
+                slots[index]!.tag = '';
+            }
+            const nextId = `pickup-${step}`;
+            activeIds.push(nextId);
+            const nextIndex = activeIds.length - 1;
+            slots[nextIndex]!.id = nextId;
+            slots[nextIndex]!.tag = `state-${nextId}`;
+            for (let index = 0; index < activeIds.length; index++) {
+                expect(slots[index]!.id).toBe(activeIds[index]);
+                expect(slots[index]!.tag).toBe(`state-${activeIds[index]}`);
+            }
+        }
+    });
 });
