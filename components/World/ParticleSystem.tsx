@@ -18,6 +18,7 @@ import { getGeometryPool } from '../../infrastructure/rendering/GeometryPool';
 import { safeDispose } from '../../utils/errorHandler';
 import { eventBus } from '../../utils/eventBus';
 import { useStore } from '../../store';
+import { GameStatus } from '../../types';
 
 const shouldDisableParticles = () => {
   try {
@@ -93,6 +94,7 @@ export const ParticleSystem: React.FC = () => {
     // Subscribe via eventBus — single event system, no window events
     const unsubBurst = eventBus.on('particle:burst', ({ position, color, type, count = 12 }) => {
       if (type === 'dust') return; // Disable smoke/dust effect
+      if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
       const [px, py, pz] = position || [0, 0, 0];
 
       const requestedCount = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 12;
@@ -162,6 +164,7 @@ export const ParticleSystem: React.FC = () => {
 
   useEffect(() => {
     const callback = (delta: number, _time: number, state: RootState) => {
+      if (useStore.getState().status === GameStatus.PAUSED) return;
       const perfManager = getPerformanceManager();
 
       // Early exit if particles are disabled for performance
