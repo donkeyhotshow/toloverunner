@@ -163,14 +163,15 @@ const AssetModel: React.FC<ModelProps> = ({ asset, paused, speed, phase, pivot, 
   );
 };
 
-interface CanvasProps extends ModelProps { cameraKey: number; reducedMotion: boolean; }
+interface CanvasProps extends ModelProps { cameraKey: number; reducedMotion: boolean; view: 'front' | 'side' | 'top'; }
 const InspectorCanvas: React.FC<CanvasProps> = (props) => {
   const controls = useRef<OrbitControlsImpl>(null);
-  return <Canvas shadows dpr={[1, 2]} camera={{ position: [4.2, 3.2, 6.2], fov: 42, near: 0.1, far: 100 }}
+  const cameraPosition: [number, number, number] = props.view === 'side' ? [7, 2.6, 0] : props.view === 'top' ? [0, 8, 0.001] : [0, 2.6, 7];
+  return <Canvas shadows dpr={[1, 2]} camera={{ position: cameraPosition, fov: 42, near: 0.1, far: 100 }}
     gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
     onDoubleClick={() => controls.current?.reset()}
     onCreated={({ scene, gl }) => { scene.background = new THREE.Color('#29182c'); gl.outputColorSpace = THREE.SRGBColorSpace; }}>
-    <PerspectiveCamera makeDefault position={[4.2, 3.2, 6.2]} fov={42} />
+    <PerspectiveCamera key={props.cameraKey} makeDefault position={cameraPosition} fov={42} />
     <ambientLight intensity={0.58} />
     <hemisphereLight args={['#f6e9ff', '#130d1a', 0.72]} />
     <directionalLight position={[-4, 8, 5]} intensity={2.15} color="#fff1dd" castShadow />
@@ -187,7 +188,7 @@ const InspectorCanvas: React.FC<CanvasProps> = (props) => {
     <OrbitControls key={props.cameraKey} ref={controls} makeDefault enableDamping dampingFactor={0.08}
       enablePan={false} minDistance={2.2} maxDistance={11} minPolarAngle={0.12} maxPolarAngle={Math.PI * 0.88}
       rotateSpeed={0.72} zoomSpeed={0.82} target={[0, props.pivot === 'floor' ? props.asset.pivotHeight : 0, 0]}
-      autoRotate={!props.paused && !props.reducedMotion} autoRotateSpeed={0.55} />
+      autoRotate={false} />
   </Canvas>;
 };
 
@@ -202,6 +203,7 @@ export const AssetInspectorRoom: React.FC = () => {
   const [showBounds, setShowBounds] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
   const [cameraKey, setCameraKey] = useState(0);
+  const [viewPreset, setViewPreset] = useState<'front' | 'side' | 'top'>('front');
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -224,7 +226,7 @@ export const AssetInspectorRoom: React.FC = () => {
   return <main className="fixed inset-0 z-[100] overflow-hidden bg-[#29182c] text-[#f5edf6] select-none">
     <div className="absolute inset-0">
       <InspectorCanvas asset={selected} paused={paused || reducedMotion} speed={speed} phase={phase} pivot={pivot}
-        wireframe={wireframe} bounds={showBounds} cameraKey={cameraKey} reducedMotion={reducedMotion} />
+        wireframe={wireframe} bounds={showBounds} cameraKey={cameraKey} reducedMotion={reducedMotion} view={viewPreset} />
     </div>
     <header className="absolute left-0 right-0 top-0 z-20 flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
       <div className="rounded-2xl border border-white/10 bg-[#1c1421]/75 px-4 py-2.5 shadow-xl backdrop-blur-xl">
@@ -267,7 +269,7 @@ export const AssetInspectorRoom: React.FC = () => {
     <section className="absolute bottom-4 right-3 z-20 flex w-[min(20rem,calc(100vw-1.5rem))] flex-col gap-3 rounded-2xl border border-white/10 bg-[#1c1421]/85 p-3 shadow-2xl backdrop-blur-2xl sm:bottom-5 sm:right-5 sm:p-4">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0"><div className="truncate text-xs font-semibold">{selected.name}</div><div className="mt-0.5 text-[10px] text-[#b6a7bb]">Drag · wheel · pinch · double-click reset</div></div>
-        <button type="button" onClick={() => setCameraKey(value => value + 1)} className="shrink-0 rounded-lg border border-white/10 px-3 py-2 text-[10px] font-semibold hover:bg-white/10">Reset</button>
+        <button type="button" onClick={() => { setViewPreset('front'); setCameraKey(value => value + 1); }} className="shrink-0 rounded-lg border border-white/10 px-3 py-2 text-[10px] font-semibold hover:bg-white/10">Reset</button>
       </div>
       <div className="flex items-center justify-between gap-2">
         <span className="text-[10px] uppercase tracking-widest text-[#b69bbd]">Анімація</span>
@@ -281,6 +283,14 @@ export const AssetInspectorRoom: React.FC = () => {
         <input aria-label="Позиція анімації" className="min-w-0 flex-1 accent-[#c28acb]" type="range" min="0" max="100" value={phase} onChange={event => setPhase(clampInspectorPhase(Number(event.target.value)))} />
         <span className="w-8 text-right font-mono">{phase}%</span>
       </label>
+      <div>
+        <div className="mb-1.5 text-[9px] uppercase tracking-widest text-[#b69bbd]">Ракурс камери</div>
+        <div className="grid grid-cols-3 gap-1 rounded-lg bg-black/20 p-1">
+          <button type="button" onClick={() => { setViewPreset('front'); setCameraKey(value => value + 1); }} aria-pressed={viewPreset === 'front'} className="rounded-md bg-white/5 py-1.5 text-[10px]">0° Front</button>
+          <button type="button" onClick={() => { setViewPreset('side'); setCameraKey(value => value + 1); }} aria-pressed={viewPreset === 'side'} className="rounded-md bg-white/5 py-1.5 text-[10px]">90° Side</button>
+          <button type="button" onClick={() => { setViewPreset('top'); setCameraKey(value => value + 1); }} aria-pressed={viewPreset === 'top'} className="rounded-md bg-white/5 py-1.5 text-[10px]">Top-down</button>
+        </div>
+      </div>
       <div className="grid grid-cols-2 gap-2">
         <div><div className="mb-1.5 text-[9px] uppercase tracking-widest text-[#b69bbd]">Pivot</div><div className="flex rounded-lg bg-black/20 p-1">
           <button type="button" onClick={() => setPivot('center')} aria-pressed={pivot === 'center'} className={'flex-1 rounded-md py-1.5 text-[10px] ' + (pivot === 'center' ? 'bg-[#8b5d96] text-white' : 'text-[#c6b8ca]')}>Центр</button>
