@@ -21,7 +21,7 @@ import { damp } from '../../utils/damp';
 import { RUNNER_CHASE } from '../player/runnerOpening';
 import { chaseFraming } from './chaseFraming';
 import { visualDelta } from '../../utils/visualTime';
-import { adaptiveCameraFov, clampCameraFov, clampLaneRoll, composeCameraRoll, CAMERA_LENS_LIMITS } from './cameraLensRig';
+import { adaptiveCameraFov, clampCameraFov, clampLaneRoll, composeCameraRoll, speedAdjustedCameraFov, CAMERA_LENS_LIMITS } from './cameraLensRig';
 
 const CAMERA_CONFIG = {
 
@@ -201,7 +201,7 @@ const CameraController: React.FC = () => {
       } else {
         const speedRange = Math.max(1, GAMEPLAY_CONFIG.MAX_SPEED - RUN_SPEED_BASE);
         const speedT = Math.min(1, Math.max(0, (gameState.speed - RUN_SPEED_BASE) / speedRange));
-        targetFOV = baseFov + speedT * Math.max(0, CAMERA_CONFIG.MAX_FOV - baseFov);
+        targetFOV = speedAdjustedCameraFov(baseFov, CAMERA_CONFIG.MAX_FOV, speedT);
       }
       if (!reduceMotion) targetFOV += damagePulse.current * CAMERA_LENS_LIMITS.damageFovKick;
       targetFOV = clampCameraFov(targetFOV);
