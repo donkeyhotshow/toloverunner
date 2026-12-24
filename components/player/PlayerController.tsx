@@ -5,7 +5,7 @@
  * handles its own pose and floor clearance without changing collision state.
  */
 
-import React, { Suspense, useEffect } from 'react';
+import React, { Suspense, useCallback, useEffect } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
@@ -37,6 +37,49 @@ const SHADOW_SHADER = {
   }`,
 };
 
+function applyRunnerMaterialFlash(
+  material: THREE.Material,
+  invincible: boolean,
+  flashPhase: boolean,
+): void {
+  const data = material.userData as {
+    runnerBaseOpacity?: number;
+    runnerBaseTransparent?: boolean;
+    runnerBaseDepthWrite?: boolean;
+    runnerFlashApplied?: boolean;
+  };
+  if (invincible) {
+    if (data.runnerBaseOpacity === undefined) data.runnerBaseOpacity = material.opacity;
+    if (data.runnerBaseTransparent === undefined) data.runnerBaseTransparent = material.transparent;
+    if (data.runnerBaseDepthWrite === undefined) data.runnerBaseDepthWrite = material.depthWrite;
+    if (!data.runnerFlashApplied) {
+      material.transparent = true;
+      material.depthWrite = false;
+      data.runnerFlashApplied = true;
+      material.needsUpdate = true;
+    }
+    material.opacity = flashPhase ? 0.32 : 0.88;
+  } else if (data.runnerFlashApplied) {
+    material.opacity = data.runnerBaseOpacity ?? 1;
+    material.transparent = data.runnerBaseTransparent ?? false;
+    material.depthWrite = data.runnerBaseDepthWrite ?? true;
+    data.runnerFlashApplied = false;
+    material.needsUpdate = true;
+  }
+}
+
+function updatePowerupAuraMaterial(
+  material: THREE.Material,
+  remaining: number,
+  gameClock: number,
+  reducedMotion: boolean,
+): void {
+  const data = material.userData as { powerupBaseOpacity?: number };
+  const baseOpacity = typeof data.powerupBaseOpacity === 'number' ? data.powerupBaseOpacity : material.opacity;
+  data.powerupBaseOpacity = baseOpacity;
+  material.opacity = reducedMotion ? baseOpacity : powerupAuraOpacity(baseOpacity, remaining, gameClock);
+}
+
 /** Animation state derived from physics velocity + grounded flag. */
 export type AnimState = RunnerPhase;
 
@@ -60,6 +103,18 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
   const dashRef = useRef(false);
   const shadowRef = useRef<THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>>(null);
   const shadowUniforms = useRef({ uOpacity: { value: 0.81 } });
+  const materialFlashState = useRef({ invincible: false, flashPhase: false });
+  const applyMaterialFlashToNode = useCallback((node: THREE.Object3D) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    const materials = node.material;
+    if (Array.isArray(materials)) {
+      for (let index = 0; index < materials.length; index++) {
+        applyRunnerMaterialFlash(materials[index]!, materialFlashState.current.invincible, materialFlashState.current.flashPhase);
+      }
+    } else {
+      applyRunnerMaterialFlash(materials, materialFlashState.current.invincible, materialFlashState.current.flashPhase);
+    }
+  }, []);
   const lastGrounded = useRef(true);
   const frozen = useStore(s => s.status !== GameStatus.PLAYING && s.status !== GameStatus.COUNTDOWN);
   const counting = useStore(s => s.status === GameStatus.COUNTDOWN);
@@ -86,55 +141,35 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
     const state = useStore.getState();
     const delta = visualDelta(rawDelta);
     const { status } = state;
-    const invincible = state.isInvincible && state.invincibilityTimer > 0;
+    const invincible = !reduceMotion && state.isInvincible && state.invincibilityTimer > 0;
     const flashPhase = Math.floor(state.gameClock * 14) % 2 === 0;
+    materialFlashState.current.invincible = invincible;
+    materialFlashState.current.flashPhase = flashPhase;
     const shieldRemaining = state.shieldActive ? state.shieldTimer : 0;
     const magnetRemaining = state.magnetActive ? state.magnetTimer : 0;
     const nitroRemaining = state.speedBoostActive ? state.speedBoostTimer : 0;
     if (powerupAuraRef.current && status !== GameStatus.PAUSED) {
       powerupAuraRef.current.visible = shieldRemaining > 0 || magnetRemaining > 0 || nitroRemaining > 0;
-      powerupAuraRef.current.children.forEach(child => {
-        if (!(child instanceof THREE.Mesh)) return;
+      const children = powerupAuraRef.current.children;
+      for (let index = 0; index < children.length; index++) {
+        const child = children[index];
+        if (!(child instanceof THREE.Mesh)) continue;
         const type = child.userData.powerupType as 'shield' | 'magnet' | 'nitro' | undefined;
-        if (!type) return;
+        if (!type) continue;
         const remaining = type === 'shield' ? shieldRemaining : type === 'magnet' ? magnetRemaining : nitroRemaining;
         child.visible = remaining > 0;
-        const materials = Array.isArray(child.material) ? child.material : [child.material];
-        materials.forEach(material => {
-          const baseOpacity = typeof material.userData.powerupBaseOpacity === 'number' ? material.userData.powerupBaseOpacity : material.opacity;
-          material.userData.powerupBaseOpacity = baseOpacity;
-          material.opacity = powerupAuraOpacity(baseOpacity, remaining, state.gameClock);
-        });
-        child.rotation.y += delta * (type === 'magnet' ? 2.8 : type === 'nitro' ? 3.6 : 0.8);
-      });
-    }
-    if (costumeRef.current) {
-      costumeRef.current.traverse((node) => {
-        if (!(node instanceof THREE.Mesh)) return;
-        const materials = Array.isArray(node.material) ? node.material : [node.material];
-        materials.forEach((material) => {
-          const data = material.userData as { runnerBaseOpacity?: number; runnerBaseTransparent?: boolean; runnerBaseDepthWrite?: boolean; runnerFlashApplied?: boolean };
-          if (invincible) {
-            if (data.runnerBaseOpacity === undefined) data.runnerBaseOpacity = material.opacity;
-            if (data.runnerBaseTransparent === undefined) data.runnerBaseTransparent = material.transparent;
-            if (data.runnerBaseDepthWrite === undefined) data.runnerBaseDepthWrite = material.depthWrite;
-            if (!data.runnerFlashApplied) {
-              material.transparent = true;
-              material.depthWrite = false;
-              data.runnerFlashApplied = true;
-              material.needsUpdate = true;
-            }
-            material.opacity = flashPhase ? 0.32 : 0.88;
-          } else if (data.runnerFlashApplied) {
-            material.opacity = data.runnerBaseOpacity ?? 1;
-            material.transparent = data.runnerBaseTransparent ?? false;
-            material.depthWrite = data.runnerBaseDepthWrite ?? true;
-            data.runnerFlashApplied = false;
-            material.needsUpdate = true;
+        const materials = child.material;
+        if (Array.isArray(materials)) {
+          for (let materialIndex = 0; materialIndex < materials.length; materialIndex++) {
+            updatePowerupAuraMaterial(materials[materialIndex]!, remaining, state.gameClock, Boolean(reduceMotion));
           }
-        });
-      });
+        } else {
+          updatePowerupAuraMaterial(materials, remaining, state.gameClock, Boolean(reduceMotion));
+        }
+        if (!reduceMotion) child.rotation.y += delta * (type === 'magnet' ? 2.8 : type === 'nitro' ? 3.6 : 0.8);
+      }
     }
+    if (costumeRef.current) costumeRef.current.traverse(applyMaterialFlashToNode);
     if (status === GameStatus.COUNTDOWN) {
       // Keep physics and the opening animation separate. Paused/hidden tabs do not eat the face reveal.
       groupRef.current?.position.set(0, 0, 0);
@@ -219,7 +254,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
         <shaderMaterial {...SHADOW_SHADER} uniforms={shadowUniforms.current} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
       </mesh>
       <group ref={costumeRef} name="RunnerComicPose">
-      <group ref={powerupAuraRef} name="RunnerPowerupAuras" visible={false}>
+      <group ref={powerupAuraRef} name="RunnerPowerupAuras" position={[0, 0.62, 0]} visible={false}>
         <mesh userData={{ powerupType: 'shield' }} scale={1.2}>
           <sphereGeometry args={[0.66, 24, 18]} />
           <meshBasicMaterial color="#67dcff" transparent opacity={0.24} wireframe depthWrite={false} />
