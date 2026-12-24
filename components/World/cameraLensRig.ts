@@ -24,3 +24,8 @@ export function clampLaneRoll(roll: number): number {
   if (!Number.isFinite(roll)) return 0;
   return Math.min(CAMERA_LENS_LIMITS.maxLaneRoll, Math.max(-CAMERA_LENS_LIMITS.maxLaneRoll, roll));
 }
+
+/** Keep the legacy combat tilt independent from the much smaller lane-change impulse. */
+export function composeCameraRoll(dutchTilt: number, laneRoll: number): number {
+  return (Number.isFinite(dutchTilt) ? dutchTilt : 0) + clampLaneRoll(laneRoll);
+}
