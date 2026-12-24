@@ -229,8 +229,20 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
         return mergedLayer;
     });
 
-    const geometry = mergeGeometries(mergedLayers, true);
+    // Material layers may now differ in index representation (the slide
+    // archetype contains a non-indexed polyhedron). Normalize the final batch
+    // as well, otherwise the grouped merge would still fail.
+    const finalRequiresNonIndexed = mergedLayers.some((layer) => layer.index === null);
+    const finalMergeParts = finalRequiresNonIndexed
+        ? mergedLayers.map((layer) => (layer.index === null ? layer : layer.toNonIndexed()))
+        : mergedLayers;
+    const geometry = mergeGeometries(finalMergeParts, true);
     mergedLayers.forEach((layer) => layer.dispose());
+    if (finalRequiresNonIndexed) {
+        finalMergeParts.forEach((part, index) => {
+            if (part !== mergedLayers[index]) part.dispose();
+        });
+    }
     if (!geometry) {
         throw new Error(`Failed to merge comic virus geometry for "${kind}"`);
     }
