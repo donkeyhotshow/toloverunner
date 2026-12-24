@@ -21,7 +21,7 @@ import { damp } from '../../utils/damp';
 import { RUNNER_CHASE } from '../player/runnerOpening';
 import { chaseFraming } from './chaseFraming';
 import { visualDelta } from '../../utils/visualTime';
-import { adaptiveCameraFov, clampCameraFov, clampLaneRoll, CAMERA_LENS_LIMITS } from './cameraLensRig';
+import { adaptiveCameraFov, clampCameraFov, clampLaneRoll, composeCameraRoll, CAMERA_LENS_LIMITS } from './cameraLensRig';
 
 const CAMERA_CONFIG = {
 
@@ -275,7 +275,7 @@ const CameraController: React.FC = () => {
         const eased = t * t * (3 - 2 * t);
         camera.quaternion.copy(startupStartQuaternion.current).slerp(startupTargetQuaternion.current, eased);
       }
-      if (!reduceMotion) camera.rotation.z += clampLaneRoll(dutchTilt.current + laneRoll.current);
+      if (!reduceMotion) camera.rotation.z += composeCameraRoll(dutchTilt.current, laneRoll.current);
     };
 
     registerGameLoopCallback('lateUpdate', updateCamera);
