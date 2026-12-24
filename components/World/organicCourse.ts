@@ -64,7 +64,7 @@ export function hazardVisualHeight(kind: VirusStyle, collisionHeight: number): n
   return height * HAZARD_VISUAL_HEIGHT_FACTOR[kind];
 }
 
-/** Art stays within the physics envelope even when an individual cell squishes. */
+/** Visual breathing is bounded; rendered proportions never mutate collision dimensions. */
 export function hazardBreath(kind: VirusStyle, time: number, seed: number, reducedMotion: boolean) {
   if (reducedMotion) return 1;
   const rate = { jump: 4.5, slide: 3.1, dodge: 1.55, weak: 7.2 }[kind];
