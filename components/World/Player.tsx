@@ -20,7 +20,9 @@ export const Player: React.FC<PlayerProps> = ({
   const meshRef = useRef<Group>(null);
   const auraRef = useRef<Group>(null);
   const visualElapsedTime = useRef(0);
-  const reducedMotion = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)'), []);
+  const reducedMotion = useMemo(() => (typeof window !== 'undefined' && window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : { matches: false }), []);
   const shieldTimer = useStore(s => s.shieldActive ? s.shieldTimer : 0);
   const magnetTimer = useStore(s => s.magnetActive ? s.magnetTimer : 0);
   const nitroTimer = useStore(s => s.speedBoostActive ? s.speedBoostTimer : 0);
