@@ -488,7 +488,7 @@
 }
 @media (max-width: 390px) {
   .strip-hud { gap: 5px; }
-  .strip-score { width: 112px; min-width: 112px; max-width: 112px; padding-inline: 6px; }
+  .strip-score { width: 120px; min-width: 120px; max-width: 120px; padding-inline: 6px; }
   .strip-course { padding-inline: 7px; }
   .strip-course-label { font-size: 10px; }
   .strip-combo { font-size: 10px; }
