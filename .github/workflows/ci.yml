@@ -24,6 +24,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Git diff whitespace check
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
+          git diff --check FETCH_HEAD HEAD
+
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -85,9 +90,37 @@ jobs:
       - name: Install Playwright browsers (Chromium only)
         run: npx playwright install --with-deps chromium
 
+      - name: Build base visual baseline
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
+          git worktree add --detach /tmp/toloverunner-before FETCH_HEAD
+          ln -s "$GITHUB_WORKSPACE/node_modules" /tmp/toloverunner-before/node_modules
+          cd /tmp/toloverunner-before
+          npm run build:prod
+        env:
+          VITE_VQA_EXPOSE_STORE: "1"
+
+      - name: Capture before frame at 390x844
+        run: npm run test:e2e -- tests/e2e/visual-remediation-snapshot.spec.ts
+        env:
+          E2E_USE_DIST: "1"
+          E2E_DIST_DIR: /tmp/toloverunner-before/dist
+          E2E_PORT: "3001"
+          E2E_SNAPSHOT_PREFIX: before
+          VITE_VQA_EXPOSE_STORE: "1"
+
       - name: Production build (required by playwright webServer)
         run: npm run build:prod
         env:
+          VITE_VQA_EXPOSE_STORE: "1"
+
+      - name: Capture after frame at 390x844
+        run: npm run test:e2e -- tests/e2e/visual-remediation-snapshot.spec.ts
+        env:
+          E2E_USE_DIST: "1"
+          E2E_DIST_DIR: ${{ github.workspace }}/dist
+          E2E_PORT: "3002"
+          E2E_SNAPSHOT_PREFIX: after
           VITE_VQA_EXPOSE_STORE: "1"
 
       - name: Run E2E tests
