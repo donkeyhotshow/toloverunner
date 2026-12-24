@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ASSET_CATALOG, clampInspectorPhase } from '../components/Debug/AssetInspectorRoom';
+import { ASSET_CATALOG, clampInspectorPhase } from '../components/Debug/assetInspectorCatalog';
 
 describe('3D asset inspector catalog', () => {
   it('contains the hero, enemies, obstacles and all four pickup assets', () => {
