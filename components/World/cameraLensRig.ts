@@ -13,6 +13,11 @@ export const CAMERA_LENS_LIMITS = {
   damageKick: 1.2,
 } as const;
 
+export function cameraViewportAspect(width: number, height: number): number {
+  if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) return 390 / 844;
+  return width / height;
+}
+
 function clamp01(value: number): number {
   if (!Number.isFinite(value)) return 0;
   return Math.min(1, Math.max(0, value));
