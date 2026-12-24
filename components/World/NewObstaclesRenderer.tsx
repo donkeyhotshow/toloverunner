@@ -10,7 +10,6 @@ import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/
 import { InkOutline } from './InkOutline';
 import { createComicVirus } from './comicVirusGeometry';
 import { ROAD_SURFACE_Y } from './trackLayout';
-import { RUNNER_HAZARDS } from '../../core/physics/runnerHazards';
 import { applyCellInk } from './shaders/inkTexture';
 import { HAZARD_VISUAL_BULK, hazardBreath, hazardVisualScale, JUMP_SPIKE_COLOR, VIRUS_STYLES, type VirusStyle } from './organicCourse';
 
@@ -174,12 +173,13 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         const style = VIRUS_STYLES[kind];
         const width = obj.width && obj.width > 0 ? obj.width : style.width;
         const height = obj.height && obj.height > 0 ? obj.height : style.height;
-        // Bottom pivot: road contact for jump, exact underpass clearance for slide.
-        // Slide arch stays rigid; animation cannot squash, bob, or tilt its opening.
+        // All four models use a true road-contact pivot. The blue phage's six
+        // legs reach the floor; its elevated central body creates the slide tunnel.
+        // Keep that arch rigid so its visual opening cannot pulse into the runner.
         const isSlideArch = kind === 'slide';
         const breath = isSlideArch ? 1 : hazardBreath(kind, time, obj.id.length * .23 + obj.position[2] * .31, motion.matches);
         const visualHeight = height * HAZARD_VISUAL_BULK.height;
-        const baseY = isSlideArch ? RUNNER_HAZARDS.slide.clearance : 0;
+        const baseY = 0;
         const phase = obj.id.length * 0.23 + obj.position[2] * 0.31;
         const motionFactor = motion.matches ? 0 : 1;
         dummy.position.set(
