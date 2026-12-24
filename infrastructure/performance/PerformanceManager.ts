@@ -453,10 +453,8 @@ export class PerformanceManager {
             return;
         }
 
-        // Reset consecutive critical samples as soon as the signal recovers.
-        if (avgFps >= 40) {
-            this.lowFpsCounter = 0;
-        }
+        // Any non-critical sample breaks the consecutive critical window.
+        this.lowFpsCounter = 0;
 
         // Интеллектуальное понижение качества с учетом нескольких факторов
         const shouldDowngrade = this.shouldDowngradeQuality(avgFps, mps, drawCalls, memoryUsed, fpsTrend);
