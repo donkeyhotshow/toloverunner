@@ -256,7 +256,8 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
       <group ref={costumeRef} name="RunnerComicPose">
       {/* Centered on the body (head centre), not on the feet, so rings/arcs hug the runner. */}
       <group ref={powerupAuraRef} name="RunnerPowerupAuras" position={[0, 0.62, 0]} visible={false}>
-        <mesh userData={{ powerupType: 'shield' }} scale={1.2}>
+        {/* Radius 0.66 lifted 0.1: bottom sits ~0.04 above the road so the dome never sinks into the floor. */}
+        <mesh userData={{ powerupType: 'shield' }} position={[0, 0.1, 0]}>
           <sphereGeometry args={[0.66, 24, 18]} />
           <meshBasicMaterial color="#67dcff" transparent opacity={0.24} wireframe depthWrite={false} />
           <InkOutline name="RunnerShieldAuraInk" pixels={2.3} />
