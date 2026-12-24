@@ -43,6 +43,7 @@ import { GameplayFeedbackUI } from '../components/UI/GameplayFeedbackUI';
 import { EnhancedControls } from '../components/Input/EnhancedControls';
 import { AssetShowcase } from '../components/Debug/AssetShowcase';
 import { AssetInspectorRoom } from '../components/Debug/AssetInspectorRoom';
+import { AssetInspectorRoom } from '../components/Debug/AssetInspectorRoom';
 import { VintageOverlay } from '../components/UI/VintageOverlay';
 import { CurvedWorldEffect } from '../components/Effects/CurvedWorldEffect';
 import SpeedLinesEffect from '../components/Effects/SpeedLinesEffect';
@@ -135,6 +136,8 @@ const AppContent: React.FC = () => {
 
   const isAssetInspector = new URLSearchParams(window.location.search).get('room') === 'assets';
 
+  const isAssetInspector = new URLSearchParams(window.location.search).get('room') === 'assets';
+
   const showGameScene =
     status === GameStatus.MENU ||
     status === GameStatus.PLAYING ||
@@ -148,6 +151,8 @@ const AppContent: React.FC = () => {
   if (!ready || !loadingComplete) {
     return <EnhancedLoadingScreen onComplete={() => setLoadingComplete(true)} />;
   }
+
+  if (isAssetInspector) return <AssetInspectorRoom />;
 
   if (isAssetInspector) return <AssetInspectorRoom />;
 
