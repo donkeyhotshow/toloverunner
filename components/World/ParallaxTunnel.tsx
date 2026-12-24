@@ -38,6 +38,7 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
         uColorDeep:   { value: new THREE.Color('#351B35') },
         uColorHighlight: { value: new THREE.Color('#8D526A') },
         uColorGroove: { value: new THREE.Color('#29152B') },
+        uColorFog: { value: new THREE.Color('#29152B') },
         uPatternLength: { value: PATTERN_LENGTH },
       },
       vertexShader: `
@@ -82,6 +83,7 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
         uniform vec3 uColorDeep;
         uniform vec3 uColorHighlight;
         uniform vec3 uColorGroove;
+        uniform vec3 uColorFog;
         uniform float uPatternLength;
 
         varying vec2 vUv;
@@ -155,7 +157,7 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
           // the far aperture from reading as a dark circular disk behind the egg.
           float haze = smoothstep(112.0, 260.0, vViewDepth);
           float depthContrast = 1.0 - smoothstep(12.0, 118.0, vViewDepth);
-          baseColor = mix(baseColor, uColorGroove, haze);
+          baseColor = mix(baseColor, uColorFog, haze);
           baseColor *= 0.98 + depthContrast * 0.02;
           // A restrained moving pulse is reserved for meaningful gameplay
           // feedback; it never changes collision or world timing.
@@ -168,7 +170,7 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
     });
   }, []);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const material = tunnelRef.current?.material as THREE.ShaderMaterial;
     if (!material?.uniforms) return;
     if (!document.hidden && !reducedMotion.matches && useStore.getState().status === GameStatus.PLAYING) visualTimeRef.current += visualDelta(delta, .05);
@@ -177,6 +179,10 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
 
     if (material.uniforms.uPulse) {
       material.uniforms.uPulse.value = useStore.getState().vitalityPulse || 0;
+    }
+    const sceneFog = state.scene.fog;
+    if (sceneFog && material.uniforms.uColorFog) {
+      (material.uniforms.uColorFog.value as THREE.Color).copy(sceneFog.color);
     }
   });
 
