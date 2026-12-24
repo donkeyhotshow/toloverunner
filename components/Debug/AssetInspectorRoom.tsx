@@ -86,81 +86,81 @@ const AssetModel: React.FC<ModelProps> = ({ asset, paused, speed, phase, pivot, 
           <mesh castShadow rotation={[Math.PI / 2, 0, 0]} position={[0, 0.55, -0.04]}>
             <torusGeometry args={[0.88, 0.025, 8, 48]} /><meshBasicMaterial color="#ffb52e" transparent opacity={0.56} depthWrite={false} />
           </mesh>
-          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.55, -0.04]} scale={1.13}>
+          <mesh castShadow rotation={[Math.PI / 2, 0, 0]} position={[0, 0.55, -0.04]} scale={1.13}>
             <torusGeometry args={[0.88, 0.014, 6, 48]} /><meshBasicMaterial color="#75dfff" transparent opacity={0.38} depthWrite={false} />
           </mesh>
         </group>}
 
         {asset.id === 'virus' && <group>
-          <mesh><icosahedronGeometry args={[0.62, 2]} /><meshStandardMaterial color="#e83e50" roughness={0.38} emissive="#5c101d" emissiveIntensity={0.12} wireframe={wireframe} /></mesh>
+          <mesh castShadow><icosahedronGeometry args={[0.62, 2]} /><meshStandardMaterial color="#e83e50" roughness={0.38} emissive="#5c101d" emissiveIntensity={0.12} wireframe={wireframe} /></mesh>
           {Array.from({ length: 12 }, (_, i) => {
             const y = 1 - (2 * (i + 0.5)) / 12, radius = Math.sqrt(1 - y * y), angle = i * 2.399963;
             const direction = new THREE.Vector3(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
             const orientation = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction);
-            return <mesh key={i} position={direction.clone().multiplyScalar(0.61)} quaternion={orientation}>
+            return <mesh castShadow key={i} position={direction.clone().multiplyScalar(0.61)} quaternion={orientation}>
               <coneGeometry args={[0.12, 0.38, 7]} /><meshStandardMaterial color="#ff6670" roughness={0.46} wireframe={wireframe} />
             </mesh>;
           })}
         </group>}
 
         {asset.id === 'phage' && <group ref={moving}>
-          <mesh position={[0, 0.88, 0]}><dodecahedronGeometry args={[0.46, 1]} /><meshStandardMaterial color="#52a9e8" roughness={0.34} metalness={0.14} emissive="#10395c" emissiveIntensity={0.12} wireframe={wireframe} /></mesh>
-          <mesh position={[0, 1.02, 0]}><boxGeometry args={[1.65, 0.18, 0.3]} /><meshStandardMaterial color="#64b6e9" roughness={0.38} wireframe={wireframe} /></mesh>
-          <mesh position={[0, 0.35, 0]}><cylinderGeometry args={[0.075, 0.075, 0.72, 12]} /><meshStandardMaterial color="#8bd4ed" wireframe={wireframe} /></mesh>
+          <mesh castShadow position={[0, 0.88, 0]}><dodecahedronGeometry args={[0.46, 1]} /><meshStandardMaterial color="#52a9e8" roughness={0.34} metalness={0.14} emissive="#10395c" emissiveIntensity={0.12} wireframe={wireframe} /></mesh>
+          <mesh castShadow position={[0, 1.02, 0]}><boxGeometry args={[1.65, 0.18, 0.3]} /><meshStandardMaterial color="#64b6e9" roughness={0.38} wireframe={wireframe} /></mesh>
+          <mesh castShadow position={[0, 0.35, 0]}><cylinderGeometry args={[0.075, 0.075, 0.72, 12]} /><meshStandardMaterial color="#8bd4ed" wireframe={wireframe} /></mesh>
           {[-0.72, 0.72].map(x => <group key={x} position={[x, -0.32, 0]}>
-            <mesh><cylinderGeometry args={[0.11, 0.15, 1.3, 12]} /><meshStandardMaterial color="#4d91c8" wireframe={wireframe} /></mesh>
-            <mesh position={[x < 0 ? -0.18 : 0.18, -0.62, 0]} rotation={[0, 0, x < 0 ? 0.28 : -0.28]}>
+            <mesh castShadow><cylinderGeometry args={[0.11, 0.15, 1.3, 12]} /><meshStandardMaterial color="#4d91c8" wireframe={wireframe} /></mesh>
+            <mesh castShadow position={[x < 0 ? -0.18 : 0.18, -0.62, 0]} rotation={[0, 0, x < 0 ? 0.28 : -0.28]}>
               <cylinderGeometry args={[0.035, 0.045, 0.48, 8]} /><meshStandardMaterial color="#8bd4ed" wireframe={wireframe} />
             </mesh>
           </group>)}
         </group>}
 
         {asset.id === 'worm' && <group ref={moving}>
-          {Array.from({ length: 7 }, (_, i) => <mesh key={i} position={[(i - 3) * 0.32, Math.sin(i * 0.62) * 0.08, 0]} scale={[0.28, 0.35 - i * 0.018, 0.32]}>
+          {Array.from({ length: 7 }, (_, i) => <mesh castShadow key={i} position={[(i - 3) * 0.32, Math.sin(i * 0.62) * 0.08, 0]} scale={[0.28, 0.35 - i * 0.018, 0.32]}>
             <sphereGeometry args={[1, 18, 14]} /><meshStandardMaterial color={i < 3 ? '#ed6b57' : '#c94b55'} roughness={0.48} wireframe={wireframe} />
           </mesh>)}
-          <mesh position={[-0.9, 0.08, 0.25]}><sphereGeometry args={[0.065, 12, 10]} /><meshBasicMaterial color="#fff3df" /></mesh>
-          <mesh position={[-0.9, 0.08, 0.31]}><sphereGeometry args={[0.028, 8, 8]} /><meshBasicMaterial color="#25172a" /></mesh>
+          <mesh castShadow position={[-0.9, 0.08, 0.25]}><sphereGeometry args={[0.065, 12, 10]} /><meshBasicMaterial color="#fff3df" /></mesh>
+          <mesh castShadow position={[-0.9, 0.08, 0.31]}><sphereGeometry args={[0.028, 8, 8]} /><meshBasicMaterial color="#25172a" /></mesh>
         </group>}
 
         {asset.id === 'spore' && <group>
-          <mesh><icosahedronGeometry args={[0.58, 1]} /><meshStandardMaterial color="#b77bda" roughness={0.4} emissive="#4b1d6d" emissiveIntensity={0.14} wireframe={wireframe} /></mesh>
+          <mesh castShadow><icosahedronGeometry args={[0.58, 1]} /><meshStandardMaterial color="#b77bda" roughness={0.4} emissive="#4b1d6d" emissiveIntensity={0.14} wireframe={wireframe} /></mesh>
           {Array.from({ length: 8 }, (_, i) => {
             const angle = i * Math.PI / 4;
-            return <mesh key={i} position={[Math.cos(angle) * 0.62, Math.sin(angle) * 0.62, 0]}>
+            return <mesh castShadow key={i} position={[Math.cos(angle) * 0.62, Math.sin(angle) * 0.62, 0]}>
               <sphereGeometry args={[0.13, 12, 10]} /><meshStandardMaterial color="#e4a5ef" wireframe={wireframe} />
             </mesh>;
           })}
         </group>}
 
         {asset.id === 'side-barrier' && <group>
-          <mesh><boxGeometry args={[2.65, 1.1, 0.34]} /><meshStandardMaterial color="#c75c6c" roughness={0.55} wireframe={wireframe} /></mesh>
-          <mesh position={[0, 0.68, 0]}><boxGeometry args={[3.05, 0.16, 0.5]} /><meshStandardMaterial color="#f08a83" wireframe={wireframe} /></mesh>
-          {[-1.25, 1.25].map(x => <mesh key={x} position={[x, -0.65, 0]}><boxGeometry args={[0.16, 0.35, 0.48]} /><meshStandardMaterial color="#8e354d" wireframe={wireframe} /></mesh>)}
+          <mesh castShadow><boxGeometry args={[2.65, 1.1, 0.34]} /><meshStandardMaterial color="#c75c6c" roughness={0.55} wireframe={wireframe} /></mesh>
+          <mesh castShadow position={[0, 0.68, 0]}><boxGeometry args={[3.05, 0.16, 0.5]} /><meshStandardMaterial color="#f08a83" wireframe={wireframe} /></mesh>
+          {[-1.25, 1.25].map(x => <mesh castShadow key={x} position={[x, -0.65, 0]}><boxGeometry args={[0.16, 0.35, 0.48]} /><meshStandardMaterial color="#8e354d" wireframe={wireframe} /></mesh>)}
         </group>}
 
         {asset.id === 'coin' && <group ref={coin} rotation={[Math.PI / 2, 0, 0]}>
-          <mesh><cylinderGeometry args={[0.48, 0.48, 0.14, 48]} /><meshStandardMaterial color="#f5bd45" metalness={0.72} roughness={0.24} emissive="#69420c" emissiveIntensity={0.12} wireframe={wireframe} /></mesh>
-          <mesh position={[0, 0.076, 0]}><torusGeometry args={[0.34, 0.035, 8, 40]} /><meshStandardMaterial color="#ffe7a0" metalness={0.58} roughness={0.28} wireframe={wireframe} /></mesh>
+          <mesh castShadow><cylinderGeometry args={[0.48, 0.48, 0.14, 48]} /><meshStandardMaterial color="#f5bd45" metalness={0.72} roughness={0.24} emissive="#69420c" emissiveIntensity={0.12} wireframe={wireframe} /></mesh>
+          <mesh castShadow position={[0, 0.076, 0]}><torusGeometry args={[0.34, 0.035, 8, 40]} /><meshStandardMaterial color="#ffe7a0" metalness={0.58} roughness={0.28} wireframe={wireframe} /></mesh>
         </group>}
 
         {asset.id === 'dna' && <group ref={dna}>
-          <mesh><tubeGeometry args={[helixCurves[0], 80, 0.045, 8, false]} /><meshStandardMaterial color="#64d8c7" roughness={0.3} emissive="#15584f" emissiveIntensity={0.12} wireframe={wireframe} /></mesh>
-          <mesh><tubeGeometry args={[helixCurves[1], 80, 0.045, 8, false]} /><meshStandardMaterial color="#d17ae8" roughness={0.3} emissive="#55215f" emissiveIntensity={0.12} wireframe={wireframe} /></mesh>
+          <mesh castShadow><tubeGeometry args={[helixCurves[0], 80, 0.045, 8, false]} /><meshStandardMaterial color="#64d8c7" roughness={0.3} emissive="#15584f" emissiveIntensity={0.12} wireframe={wireframe} /></mesh>
+          <mesh castShadow><tubeGeometry args={[helixCurves[1], 80, 0.045, 8, false]} /><meshStandardMaterial color="#d17ae8" roughness={0.3} emissive="#55215f" emissiveIntensity={0.12} wireframe={wireframe} /></mesh>
         </group>}
 
         {asset.id === 'magnet' && <group rotation={[0, 0, Math.PI / 2]}>
-          <mesh><torusGeometry args={[0.48, 0.17, 16, 48, Math.PI]} /><meshStandardMaterial color="#b65cdd" metalness={0.36} roughness={0.32} wireframe={wireframe} /></mesh>
-          {[-0.48, 0.48].map((x, i) => <mesh key={i} position={[x, 0, 0]}><boxGeometry args={[0.34, 0.24, 0.38]} /><meshStandardMaterial color="#e7e7f0" metalness={0.28} roughness={0.36} wireframe={wireframe} /></mesh>)}
+          <mesh castShadow><torusGeometry args={[0.48, 0.17, 16, 48, Math.PI]} /><meshStandardMaterial color="#b65cdd" metalness={0.36} roughness={0.32} wireframe={wireframe} /></mesh>
+          {[-0.48, 0.48].map((x, i) => <mesh castShadow key={i} position={[x, 0, 0]}><boxGeometry args={[0.34, 0.24, 0.38]} /><meshStandardMaterial color="#e7e7f0" metalness={0.28} roughness={0.36} wireframe={wireframe} /></mesh>)}
         </group>}
 
         {asset.id === 'nitro' && <group>
-          <mesh><sphereGeometry args={[0.56, 32, 24]} /><meshStandardMaterial color="#f5a832" roughness={0.22} metalness={0.22} emissive="#a34b0b" emissiveIntensity={0.34} wireframe={wireframe} /></mesh>
-          <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.78, 0.035, 8, 48]} /><meshBasicMaterial color="#ffcf67" transparent opacity={0.8} depthWrite={false} /></mesh>
-          <mesh rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.72, 0.022, 8, 48]} /><meshBasicMaterial color="#ff8a3d" transparent opacity={0.62} depthWrite={false} /></mesh>
+          <mesh castShadow><sphereGeometry args={[0.56, 32, 24]} /><meshStandardMaterial color="#f5a832" roughness={0.22} metalness={0.22} emissive="#a34b0b" emissiveIntensity={0.34} wireframe={wireframe} /></mesh>
+          <mesh castShadow rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.78, 0.035, 8, 48]} /><meshBasicMaterial color="#ffcf67" transparent opacity={0.8} depthWrite={false} /></mesh>
+          <mesh castShadow rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.72, 0.022, 8, 48]} /><meshBasicMaterial color="#ff8a3d" transparent opacity={0.62} depthWrite={false} /></mesh>
         </group>}
       </group>
-      {bounds && <mesh><boxGeometry args={[asset.dimensions[0], asset.dimensions[1], asset.dimensions[2]]} /><meshBasicMaterial color="#9ddcff" wireframe transparent opacity={0.72} depthWrite={false} /></mesh>}
+      {bounds && <mesh castShadow><boxGeometry args={[asset.dimensions[0], asset.dimensions[1], asset.dimensions[2]]} /><meshBasicMaterial color="#9ddcff" wireframe transparent opacity={0.72} depthWrite={false} /></mesh>}
     </group>
   );
 };
@@ -179,13 +179,13 @@ const InspectorCanvas: React.FC<CanvasProps> = (props) => {
     <directionalLight position={[-4, 8, 5]} intensity={2.15} color="#fff1dd" castShadow />
     <directionalLight position={[5, 3, -4]} intensity={0.58} color="#8d8bff" />
     <pointLight position={[0, 2.5, 2]} intensity={0.34} color="#ffcf9e" />
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.1, 0]} receiveShadow>
+    <mesh castShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.1, 0]} receiveShadow>
       <circleGeometry args={[5, 64]} /><meshStandardMaterial color="#211727" roughness={0.86} />
     </mesh>
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.13, 0]}>
+    <mesh castShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.13, 0]}>
       <ringGeometry args={[1.72, 1.78, 64]} /><meshBasicMaterial color="#684b70" transparent opacity={0.48} side={THREE.DoubleSide} />
     </mesh>
-    <mesh position={[0, -0.23, 0]}><cylinderGeometry args={[1.78, 1.9, 0.22, 64]} /><meshStandardMaterial color="#39253e" roughness={0.56} metalness={0.2} /></mesh>
+    <mesh castShadow position={[0, -0.23, 0]}><cylinderGeometry args={[1.78, 1.9, 0.22, 64]} /><meshStandardMaterial color="#39253e" roughness={0.56} metalness={0.2} /></mesh>
     <Suspense fallback={null}><AssetModel {...props} /></Suspense>
     <OrbitControls key={props.cameraKey} ref={controls} makeDefault enableDamping dampingFactor={0.08}
       enablePan={false} minDistance={2.2} maxDistance={11} minPolarAngle={0.001} maxPolarAngle={Math.PI * 0.88}
