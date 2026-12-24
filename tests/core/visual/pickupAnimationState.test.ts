@@ -81,6 +81,8 @@ describe('pickup animation lifecycle', () => {
     expect(output.phase).toBe('COLLECTED');
     expect(output.squash).toBeLessThan(1);
     expect(output.opacity).toBeLessThan(1);
+    expect(output.depth).toBeLessThan(0);
+    expect(output.bob).toBeLessThan(0);
     advancePickupAnimation(state, 0.05);
     writePickupAnimation(state, 1, output);
     expect(output.squash).toBeLessThan(0.8);
