@@ -15,7 +15,7 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     const pause = page.getByTestId('pause-button');
     const score = page.getByTestId('score');
     const scorePanel = page.getByTestId('score-panel');
-    const a = (await score.boundingBox())!;
+    const a = (await scorePanel.boundingBox())!;
     const b = (await distance.boundingBox())!;
     const c = (await pause.boundingBox())!;
     expect(a.x + a.width).toBeLessThan(b.x);
@@ -54,7 +54,7 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     await expect(scoreMultiplier).toBeVisible();
     await expect(combo).toContainText('188 комбо');
     await expect(combo).not.toContainText(/×\d+/);
-    const scoreBox = (await score.boundingBox())!;
+    const scoreBox = (await scorePanel.boundingBox())!;
     expect(scoreBox.width).toBeGreaterThanOrEqual(120);
     const multiplierBox = (await scoreMultiplier.boundingBox())!;
     expect(multiplierBox.y).toBeGreaterThan(scoreBox.y + scoreBox.height - 1);
