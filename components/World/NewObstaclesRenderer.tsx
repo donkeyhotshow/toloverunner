@@ -37,7 +37,7 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
   const slide = useRef<InstancedMesh>(null);
   const dodge = useRef<InstancedMesh>(null);
   const weak = useRef<InstancedMesh>(null);
-  const footprints = useRef<Array<InstancedMesh | null>>([]);
+  const actionCues = useRef<Array<InstancedMesh | null>>([]);
   const dummy = useMemo(() => new Object3D(), []);
   const tutorialSessionRef = useRef(0);
   const tutorialTriggeredRef = useRef(false);
@@ -174,20 +174,20 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         const style = VIRUS_STYLES[kind];
         const width = obj.width && obj.width > 0 ? obj.width : style.width;
         const height = obj.height && obj.height > 0 ? obj.height : style.height;
-        // Breathing never widens or raises the collision silhouette. The
-        // lower edge of the floating ciliate stays exactly at its clearance.
         const breath = hazardBreath(kind, time, obj.id.length * .23 + obj.position[2] * .31, motion.matches);
-        const centerY = (kind === 'slide' ? RUNNER_HAZARDS.slide.clearance : 0) + height * breath * .5;
         const phase = obj.id.length * 0.23 + obj.position[2] * 0.31;
         const motionFactor = motion.matches ? 0 : 1;
+        const squash = 1 + Math.sin(time * 2.15 + phase) * 0.025 * motionFactor;
+        const perspectiveScale = hazardVisualScale(z);
+        const bodyScale = breath * squash * perspectiveScale;
+        const centerY = (kind === 'slide' ? RUNNER_HAZARDS.slide.clearance : 0) + height * bodyScale * 0.5;
         dummy.position.set(
           obj.position[0] + Math.sin(time * (kind === 'dodge' ? 1.35 : 0.82) + phase) * 0.035 * motionFactor,
           obj.position[1] + centerY + Math.sin(time * 1.7 + phase) * 0.025 * motionFactor,
           z
         );
-        const squash = 1 + Math.sin(time * 2.15 + phase) * 0.025 * motionFactor;
-        const perspectiveScale = hazardVisualScale(z);
-        dummy.scale.set(width * squash * perspectiveScale, height * breath / squash * perspectiveScale, style.halfDepth * 2 * squash * perspectiveScale);
+        // Breathing, pulse and perspective attenuation preserve the authored silhouette.
+        dummy.scale.set(width * bodyScale, height * bodyScale, style.halfDepth * 2 * bodyScale);
         dummy.rotation.set(
           Math.sin(time * 0.7 + phase) * 0.025 * motionFactor,
           Math.sin(time * 0.55 + phase) * (kind === 'dodge' ? 0.09 : 0.045) * motionFactor,
@@ -196,7 +196,7 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         dummy.updateMatrix();
         const index = counts[kind]++;
         mesh.setMatrixAt(index, dummy.matrix);
-        const cue = footprints.current[KINDS.indexOf(kind)];
+        const cue = actionCues.current[KINDS.indexOf(kind)];
         if (cue) {
           dummy.position.set(obj.position[0], ROAD_SURFACE_Y + 0.011, z + 1.35);
           dummy.rotation.set(0, 0, 0);
@@ -206,14 +206,18 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         }
       }
       for (const kind of KINDS) {
+        const count = counts[kind];
         const mesh = refs[kind].current;
-        if (!mesh) continue;
-        mesh.count = counts[kind];
-        if (mesh.count) scheduleMatrixUpdate(mesh);
-        const cue = footprints.current[KINDS.indexOf(kind)];
+        const cue = actionCues.current[KINDS.indexOf(kind)];
+        if (mesh) {
+          mesh.count = count;
+          if (count) scheduleMatrixUpdate(mesh);
+        }
+        // Action cues share the hazard instance count, including the zero-count
+        // transition, so pooled hazards cannot leave a stale road marker behind.
         if (cue) {
-          cue.count = mesh.count;
-          if (cue.count) scheduleMatrixUpdate(cue);
+          cue.count = count;
+          if (count) scheduleMatrixUpdate(cue);
         }
       }
     };
@@ -230,7 +234,7 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
           <InkOutline name={`ComicVirusInk-${kind}`} pixels={2.3}
             rimColor={VIRUS_STYLES[kind].rim} rimPixels={2.8} rimName={`ComicVirusRim-${kind}`} />
         </instancedMesh>
-        <instancedMesh ref={mesh => { footprints.current[i] = mesh; }} name={`VirusRoadCue-${kind}`}
+        <instancedMesh ref={mesh => { actionCues.current[i] = mesh; }} name={`VirusRoadCue-${kind}`}
           args={[cueGeometry, cueMaterial, MAX_COUNT]} count={0} frustumCulled={false} renderOrder={3} />
       </React.Fragment>
     ))}
