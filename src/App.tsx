@@ -147,11 +147,11 @@ const AppContent: React.FC = () => {
 
   useCursorHide(showGameScene && !isAssetInspector);
 
+  if (isAssetInspector) return <Suspense fallback={<div className="fixed inset-0 grid place-items-center bg-[#29182c] text-white">Завантаження 3D Inspector…</div>}><LazyAssetInspectorRoom /></Suspense>;
+
   if (!ready || !loadingComplete) {
     return <EnhancedLoadingScreen onComplete={() => setLoadingComplete(true)} />;
   }
-
-  if (isAssetInspector) return <Suspense fallback={<div className="fixed inset-0 grid place-items-center bg-[#29182c] text-white">Завантаження 3D Inspector…</div>}><LazyAssetInspectorRoom /></Suspense>;
 
   return (
     <div className="relative w-full h-screen bg-[#000033] overflow-hidden select-none">
