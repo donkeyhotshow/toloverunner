@@ -1,109 +1,237 @@
-import { BufferGeometry, CapsuleGeometry, ConeGeometry, SphereGeometry, TorusGeometry } from 'three';
+import {
+    BufferGeometry,
+    CapsuleGeometry,
+    ConeGeometry,
+    IcosahedronGeometry,
+    Quaternion,
+    SphereGeometry,
+    TorusGeometry,
+    Vector3,
+} from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { VirusStyle } from './organicCourse';
 
 /**
- * Four printable colors, one batched mesh per archetype.
- * X/Z are centered; Y is bottom-pivoted so the road/clearance edge is exact.
+ * Comic-organic enemy models used by the batched hazard renderer.
+ *
+ * Every archetype is built from four material layers. Geometry is centered on X/Z
+ * and bottom-pivoted on Y so the renderer can keep the road contact and slide
+ * clearance aligned with the authoritative gameplay profiles.
  */
 export function createComicVirus(kind: VirusStyle): BufferGeometry {
     const layers: BufferGeometry[][] = [[], [], [], []];
-    const sphere = (layer: number, x: number, y: number, z: number, sx: number, sy: number, sz: number) =>
-        layers[layer]!.push(new SphereGeometry(1, 16, 10).scale(sx, sy, sz).translate(x, y, z));
-    const rod = (layer: number, x: number, y: number, z: number, radius: number, length: number, angle = 0, depth = 1) =>
-        layers[layer]!.push(new CapsuleGeometry(radius, length, 4, 8).scale(1, 1, depth).rotateZ(angle).translate(x, y, z));
+
+    const sphere = (
+        layer: number,
+        x: number,
+        y: number,
+        z: number,
+        sx: number,
+        sy: number,
+        sz: number,
+    ) => {
+        layers[layer]!.push(
+            new SphereGeometry(1, 20, 14).scale(sx, sy, sz).translate(x, y, z),
+        );
+    };
+
+    const rod = (
+        layer: number,
+        x: number,
+        y: number,
+        z: number,
+        radius: number,
+        length: number,
+        angle = 0,
+        depth = 1,
+    ) => {
+        layers[layer]!.push(
+            new CapsuleGeometry(radius, length, 5, 9)
+                .scale(1, 1, depth)
+                .rotateZ(angle)
+                .translate(x, y, z),
+        );
+    };
+
+    const segment = (layer: number, start: Vector3, end: Vector3, radius: number) => {
+        const direction = end.clone().sub(start);
+        const distance = direction.length();
+        const center = start.clone().add(end).multiplyScalar(0.5);
+        const geometry = new CapsuleGeometry(radius, Math.max(0.02, distance - radius * 2), 4, 8);
+        geometry.applyQuaternion(
+            new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), direction.normalize()),
+        );
+        geometry.translate(center.x, center.y, center.z);
+        layers[layer]!.push(geometry);
+    };
+
     const eye = (x: number, y: number, z: number, w: number, h: number, gaze = 0) => {
-        sphere(2, x, y, z, w, h, .064);
-        sphere(3, x + gaze, y - h * .16, z + .053, w * .41, h * .54, .025);
+        sphere(2, x, y, z, w, h, 0.064);
+        sphere(3, x + gaze, y - h * 0.16, z + 0.053, w * 0.41, h * 0.54, 0.025);
     };
 
     if (kind === 'jump') {
-        // Red jump virus: a squat, continuous ground-planted dome.
-        // Its wide membrane seals the road edge; spikes project upward and outward.
-        sphere(0, 0, .205, -.015, .49, .205, .34);
-        rod(0, 0, .105, -.015, .17, .66, Math.PI / 2, 1.7);
-        for (const [index, x] of [-.39, -.22, 0, .22, .39].entries()) {
-            const height = index === 1 || index === 2 || index === 3 ? .46 : .34;
-            const baseY = .23 - Math.abs(x) * .12;
-            layers[1]!.push(new ConeGeometry(index === 2 ? .105 : .09, height, 7)
-                .translate(x, baseY + height * .5, -.045));
-            sphere(0, x, baseY, -.045, .09, .055, .10);
+        // RED ROAD-FUSED SPIKER
+        // The flattened root spreads into the road like a living membrane. It is
+        // deliberately wider than the body, with no visible peg or detached feet.
+        sphere(0, 0, 0.045, -0.015, 0.49, 0.045, 0.39);
+        sphere(0, -0.27, 0.035, 0.015, 0.24, 0.035, 0.30);
+        sphere(0, 0.27, 0.035, 0.015, 0.24, 0.035, 0.30);
+        sphere(0, 0, 0.055, -0.29, 0.30, 0.045, 0.19);
+        sphere(0, 0, 0.055, 0.25, 0.31, 0.045, 0.20);
+        // Raised fleshy folds visually weld the organism to the road surface.
+        layers[1]!.push(
+            new TorusGeometry(0.34, 0.055, 7, 24)
+                .rotateX(Math.PI / 2)
+                .scale(1.32, 1, 0.88)
+                .translate(0, 0.055, -0.015),
+        );
+        sphere(0, 0, 0.235, -0.025, 0.355, 0.205, 0.285);
+        sphere(0, -0.245, 0.17, -0.035, 0.17, 0.15, 0.24);
+        sphere(0, 0.245, 0.17, -0.035, 0.17, 0.15, 0.24);
+
+        // Uneven, upward/outward spikes make the jump silhouette readable at speed.
+        const spikes = [
+            [-0.43, 0.13, -0.04, 0.30],
+            [-0.29, 0.27, -0.08, 0.39],
+            [-0.12, 0.34, -0.08, 0.46],
+            [0.08, 0.35, -0.08, 0.50],
+            [0.28, 0.26, -0.07, 0.40],
+            [0.43, 0.12, -0.04, 0.29],
+            [-0.34, 0.14, 0.20, 0.25],
+            [0.34, 0.14, 0.20, 0.25],
+        ] as const;
+        for (const [x, y, z, height] of spikes) {
+            const radius = height > 0.44 ? 0.095 : 0.078;
+            layers[1]!.push(
+                new ConeGeometry(radius, height, 8, 1)
+                    .rotateZ(-x * 0.48)
+                    .translate(x, y + height * 0.43, z),
+            );
+            sphere(1, x, y, z, radius * 1.08, 0.052, radius * 1.1);
         }
-        // Heavy angled brows and low-set eyes make the ground barrier look hostile.
-        eye(-.19, .205, .286, .075, .052, .025);
-        eye(.18, .205, .286, .075, .052, -.025);
-        rod(3, -.19, .274, .31, .018, .14, 1.78, .65);
-        rod(3, .18, .274, .31, .018, .14, 1.36, .65);
-        sphere(3, 0, .12, .326, .07, .028, .018);
+
+        // Forward-facing angry face: whites, pupils, brows and a tight mouth.
+        eye(-0.145, 0.225, 0.238, 0.078, 0.066, 0.022);
+        eye(0.145, 0.225, 0.238, 0.078, 0.066, -0.022);
+        rod(3, -0.15, 0.305, 0.275, 0.021, 0.16, 1.78, 0.62);
+        rod(3, 0.15, 0.305, 0.275, 0.021, 0.16, 1.36, 0.62);
+        sphere(3, 0, 0.105, 0.315, 0.085, 0.027, 0.022);
     } else if (kind === 'slide') {
-        // Blue slide phage: a raised capsid carried by exactly two separated legs.
-        // The central negative space is deliberately left empty for the runner.
-        rod(0, 0, .79, 0, .20, .52, Math.PI / 2, .92);
-        sphere(0, 0, .82, .015, .34, .17, .29);
-        // Two long supports at the outer edges; no center strut or dangling fringe.
-        rod(1, -.405, .365, -.015, .055, .67, 0, 1.12);
-        rod(1, .405, .365, -.015, .055, .67, 0, 1.12);
-        sphere(1, -.405, .045, -.015, .072, .065, .075);
-        sphere(1, .405, .045, -.015, .072, .065, .075);
-        // Calm forward-facing eyes sit on the elevated head.
-        eye(-.145, .805, .276, .070, .082, .012);
-        eye(.145, .805, .276, .070, .082, -.012);
-        sphere(3, 0, .695, .302, .075, .028, .018);
-        // Small lateral capsid plates reinforce the vertical arch silhouette.
-        sphere(1, -.285, .84, .11, .075, .105, .12);
-        sphere(1, .285, .84, .11, .075, .105, .12);
+        // BLUE SIX-LEGGED PHAGE
+        // A faceted raised head/body is carried by three pairs of articulated
+        // legs. The central underpass remains completely open for the sliding hero.
+        layers[0]!.push(
+            new IcosahedronGeometry(0.30, 1)
+                .scale(1.08, 0.82, 1.12)
+                .translate(0, 0.91, 0.015),
+        );
+        sphere(0, 0, 0.79, -0.035, 0.22, 0.115, 0.27);
+
+        const legPairs = [
+            { z: 0.34, spread: 0.43, kneeY: 0.43, footZ: 0.46 },
+            { z: 0.02, spread: 0.49, kneeY: 0.39, footZ: 0.02 },
+            { z: -0.31, spread: 0.43, kneeY: 0.43, footZ: -0.43 },
+        ] as const;
+
+        for (const pair of legPairs) {
+            for (const side of [-1, 1] as const) {
+                const hip = new Vector3(side * 0.19, 0.76, pair.z);
+                const knee = new Vector3(side * pair.spread, pair.kneeY, pair.z + side * 0.075);
+                const foot = new Vector3(side * (pair.spread + 0.035), 0.055, pair.footZ);
+                segment(1, hip, knee, 0.052);
+                segment(1, knee, foot, 0.043);
+                sphere(1, knee.x, knee.y, knee.z, 0.073, 0.073, 0.073);
+                sphere(1, foot.x, foot.y, foot.z, 0.095, 0.045, 0.105);
+                // Small blue toe/claw tips are accents, not extra collision surfaces.
+                sphere(2, foot.x, 0.035, foot.z + 0.055, 0.035, 0.025, 0.055);
+            }
+        }
+
+        // Faceted brow plates and eyes face the approaching runner.
+        eye(-0.125, 0.91, 0.278, 0.073, 0.082, 0.014);
+        eye(0.125, 0.91, 0.278, 0.073, 0.082, -0.014);
+        rod(3, -0.13, 1.005, 0.285, 0.018, 0.14, 1.78, 0.62);
+        rod(3, 0.13, 1.005, 0.285, 0.018, 0.14, 1.36, 0.62);
+        sphere(3, 0, 0.785, 0.29, 0.075, 0.026, 0.02);
+        // Side caps make the head read as a biological crystal, not a plain ball.
+        for (const side of [-1, 1] as const) {
+            layers[1]!.push(
+                new IcosahedronGeometry(0.105, 0)
+                    .scale(0.9, 1.15, 0.8)
+                    .translate(side * 0.29, 0.87, 0.025),
+            );
+        }
     } else if (kind === 'dodge') {
-        // Neutrophil bouncer: a solid membrane and lobes rebuild the tall wall.
-        rod(0, 0, .51, -.078, .29, .56, 0, 1.05);
-        for (const [index, y] of [.14, .39, .64, .88].entries()) {
-            const x = index % 2 ? .028 : -.028;
-            rod(0, x, y, -.008, .142, .53, Math.PI / 2 + (index % 2 ? .09 : -.12), 1.93);
-            for (const dx of [-.289, .289]) sphere(1, x + dx, y + .014, .099, .095, .060, .12);
+        // Purple blocker: a dense, full-height organism that must be passed in
+        // another lane. Its broad silhouette intentionally has no underpass.
+        rod(0, 0, 0.51, -0.078, 0.29, 0.56, 0, 1.05);
+        for (const [index, y] of [0.14, 0.39, 0.64, 0.88].entries()) {
+            const x = index % 2 ? 0.028 : -0.028;
+            rod(0, x, y, -0.008, 0.142, 0.53, Math.PI / 2 + (index % 2 ? 0.09 : -0.12), 1.93);
+            for (const dx of [-0.289, 0.289]) sphere(1, x + dx, y + 0.014, 0.099, 0.095, 0.060, 0.12);
         }
-        rod(1, 0, .30, .233, .039, .29, Math.PI / 2 -.27, 1.3);
-        sphere(1, -.166, .245, .242, .123, .095, .074);
-        sphere(1, -.013, .304, .247, .108, .086, .081);
-        sphere(1, .135, .359, .247, .114, .083, .081);
-        for (const [x,y] of [[-.22,.18], [.21,.19], [-.13,.43], [.24,.46], [.25,.54], [.013,.16]] as const) {
-            sphere(2, x, y, .254, .018, .013, .016);
+        rod(1, 0, 0.30, 0.233, 0.039, 0.29, Math.PI / 2 - 0.27, 1.3);
+        sphere(1, -0.166, 0.245, 0.242, 0.123, 0.095, 0.074);
+        sphere(1, -0.013, 0.304, 0.247, 0.108, 0.086, 0.081);
+        sphere(1, 0.135, 0.359, 0.247, 0.114, 0.083, 0.081);
+        for (const [x, y] of [[-0.22, 0.18], [0.21, 0.19], [-0.13, 0.43], [0.24, 0.46], [0.25, 0.54], [0.013, 0.16]] as const) {
+            sphere(2, x, y, 0.254, 0.018, 0.013, 0.016);
         }
-        eye(-.147, .73, .272, .105, .072, .024);
-        eye(.152, .725, .275, .092, .062, -.030);
-        rod(3, -.145, .779, .295, .020, .17, 1.82, .69);
-        rod(3, .156, .771, .300, .019, .14, 1.35, .69);
-        sphere(3, .045, .59, .279, .125, .054, .039);
+        eye(-0.147, 0.73, 0.272, 0.105, 0.072, 0.024);
+        eye(0.152, 0.725, 0.275, 0.092, 0.062, -0.030);
+        rod(3, -0.145, 0.779, 0.295, 0.020, 0.17, 1.82, 0.69);
+        rod(3, 0.156, 0.771, 0.300, 0.019, 0.14, 1.35, 0.69);
+        sphere(3, 0.045, 0.59, 0.279, 0.125, 0.054, 0.039);
     } else {
-        // A tiny budding yeast cell: soft round body, two little buds, no spikes.
-        sphere(0, -.08, .45, 0, .41, .39, .36);
-        sphere(1, .30, .64, .064, .17, .18, .22);
-        sphere(1, -.34, .70, -.04, .125, .15, .19);
-        sphere(1, -.25, .498, .313, .10, .057, .032);
-        eye(-.15, .495, .33, .093, .105, -.006);
-        eye(.066, .53, .33, .08, .095, .027);
-        layers[3]!.push(new TorusGeometry(.073, .023, 6, 10, Math.PI).rotateZ(Math.PI).translate(-.04, .398, .353));
-        sphere(2, .025, .375, .376, .032, .036, .017);
-        sphere(1, .19, .46, .323, .079, .043, .027);
-        sphere(1, -.21, .477, .351, .075, .038, .027);
-        for (const [x, y, z] of [[-.29,.35,.292],[.19,.40,.276],[.32,.664,.268]] as const) {
-            sphere(1, x, y, z, .062, .034, .026);
-            sphere(2, x - .015, y + .01, z + .025, .015, .010, .009);
+        // Small friendly budding cell retained as the slide-knockout target.
+        sphere(0, -0.08, 0.45, 0, 0.41, 0.39, 0.36);
+        sphere(1, 0.30, 0.64, 0.064, 0.17, 0.18, 0.22);
+        sphere(1, -0.34, 0.70, -0.04, 0.125, 0.15, 0.19);
+        sphere(1, -0.25, 0.498, 0.313, 0.10, 0.057, 0.032);
+        eye(-0.15, 0.495, 0.33, 0.093, 0.105, -0.006);
+        eye(0.066, 0.53, 0.33, 0.08, 0.095, 0.027);
+        layers[3]!.push(new TorusGeometry(0.073, 0.023, 6, 10, Math.PI).rotateZ(Math.PI).translate(-0.04, 0.398, 0.353));
+        sphere(2, 0.025, 0.375, 0.376, 0.032, 0.036, 0.017);
+        sphere(1, 0.19, 0.46, 0.323, 0.079, 0.043, 0.027);
+        sphere(1, -0.21, 0.477, 0.351, 0.075, 0.038, 0.027);
+        for (const [x, y, z] of [[-0.29, 0.35, 0.292], [0.19, 0.40, 0.276], [0.32, 0.664, 0.268]] as const) {
+            sphere(1, x, y, z, 0.062, 0.034, 0.026);
+            sphere(2, x - 0.015, y + 0.01, z + 0.025, 0.015, 0.010, 0.009);
         }
     }
 
-    const merged = layers.map(parts => {
-        const layer = mergeGeometries(parts);
-        parts.forEach(part => part.dispose());
-        return layer;
+    const mergedLayers = layers.map((parts) => {
+        const mergedLayer = mergeGeometries(parts);
+        parts.forEach((part) => part.dispose());
+        if (!mergedLayer) {
+            throw new Error(`Failed to merge comic virus material layer for "${kind}"`);
+        }
+        return mergedLayer;
     });
-    const geometry = mergeGeometries(merged, true);
-    merged.forEach(layer => layer.dispose());
-    if (!geometry) throw new Error('Failed to merge comic virus geometry');
+
+    const geometry = mergeGeometries(mergedLayers, true);
+    mergedLayers.forEach((layer) => layer.dispose());
+    if (!geometry) {
+        throw new Error(`Failed to merge comic virus geometry for "${kind}"`);
+    }
+
     geometry.computeBoundingBox();
     const bounds = geometry.boundingBox!;
     const width = bounds.max.x - bounds.min.x;
     const height = bounds.max.y - bounds.min.y;
     const depth = bounds.max.z - bounds.min.z;
-    geometry.translate(-(bounds.max.x + bounds.min.x) * .5, -bounds.min.y, -(bounds.max.z + bounds.min.z) * .5);
+
+    if (width <= 0 || height <= 0 || depth <= 0) {
+        geometry.dispose();
+        throw new Error(`Comic virus geometry has invalid bounds for "${kind}"`);
+    }
+
+    geometry.translate(
+        -(bounds.max.x + bounds.min.x) * 0.5,
+        -bounds.min.y,
+        -(bounds.max.z + bounds.min.z) * 0.5,
+    );
     geometry.scale(1 / width, 1 / height, 1 / depth);
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
