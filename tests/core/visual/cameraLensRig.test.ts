@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { adaptiveCameraFov, clampCameraFov, clampLaneRoll, CAMERA_LENS_LIMITS } from '../../../components/World/cameraLensRig';
+import {
+  adaptiveCameraFov,
+  clampCameraFov,
+  clampLaneRoll,
+  composeCameraRoll,
+  CAMERA_LENS_LIMITS,
+} from '../../../components/World/cameraLensRig';
 
 describe('camera lens and rig limits', () => {
   it('keeps the 390x844 portrait lens close to the authored base FOV', () => {
@@ -17,5 +23,11 @@ describe('camera lens and rig limits', () => {
     expect(clampLaneRoll(1)).toBe(CAMERA_LENS_LIMITS.maxLaneRoll);
     expect(clampLaneRoll(-1)).toBe(-CAMERA_LENS_LIMITS.maxLaneRoll);
     expect(clampLaneRoll(Number.NaN)).toBe(0);
+  });
+
+  it('preserves combat Dutch tilt while independently bounding lane roll', () => {
+    expect(composeCameraRoll(0.25, 1)).toBeCloseTo(0.25 + CAMERA_LENS_LIMITS.maxLaneRoll);
+    expect(composeCameraRoll(-0.15, -1)).toBeCloseTo(-0.15 - CAMERA_LENS_LIMITS.maxLaneRoll);
+    expect(composeCameraRoll(Number.NaN, 0.02)).toBeCloseTo(0.02);
   });
 });
