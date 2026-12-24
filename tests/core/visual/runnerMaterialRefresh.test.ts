@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shouldRefreshRunnerMaterials } from '../../../core/performance/runnerMaterialRefresh';
+import { shouldRefreshRunnerMaterials } from '../../../core/visual/runnerMaterialRefresh';
 
 describe('shouldRefreshRunnerMaterials', () => {
   it('keeps searching until the asynchronously mounted runner meshes are ready', () => {
