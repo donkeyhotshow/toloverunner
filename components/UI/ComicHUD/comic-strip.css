@@ -840,3 +840,74 @@
   .strip-coin-count { padding-right: 34px; }
   .strip-coin-count .strip-coin-feedback { min-width: 27px; max-width: 31px; font-size: 7px; }
 }
+
+/* Peak-state layout: reserve real width for high multipliers and full reward values. */
+.strip-hud {
+  grid-template-columns: minmax(112px, 128px) minmax(0, 1fr) 44px;
+}
+.strip-score {
+  width: 100%;
+  min-width: 112px;
+  max-width: 128px;
+  box-sizing: border-box;
+}
+.strip-score .strip-multiplier {
+  display: block;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.strip-coin-count {
+  padding-right: 50px;
+}
+.strip-coin-count > span {
+  max-width: 100%;
+}
+.strip-coin-count .strip-coin-feedback {
+  box-sizing: border-box;
+  width: 48px;
+  min-width: 48px;
+  max-width: 48px;
+  padding-inline: 2px;
+  overflow: visible;
+  font-size: 8px;
+}
+.strip-powerup {
+  box-sizing: border-box;
+  width: 56px;
+  min-width: 56px;
+  justify-content: flex-start;
+  font-variant-numeric: tabular-nums;
+}
+.runner-start-card {
+  --runner-safe-top: env(safe-area-inset-top, 0px);
+  top: calc(max(112px, var(--runner-safe-top) + 104px) + min(4dvh, 24px));
+}
+
+@media (max-width: 360px) {
+  .strip-hud {
+    grid-template-columns: 112px minmax(0, 1fr) 44px;
+  }
+  .strip-score {
+    width: 112px;
+    min-width: 112px;
+    max-width: 112px;
+  }
+  .strip-coin-count {
+    padding-right: 44px;
+  }
+  .strip-coin-count > span {
+    max-width: 100%;
+  }
+  .strip-coin-count .strip-coin-feedback {
+    width: 42px;
+    min-width: 42px;
+    max-width: 42px;
+    font-size: 7px;
+  }
+  .strip-powerup {
+    width: 52px;
+    min-width: 52px;
+    gap: 3px;
+    padding-inline: 3px;
+  }
+}
