@@ -857,19 +857,20 @@
   font-variant-numeric: tabular-nums;
 }
 .strip-coin-count {
-  padding-right: 50px;
+  padding-right: 62px;
 }
 .strip-coin-count > span {
   max-width: 100%;
 }
 .strip-coin-count .strip-coin-feedback {
   box-sizing: border-box;
-  width: 48px;
-  min-width: 48px;
-  max-width: 48px;
-  padding-inline: 2px;
+  width: 60px;
+  min-width: 60px;
+  max-width: 60px;
+  padding-inline: 1px;
+  letter-spacing: 0;
   overflow: visible;
-  font-size: 8px;
+  font-size: 7px;
 }
 .strip-powerup {
   box-sizing: border-box;
@@ -880,7 +881,7 @@
 }
 .runner-start-card {
   --runner-safe-top: env(safe-area-inset-top, 0px);
-  top: calc(max(112px, var(--runner-safe-top) + 104px) + min(4dvh, 24px));
+  top: calc(max(112px, var(--runner-safe-top) + 104px) + min(4dvh, 24px) + 8px);
 }
 
 @media (max-width: 360px) {
@@ -893,16 +894,17 @@
     max-width: 112px;
   }
   .strip-coin-count {
-    padding-right: 44px;
+    padding-right: 50px;
   }
   .strip-coin-count > span {
     max-width: 100%;
   }
   .strip-coin-count .strip-coin-feedback {
-    width: 42px;
-    min-width: 42px;
-    max-width: 42px;
-    font-size: 7px;
+    width: 48px;
+    min-width: 48px;
+    max-width: 48px;
+    padding-inline: 1px;
+    font-size: 6px;
   }
   .strip-powerup {
     width: 52px;
