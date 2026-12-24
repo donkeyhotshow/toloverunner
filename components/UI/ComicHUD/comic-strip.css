@@ -868,9 +868,9 @@
   min-width: 60px;
   max-width: 60px;
   padding-inline: 1px;
-  letter-spacing: 0;
-  overflow: visible;
-  font-size: 7px;
+  letter-spacing: -.03em;
+  overflow: hidden;
+  font-size: 6px;
 }
 .strip-powerup {
   box-sizing: border-box;
