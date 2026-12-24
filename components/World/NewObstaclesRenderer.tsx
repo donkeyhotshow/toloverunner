@@ -211,14 +211,18 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         }
       }
       for (const kind of KINDS) {
+        const count = counts[kind];
         const mesh = refs[kind].current;
-        if (!mesh) continue;
-        mesh.count = counts[kind];
-        if (mesh.count) scheduleMatrixUpdate(mesh);
         const cue = footprints.current[KINDS.indexOf(kind)];
+        if (mesh) {
+          mesh.count = count;
+          if (count) scheduleMatrixUpdate(mesh);
+        }
+        // Cues follow the hazard count, including the zero-count transition, so a
+        // pooled hazard cannot leave a stale road marker behind.
         if (cue) {
-          cue.count = mesh.count;
-          if (cue.count) scheduleMatrixUpdate(cue);
+          cue.count = count;
+          if (count) scheduleMatrixUpdate(cue);
         }
       }
     };

@@ -287,7 +287,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
           </group>
         </mesh>
         <mesh name="RunnerTail" geometry={tailGeo} material={tailMat} frustumCulled={false}>
-          <InkOutline name="RunnerTailInk" pixels={2.3} />
+          <InkOutline name="RunnerTailInk" pixels={3.2} inkColor="#173044" rimColor="#DDF7FF" rimPixels={1.35} rimName="RunnerTailRim" />
         </mesh>
       </group>
     </group>

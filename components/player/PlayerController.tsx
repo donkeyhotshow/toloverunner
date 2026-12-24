@@ -105,7 +105,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
           material.userData.powerupBaseOpacity = baseOpacity;
           material.opacity = powerupAuraOpacity(baseOpacity, remaining, state.gameClock);
         });
-        child.rotation.y += delta * (type === 'magnet' ? 2.8 : type === 'nitro' ? 3.6 : 0.8);
+        if (type !== 'nitro') child.rotation.y += delta * (type === 'magnet' ? 2.8 : 0.8);
       });
     }
     if (costumeRef.current) {
@@ -219,7 +219,8 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
         <shaderMaterial {...SHADOW_SHADER} uniforms={shadowUniforms.current} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
       </mesh>
       <group ref={costumeRef} name="RunnerComicPose">
-      <group ref={powerupAuraRef} name="RunnerPowerupAuras" visible={false}>
+      {/* Centered on the body (head centre), not on the feet, so rings/arcs hug the runner. */}
+      <group ref={powerupAuraRef} name="RunnerPowerupAuras" position={[0, 0.62, 0]} visible={false}>
         <mesh userData={{ powerupType: 'shield' }} scale={1.2}>
           <sphereGeometry args={[0.66, 24, 18]} />
           <meshBasicMaterial color="#67dcff" transparent opacity={0.24} wireframe depthWrite={false} />
@@ -235,10 +236,16 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
           <meshBasicMaterial color="#f2b2ff" transparent opacity={0.62} depthWrite={false} />
           <InkOutline name="RunnerMagnetAuraSecondaryInk" pixels={2.3} />
         </mesh>
-        <mesh userData={{ powerupType: 'nitro' }} rotation={[0, 0, Math.PI / 2]}>
-          <torusGeometry args={[0.88, 0.045, 8, 36]} />
+        {/* Two bracket arcs on either side of the body instead of a full ring. */}
+        <mesh userData={{ powerupType: 'nitro' }} rotation={[0, 0, -0.62]}>
+          <torusGeometry args={[0.88, 0.045, 8, 24, 1.24]} />
           <meshBasicMaterial color="#ffb52e" transparent opacity={0.84} depthWrite={false} />
           <InkOutline name="RunnerNitroAuraInk" pixels={2.3} />
+        </mesh>
+        <mesh userData={{ powerupType: 'nitro' }} rotation={[0, 0, Math.PI - 0.62]}>
+          <torusGeometry args={[0.88, 0.045, 8, 24, 1.24]} />
+          <meshBasicMaterial color="#ffb52e" transparent opacity={0.84} depthWrite={false} />
+          <InkOutline name="RunnerNitroAuraInk2" pixels={2.3} />
         </mesh>
       </group>
 
