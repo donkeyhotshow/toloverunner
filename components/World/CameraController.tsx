@@ -201,7 +201,7 @@ const CameraController: React.FC = () => {
       } else {
         const speedRange = Math.max(1, GAMEPLAY_CONFIG.MAX_SPEED - RUN_SPEED_BASE);
         const speedT = Math.min(1, Math.max(0, (gameState.speed - RUN_SPEED_BASE) / speedRange));
-        targetFOV = baseFov + speedT * (CAMERA_CONFIG.MAX_FOV - baseFov);
+        targetFOV = baseFov + speedT * Math.max(0, CAMERA_CONFIG.MAX_FOV - baseFov);
       }
       if (!reduceMotion) targetFOV += damagePulse.current * CAMERA_LENS_LIMITS.damageFovKick;
       targetFOV = clampCameraFov(targetFOV);
