@@ -42,7 +42,7 @@ import SceneController from '../components/World/SceneController';
 import { GameplayFeedbackUI } from '../components/UI/GameplayFeedbackUI';
 import { EnhancedControls } from '../components/Input/EnhancedControls';
 import { AssetShowcase } from '../components/Debug/AssetShowcase';
-import { AssetInspectorRoom } from '../components/Debug/AssetInspectorRoom';
+const LazyAssetInspectorRoom = React.lazy(() => import('../components/Debug/AssetInspectorRoom').then(m => ({ default: m.AssetInspectorRoom })));
 import { AssetInspectorRoom } from '../components/Debug/AssetInspectorRoom';
 import { VintageOverlay } from '../components/UI/VintageOverlay';
 import { CurvedWorldEffect } from '../components/Effects/CurvedWorldEffect';
@@ -152,7 +152,7 @@ const AppContent: React.FC = () => {
     return <EnhancedLoadingScreen onComplete={() => setLoadingComplete(true)} />;
   }
 
-  if (isAssetInspector) return <AssetInspectorRoom />;
+  if (isAssetInspector) return <Suspense fallback={<div className="fixed inset-0 grid place-items-center bg-[#29182c] text-white">Завантаження 3D Inspector…</div>}><LazyAssetInspectorRoom /></Suspense>;
 
   if (isAssetInspector) return <AssetInspectorRoom />;
 
