@@ -59,8 +59,14 @@ const CameraController: React.FC = () => {
 
   const aimOffset = useRef(new Vector3());
   const previousPlayerX = useRef(Number.NaN);
+  const viewportSize = useRef({ width: size.width, height: size.height });
   const laneRoll = useRef(0);
   const damagePulse = useRef(0);
+  useEffect(() => {
+    viewportSize.current.width = size.width;
+    viewportSize.current.height = size.height;
+  }, [size.width, size.height]);
+
   useEffect(() => useStore.subscribe((next, prev) => {
     if (next.status !== prev.status && next.status === GameStatus.COUNTDOWN) {
       cameraInitialized.current = false;
@@ -169,7 +175,8 @@ const CameraController: React.FC = () => {
       const playerPos = playerPosRef.current;
       const framing = chaseFraming(playerPos.x, playerPos.y, localPlayerState.isSliding, Boolean(reduceMotion));
       const previousX = previousPlayerX.current;
-      const playerDeltaX = Number.isFinite(previousX) ? playerPos.x - previousX : 0;
+      const rawDeltaX = Number.isFinite(previousX) ? playerPos.x - previousX : 0;
+      const playerDeltaX = delta > 0 ? rawDeltaX / Math.min(delta, 0.05) : 0;
       previousPlayerX.current = playerPos.x;
       const rollTarget = laneRollTarget(playerDeltaX, Boolean(reduceMotion));
       laneRoll.current = damp(laneRoll.current, rollTarget, 13, delta);
@@ -241,7 +248,7 @@ const CameraController: React.FC = () => {
 
       const perspectiveCamera = camera as PerspectiveCamera;
       if (perspectiveCamera.isPerspectiveCamera) {
-        const viewportAspect = cameraViewportAspect(size.width, size.height);
+        const viewportAspect = cameraViewportAspect(viewportSize.current.width, viewportSize.current.height);
         const aspectChanged = Number.isFinite(viewportAspect)
           && viewportAspect > 0
           && Math.abs(perspectiveCamera.aspect - viewportAspect) > 0.0001;
@@ -272,7 +279,7 @@ const CameraController: React.FC = () => {
 
     registerGameLoopCallback('lateUpdate', updateCamera);
     return () => unregisterGameLoopCallback('lateUpdate', updateCamera);
-  }, [camera, reduceMotion, size.width, size.height]);
+  }, [camera, reduceMotion]);
 
   return null;
 };
