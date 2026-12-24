@@ -177,7 +177,9 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         // Breathing never widens or raises the collision silhouette. The
         // lower edge of the floating ciliate stays exactly at its clearance.
         const breath = hazardBreath(kind, time, obj.id.length * .23 + obj.position[2] * .31, motion.matches);
-        const centerY = (kind === 'slide' ? RUNNER_HAZARDS.slide.clearance : 0) + height * breath * .5;
+        const perspectiveScale = hazardVisualScale(z);
+        const visualHeight = height * perspectiveScale;
+        const centerY = (kind === 'slide' ? RUNNER_HAZARDS.slide.clearance : 0) + visualHeight * .5;
         const phase = obj.id.length * 0.23 + obj.position[2] * 0.31;
         const motionFactor = motion.matches ? 0 : 1;
         dummy.position.set(
@@ -185,9 +187,10 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
           obj.position[1] + centerY + Math.sin(time * 1.7 + phase) * 0.025 * motionFactor,
           z
         );
-        const squash = 1 + Math.sin(time * 2.15 + phase) * 0.025 * motionFactor;
-        const perspectiveScale = hazardVisualScale(z);
-        dummy.scale.set(width * squash * perspectiveScale, height * breath / squash * perspectiveScale, style.halfDepth * 2 * squash * perspectiveScale);
+        // Breathing is a uniform visual contraction. Per-axis squash made the
+        // near-field silhouette read as a flattened disc on portrait screens.
+        const bodyScale = breath * perspectiveScale;
+        dummy.scale.set(width * bodyScale, height * bodyScale, style.halfDepth * 2 * bodyScale);
         dummy.rotation.set(
           Math.sin(time * 0.7 + phase) * 0.025 * motionFactor,
           Math.sin(time * 0.55 + phase) * (kind === 'dodge' ? 0.09 : 0.045) * motionFactor,
