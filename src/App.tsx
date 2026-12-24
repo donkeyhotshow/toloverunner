@@ -42,7 +42,6 @@ import SceneController from '../components/World/SceneController';
 import { GameplayFeedbackUI } from '../components/UI/GameplayFeedbackUI';
 import { EnhancedControls } from '../components/Input/EnhancedControls';
 import { AssetShowcase } from '../components/Debug/AssetShowcase';
-const LazyAssetInspectorRoom = React.lazy(() => import('../components/Debug/AssetInspectorRoom').then(m => ({ default: m.AssetInspectorRoom })));
 import { VintageOverlay } from '../components/UI/VintageOverlay';
 import { CurvedWorldEffect } from '../components/Effects/CurvedWorldEffect';
 import SpeedLinesEffect from '../components/Effects/SpeedLinesEffect';
@@ -54,6 +53,8 @@ import { eventBus } from '../utils/eventBus';
 import { DebugRecorder } from '../infrastructure/debug/DebugRecorder';
 import { getGeometryPool } from '../infrastructure/rendering/GeometryPool';
 import { accessibility } from '../core/accessibility/AccessibilityManager';
+
+const LazyAssetInspectorRoom = React.lazy(() => import('../components/Debug/AssetInspectorRoom').then(m => ({ default: m.AssetInspectorRoom })));
 
 
 const AppContent: React.FC = () => {
