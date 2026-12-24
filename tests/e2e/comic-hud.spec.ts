@@ -197,6 +197,7 @@ test('390px HUD keeps score multiplier and coin reward feedback separate', async
     await collect();
     await expect(page.getByTestId('coin-feedback')).toHaveText(/^\+\d+$/);
     expect((await readFeedback()).animationName).toBe('none');
+    await page.screenshot({ path: info.outputPath('hud-390x844-dpr1.png') });
 });
 
 
