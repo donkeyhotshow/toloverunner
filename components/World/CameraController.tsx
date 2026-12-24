@@ -21,7 +21,7 @@ import { damp } from '../../utils/damp';
 import { RUNNER_CHASE } from '../player/runnerOpening';
 import { chaseFraming } from './chaseFraming';
 import { visualDelta } from '../../utils/visualTime';
-import { calculateCameraFov, composeCameraRoll, laneRollTarget } from './cameraLensRig';
+import { calculateCameraFov, cameraViewportAspect, composeCameraRoll, laneRollTarget } from './cameraLensRig';
 
 const CAMERA_CONFIG = {
 
@@ -241,7 +241,7 @@ const CameraController: React.FC = () => {
 
       const perspectiveCamera = camera as PerspectiveCamera;
       if (perspectiveCamera.isPerspectiveCamera) {
-        const viewportAspect = size.width / Math.max(1, size.height);
+        const viewportAspect = cameraViewportAspect(size.width, size.height);
         const aspectChanged = Number.isFinite(viewportAspect)
           && viewportAspect > 0
           && Math.abs(perspectiveCamera.aspect - viewportAspect) > 0.0001;
