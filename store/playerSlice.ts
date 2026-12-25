@@ -5,6 +5,7 @@
 import { StateCreator } from 'zustand';
 import { GameState, PlayerSlice } from './storeTypes';
 import { CharacterType } from '../types';
+import { SKIN_CONFIGS, SkinType, canPurchaseSkin } from '../core/skins/SkinSystem';
 
 export const initialPlayerState = {
     lane: 0,
@@ -39,8 +40,10 @@ export const createPlayerSlice: StateCreator<GameState, [], [], PlayerSlice> = (
     setCharacterType: (t) => set({ characterType: t }),
 
     purchaseSkin: (skinId, cost) => {
-        // Fast pre-check to avoid entering set() unnecessarily.
-        if (get().gems < cost || get().ownedSkins.includes(skinId)) return false;
+        // Price, unlock score and ownership are validated against the catalogue; UI values are not trusted.
+        const state = get();
+        const skin = Object.values(SKIN_CONFIGS).find(candidate => candidate.id === skinId);
+        if (!skin || skin.cost !== cost || !canPurchaseSkin(skin.id, state.stats.bestScore, state.gems, state.ownedSkins as SkinType[])) return false;
 
         // Re-check inside set(s => ...) so a concurrent purchaseSkin() or buyItem() call
         // in the same frame cannot double-spend gems. A `bought` flag captures whether
@@ -55,15 +58,15 @@ export const createPlayerSlice: StateCreator<GameState, [], [], PlayerSlice> = (
             };
         });
         if (!bought) return false;
-        get().saveData();
+        get().saveData(true);
         return true;
     },
 
     equipSkin: (skinId) => {
         const { ownedSkins } = get();
-        if (ownedSkins.includes(skinId)) {
+        if (ownedSkins.includes(skinId) && Object.prototype.hasOwnProperty.call(SKIN_CONFIGS, skinId)) {
             set({ currentSkin: skinId });
-            get().saveData();
+            get().saveData(true);
         }
     },
 

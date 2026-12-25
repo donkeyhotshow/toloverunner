@@ -61,13 +61,13 @@ export const DNABackground: React.FC = () => {
 
             let count = 0;
             const TOTAL_DEPTH = 400; // Loop every 400m
+            const currentDist = useStore.getState().distance;
 
             spirals.forEach((spiral, _sIdx) => {
                 // Calculate Parallax Z
                 // We move it TOWARDS camera (positive Z) as distance increases, but at partial speed
                 // The modulo keeps it wrapping in the background volume (-400 to 0)
 
-                const currentDist = useStore.getState().distance; // Access latest distance
                 const travel = currentDist * spiral.parallaxFactor;
 
                 let z = (spiral.initialZ + travel) % TOTAL_DEPTH;

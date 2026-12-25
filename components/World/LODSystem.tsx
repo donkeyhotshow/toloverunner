@@ -183,6 +183,8 @@ export const LODMesh: React.FC<LODMeshProps> = ({
     const { camera } = useThree();
     const [currentLevel, setCurrentLevel] = useState(0);
     const lastLevelRef = useRef(0);
+    const worldPositionRef = useRef(new THREE.Vector3());
+    const checkElapsedRef = useRef(0);
 
     // Performance manager reference
     const _perfManager = useMemo(() => getPerformanceManager(), []);
@@ -236,24 +238,31 @@ export const LODMesh: React.FC<LODMeshProps> = ({
     }, [geometries]);
 
     // LOD switching logic
-    useFrame(() => {
+    useFrame((_state, delta) => {
         if (!groupRef.current || !config.autoSwitch) return;
 
         // Check if forced LOD level is set
         if (forceLODLevel !== undefined) {
             if (forceLODLevel !== lastLevelRef.current) {
-                updateVisibility(forceLODLevel);
-                lastLevelRef.current = forceLODLevel;
+                const safeLevel = THREE.MathUtils.clamp(Math.floor(forceLODLevel), 0, config.levels.length - 1);
+                updateVisibility(safeLevel);
+                lastLevelRef.current = safeLevel;
             }
             return;
         }
 
-        // Get world position of the object
-        const worldPos = new THREE.Vector3();
-        groupRef.current.getWorldPosition(worldPos);
+        // Bound distance checks to the configured cadence and reuse the scratch vector.
+        if (!Number.isFinite(delta) || delta <= 0 || delta > 0.25) {
+            checkElapsedRef.current = 0;
+            return;
+        }
+        checkElapsedRef.current += delta;
+        const intervalSeconds = Math.max(0.016, _checkInterval / 1000);
+        if (checkElapsedRef.current < intervalSeconds) return;
+        checkElapsedRef.current %= intervalSeconds;
 
-        // Calculate distance to camera
-        const distance = worldPos.distanceTo(camera.position);
+        groupRef.current.getWorldPosition(worldPositionRef.current);
+        const distance = worldPositionRef.current.distanceTo(camera.position);
 
         // Find appropriate LOD level
         let newLevel = 0;
@@ -339,11 +348,12 @@ const DebugLODVisualizer: React.FC<{
 }> = ({ config, currentLevel: _currentLevel, position }) => {
     const { camera } = useThree();
     const lineRef = useRef<THREE.Line>(null);
+    const worldPosition = useMemo(() => new THREE.Vector3(), []);
 
     useFrame(() => {
         if (!lineRef.current) return;
 
-        const _dist = new THREE.Vector3(...position).distanceTo(camera.position);
+        const _dist = worldPosition.set(position[0], position[1], position[2]).distanceTo(camera.position);
         lineRef.current.visible = true;
 
         // Update debug text

@@ -8,6 +8,18 @@ import { eventBus } from '../../utils/eventBus';
 import { blend, visualDelta } from '../../utils/visualTime';
 import { FINISH_DURATION, FINISH_DIVE_DURATION, eggAfterSwallow, finishChoreography, finishShadowOpacity } from './finishChoreography';
 import { ROAD_SURFACE_Y } from './trackLayout';
+import { CutsceneDirector, type CutsceneDefinition } from '../../core/cutscenes/CutsceneDirector';
+
+const FINISH_CUTSCENE: CutsceneDefinition = {
+    id: 'classic-finish',
+    priority: 100,
+    duration: FINISH_DURATION,
+    cooldown: 0,
+    interruptible: true,
+    skippable: true,
+    onCollisionBehavior: 'interrupt',
+    onGameOverBehavior: 'reset',
+};
 
 type Shot = {
     egg: Object3D;
@@ -41,6 +53,9 @@ export function FinishDirector() {
     const reduceMotion = useReducedMotion();
     const shot = useRef<Shot | null>(null);
     const noSceneTime = useRef(0);
+    const cutsceneDirector = useRef<CutsceneDirector | null>(null);
+    const cutsceneStarted = useRef(false);
+    if (!cutsceneDirector.current) cutsceneDirector.current = new CutsceneDirector();
     const scratch = useRef({
         origin: new Vector3(), head: new Vector3(), goal: new Vector3(), aim: new Vector3(),
         rotation: new Quaternion(), matrix: new Matrix4(),
@@ -49,11 +64,23 @@ export function FinishDirector() {
     useFrame(({ scene, camera }, raw) => {
         const store = useStore.getState();
         if (store.status !== GameStatus.FINISHING && store.status !== GameStatus.VICTORY) {
+            if (cutsceneDirector.current?.current) {
+                const reason = store.status === GameStatus.GAME_OVER ? 'gameOver'
+                    : store.status === GameStatus.PAUSED ? 'pause' : 'manual';
+                cutsceneDirector.current.interrupt(reason);
+            }
+            cutsceneStarted.current = false;
             shot.current = null;
             noSceneTime.current = 0;
             return;
         }
-        if (store.status === GameStatus.VICTORY || document.hidden) return;
+        if (store.status === GameStatus.VICTORY) {
+            cutsceneDirector.current?.skip();
+            cutsceneStarted.current = false;
+            shot.current = null;
+            return;
+        }
+        if (document.hidden) return;
         if (reduceMotion) {
             performance.mark('tolove:finish-scene-skipped');
             store.setStatus(GameStatus.VICTORY);
@@ -61,6 +88,14 @@ export function FinishDirector() {
         }
 
         const temp = scratch.current;
+        if (!cutsceneStarted.current) {
+            const started = cutsceneDirector.current?.tryStart(FINISH_CUTSCENE, store.distance, store.gameClock) ?? false;
+            if (!started) {
+                store.setStatus(GameStatus.VICTORY);
+                return;
+            }
+            cutsceneStarted.current = true;
+        }
         if (!shot.current) {
             const egg = scene.getObjectByName('DistantEggLandmark');
             const runner = scene.getObjectByName('PlayerController');
@@ -153,11 +188,14 @@ export function FinishDirector() {
             if (typeof window !== 'undefined') window.dispatchEvent(new Event('tolove:egg-entry'));
             eventBus.emit('system:play-sound', { sound: 'squish', volume: .6 });
         }
-        if (s.elapsed >= FINISH_DURATION) {
+        const frameDelta = visualDelta(raw);
+        cutsceneDirector.current?.advance(frameDelta);
+        if (s.elapsed + frameDelta >= FINISH_DURATION) {
+            s.elapsed = FINISH_DURATION;
             performance.mark('tolove:finish-scene-end');
             store.setStatus(GameStatus.VICTORY);
         } else {
-            s.elapsed = Math.min(FINISH_DURATION, s.elapsed + visualDelta(raw));
+            s.elapsed += frameDelta;
         }
     }, -0.5);
 

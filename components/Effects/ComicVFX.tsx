@@ -14,6 +14,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Html } from '@react-three/drei';
 import { UI_LAYERS } from '../../constants';
 import { eventBus } from '../../utils/eventBus';
+import { useStore } from '../../store';
 
 interface ComicEffect {
     id: string;
@@ -25,6 +26,7 @@ interface ComicEffect {
 export const ComicVFX: React.FC = () => {
     const [effects, setEffects] = useState<ComicEffect[]>([]);
     const nextId = useRef(0);
+    const timersRef = useRef<Map<string, number>>(new Map());
 
     const spawnEffect = (
         type: ComicEffect['type'],
@@ -33,7 +35,11 @@ export const ComicVFX: React.FC = () => {
     ) => {
         const id = `${type}-${nextId.current++}`;
         setEffects(prev => [...prev, { id, type, position, maxAge }]);
-        setTimeout(() => setEffects(prev => prev.filter(e => e.id !== id)), maxAge);
+        const timer = window.setTimeout(() => {
+            setEffects(prev => prev.filter(e => e.id !== id));
+            timersRef.current.delete(id);
+        }, maxAge);
+        timersRef.current.set(id, timer);
     };
 
     useEffect(() => {
@@ -43,14 +49,17 @@ export const ComicVFX: React.FC = () => {
         const unsubCollect = eventBus.on('player:collect-strong', ({ position }) => {
             spawnEffect('collect', [position[0], position[1] + 5, position[2]], 800);
         });
-        const unsubGraze = eventBus.on('player:graze', ({ distance: _ }) => {
-            spawnEffect('graze', [0, 5, 0], 600);
+        const unsubGraze = eventBus.on('player:graze', () => {
+            const position = useStore.getState().localPlayerState.position;
+            spawnEffect('graze', [position[0], position[1] + 5, position[2]], 600);
         });
 
         return () => {
             unsubHit();
             unsubCollect();
             unsubGraze();
+            timersRef.current.forEach(timer => window.clearTimeout(timer));
+            timersRef.current.clear();
         };
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);

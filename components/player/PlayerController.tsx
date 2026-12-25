@@ -122,6 +122,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
   }, []);
   const lastGrounded = useRef(true);
   const frozen = useStore(s => s.status !== GameStatus.PLAYING && s.status !== GameStatus.COUNTDOWN);
+  const currentSkin = useStore(s => s.currentSkin);
   const counting = useStore(s => s.status === GameStatus.COUNTDOWN);
   const cinematic = useStore(s => s.status === GameStatus.FINISHING);
 
@@ -320,6 +321,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
       <Suspense fallback={null}>
         <ToonSperm
           speed={speed}
+          skinId={currentSkin}
           scale={1}
           sliding={slidingRef}
           dash={dashRef}

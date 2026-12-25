@@ -1,96 +1,106 @@
 /**
- * @license
- * SPDX-License-Identifier: Apache-2.0
+ * CurvedWorldEffect
  *
- * CurvedWorldEffect - Subtle world bending to hide object spawning
+ * Applies a restrained world-space downward bend to built-in Three.js mesh
+ * materials. The custom road/wall shaders receive the same curvature through
+ * their explicit uCurvature uniform in roadShaders.ts.
+ *
+ * Unlike the deleted implementation, this does not overwrite ShaderMaterial
+ * instances or indiscriminately prepend GLSL before shader directives.
  */
+import React, { useCallback, useEffect, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import type { Material, Mesh, Object3D } from 'three';
 
-import React, { useRef, useEffect } from 'react';
-import { useThree } from '@react-three/fiber';
-import { Object3D, Mesh, Material, ShaderMaterial, WebGLRenderer } from 'three';
+const WORLD_CURVATURE = 0.00018;
+const RESCAN_INTERVAL = 0.75;
 
-// Type for materials that may have optional onBeforeCompile (we read it, so allow undefined)
-type ShaderLike = Parameters<Material['onBeforeCompile']>[0];
-type MaterialWithOptionalOnBeforeCompile = ShaderMaterial & {
-    onBeforeCompile?: (shader: ShaderLike, renderer: WebGLRenderer) => void;
-};
+type ShaderParameters = Parameters<Material['onBeforeCompile']>[0];
+type ShaderRenderer = Parameters<Material['onBeforeCompile']>[1];
+
+interface OriginalMaterialHooks {
+  onBeforeCompile: Material['onBeforeCompile'];
+  customProgramCacheKey: Material['customProgramCacheKey'];
+}
 
 export const CurvedWorldEffect: React.FC = () => {
-    const { scene } = useThree();
-    const originalShaders = useRef(new Map());
+  const { scene } = useThree();
+  const originalHooks = useRef(new Map<Material, OriginalMaterialHooks>());
+  const scanElapsed = useRef(0);
 
-    useEffect(() => {
-        // Apply curved world effect to all materials in the scene
-        const applyCurvedWorld = (object: Object3D) => {
-            if (object instanceof Mesh && object.material) {
-                const material = object.material as Material;
-                
-                // Skip if already modified
-                if (originalShaders.current.has(material)) return;
+  const patchMaterial = useCallback((material: Material) => {
+    if ((material as Material & { isShaderMaterial?: boolean }).isShaderMaterial) return;
+    if (originalHooks.current.has(material)) return;
 
-                // Store original shader
-                if ('onBeforeCompile' in material) {
-                    const mat = material as MaterialWithOptionalOnBeforeCompile;
-                    const originalOnBeforeCompile = mat.onBeforeCompile;
-                    originalShaders.current.set(material, originalOnBeforeCompile);
+    const originalOnBeforeCompile = material.onBeforeCompile;
+    const originalProgramCacheKey = material.customProgramCacheKey;
 
-                    // Apply curved world shader modification
-                    mat.onBeforeCompile = (shader: ShaderLike, renderer: WebGLRenderer) => {
-                        // Call original if exists
-                        if (originalOnBeforeCompile) {
-                            originalOnBeforeCompile(shader, renderer);
-                        }
+    material.onBeforeCompile = function (shader: ShaderParameters, renderer: ShaderRenderer) {
+      originalOnBeforeCompile.call(this, shader, renderer);
 
-                        // Add curved world uniforms
-                        shader.uniforms.uCurvature = { value: 0.001 }; // Very subtle curve
-                        shader.uniforms.uDistance = { value: 0.0 };
+      const commonToken = '#include <common>';
+      const projectToken = '#include <project_vertex>';
+      if (!shader.vertexShader.includes(commonToken) || !shader.vertexShader.includes(projectToken)) return;
+      if (shader.vertexShader.includes('uWorldCurvature')) return;
 
-                        // Modify vertex shader to bend world
-                        shader.vertexShader = shader.vertexShader.replace(
-                            '#include <begin_vertex>',
-                            `
-                            #include <begin_vertex>
-                            
-                            // Curved world effect - bend horizon down
-                            float curvature = uCurvature;
-                            float distance = length(transformed.xz);
-                            float bend = curvature * distance * distance;
-                            transformed.y -= bend;
-                            `
-                        );
+      shader.uniforms.uWorldCurvature = { value: WORLD_CURVATURE };
+      shader.vertexShader = shader.vertexShader.replace(
+        commonToken,
+        `${commonToken}\nuniform float uWorldCurvature;`
+      );
+      shader.vertexShader = shader.vertexShader.replace(
+        projectToken,
+        `${projectToken}
+        // Bend the already transformed vertex, preserving instancing and batching.
+        vec3 worldUpInView = normalize(mat3(viewMatrix) * vec3(0.0, 1.0, 0.0));
+        float curvedWorldDistance = max(0.0, -mvPosition.z);
+        float curvedWorldBend = curvedWorldDistance * curvedWorldDistance * uWorldCurvature;
+        mvPosition.xyz -= worldUpInView * curvedWorldBend;
+        gl_Position = projectionMatrix * mvPosition;`
+      );
+    };
 
-                        // Add uniforms declaration
-                        shader.vertexShader = 'uniform float uCurvature;\nuniform float uDistance;\n' + shader.vertexShader;
-                    };
+    material.customProgramCacheKey = function () {
+      return `${originalProgramCacheKey.call(this)}|curved-world-v1`;
+    };
+    material.needsUpdate = true;
+    originalHooks.current.set(material, {
+      onBeforeCompile: originalOnBeforeCompile,
+      customProgramCacheKey: originalProgramCacheKey,
+    });
+  }, []);
 
-                    // Force material to recompile
-                    material.needsUpdate = true;
-                }
-            }
+  const scanScene = useCallback(() => {
+    scene.traverse((object: Object3D) => {
+      const mesh = object as Mesh;
+      if (!mesh.isMesh) return;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      materials.forEach(patchMaterial);
+    });
+  }, [scene, patchMaterial]);
 
-            // Recursively apply to children
-            object.children.forEach(applyCurvedWorld);
-        };
+  useEffect(() => {
+    scanScene();
+    const hooks = originalHooks.current;
+    return () => {
+      hooks.forEach((original, material) => {
+        material.onBeforeCompile = original.onBeforeCompile;
+        material.customProgramCacheKey = original.customProgramCacheKey;
+        material.needsUpdate = true;
+      });
+      hooks.clear();
+    };
+  }, [scanScene]);
 
-        // Apply to entire scene
-        // Apply to entire scene
-        applyCurvedWorld(scene);
+  useFrame((_state, delta) => {
+    scanElapsed.current += Math.max(0, delta);
+    if (scanElapsed.current < RESCAN_INTERVAL) return;
+    scanElapsed.current = 0;
+    scanScene();
+  });
 
-        // Copy ref for cleanup to satisfy React hooks rule
-        const shadersMap = originalShaders.current;
-
-        return () => {
-            // Cleanup - restore original shaders
-            shadersMap.forEach((originalOnBeforeCompile, material) => {
-                if ('onBeforeCompile' in material) {
-                    const mat = material as MaterialWithOptionalOnBeforeCompile;
-                    mat.onBeforeCompile = originalOnBeforeCompile;
-                    material.needsUpdate = true;
-                }
-            });
-            shadersMap.clear();
-        };
-    }, [scene]);
-
-    return null;
+  return null;
 };
+
+CurvedWorldEffect.displayName = 'CurvedWorldEffect';
+export default CurvedWorldEffect;
