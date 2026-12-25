@@ -243,6 +243,30 @@
 .run-menu-stats > div { padding: 5px 7px; background: #fff8e7; border: 1.5px solid #51394b; border-radius: 5px; }
 .run-menu-stats dt { font-size: 10px; line-height: 1.1; font-weight: 850; }
 .run-menu-stats dd { font-weight: 950; font-size: clamp(19px, 4.5vw, 25px); margin: 0; overflow-wrap: anywhere; }
+
+.run-menu-leaderboard {
+  min-width: 0; padding: 8px 9px; border: 1.5px solid #51394b;
+  border-radius: 5px; background: #fff8e7; color: #241322;
+}
+.run-menu-leaderboard-title {
+  margin: 0 0 6px; font-size: 12px; line-height: 1.2;
+  font-weight: 950; letter-spacing: .04em; text-transform: uppercase;
+}
+.run-menu-leaderboard-empty { margin: 0; font-size: 12px; font-weight: 650; }
+.run-menu-leaderboard-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.run-menu-leaderboard-list li {
+  display: grid; grid-template-columns: 22px minmax(0,1fr) auto;
+  align-items: center; gap: 2px 7px; padding: 5px 6px;
+  border: 1px solid #c7b39e; border-radius: 4px; background: #fffdf7;
+}
+.run-menu-leaderboard-rank {
+  grid-row: span 2; display: grid; place-items: center; width: 20px; height: 20px;
+  border: 1px solid #51394b; border-radius: 50%; font-size: 11px; font-weight: 950;
+}
+.run-menu-leaderboard-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 800; }
+.run-menu-leaderboard-list strong { font-size: 13px; font-weight: 950; font-variant-numeric: tabular-nums; }
+.run-menu-leaderboard-list small { grid-column: 2 / 4; color: #66515f; font-size: 10px; font-weight: 700; }
+
 .run-menu-actions, .run-menu-shop { display: grid; gap: 7px; }
 .run-menu-button {
   min-height: 44px; border: 2px solid #241322; border-radius: 7px 4px 6px 5px;
