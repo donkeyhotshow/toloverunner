@@ -97,7 +97,7 @@ export const CurvedWorldEffect: React.FC = () => {
     if (scanElapsed.current < RESCAN_INTERVAL) return;
     scanElapsed.current = 0;
     scanScene();
-  }, [scanScene]);
+  });
 
   return null;
 };
