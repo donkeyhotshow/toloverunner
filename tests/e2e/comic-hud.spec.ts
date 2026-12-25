@@ -66,10 +66,13 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     await Promise.all([shield, magnet, speed].map(locator => locator.evaluate(async element => {
         await Promise.all(element.getAnimations().map(animation => animation.finished.catch(() => undefined)));
     })));
-    const [sb, mb, vb, cb] = (await Promise.all([shield, magnet, speed, combo].map(locator => locator.boundingBox())))!;
+    const [sb, mb, vb] = (await Promise.all([shield, magnet, speed].map(locator => locator.boundingBox())))!;
+    const scorePanelBox = (await scorePanel.boundingBox())!;
     expect(mb!.y - sb!.y - sb!.height).toBeCloseTo(6, 0);
     expect(vb!.y - mb!.y - mb!.height).toBeCloseTo(6, 0);
-    expect(mb!.x + mb!.width).toBeLessThan(cb!.x);
+    // Combo is intentionally inline inside the score panel; bonus chips occupy
+    // the next grid row and must clear the entire panel vertically.
+    expect(mb!.y).toBeGreaterThanOrEqual(scorePanelBox.y + scorePanelBox.height + 4);
     await expect(page.getByText(/МАГНІТ/)).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('hud-320.png') });
     const dash = page.getByTestId('dash-button');
@@ -225,4 +228,77 @@ test('390px HUD coin counter is never ellipsized, even while a reward chip is sh
         }, genes);
         expect(result.scrollWidth, `genes=${genes}`).toBeLessThanOrEqual(result.clientWidth);
     }
+});
+
+test('390px HUD contains large reward feedback and keeps power-up timer widths stable', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRunner(page);
+    await startRun(page);
+
+    await page.evaluate(() => {
+        const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
+        store.getState().setStatus('PAUSED' as GameState['status']);
+        store.setState({
+            combo: 190,
+            lastCollectTime: 0,
+            gameClock: 10,
+            comboEventTimer: 0,
+            shieldActive: true,
+            shieldTimer: 5,
+            magnetActive: true,
+            magnetTimer: 5,
+            speedBoostActive: true,
+            speedBoostTimer: 5,
+        });
+        store.getState().collectCoin(987654);
+    });
+
+    const feedback = page.getByTestId('coin-feedback');
+    await expect(feedback).toHaveText('+38518506');
+    const layout = await page.evaluate(() => {
+        const feedback = document.querySelector('[data-testid="coin-feedback"]') as HTMLElement | null;
+        const panel = document.querySelector('[data-testid="score-panel"]') as HTMLElement | null;
+        if (!feedback || !panel) throw new Error('HUD reward or score panel is missing');
+        return {
+            fits: feedback.scrollWidth <= feedback.clientWidth,
+            feedbackRight: feedback.getBoundingClientRect().right,
+            panelRight: panel.getBoundingClientRect().right,
+        };
+    });
+    expect(layout.fits).toBe(true);
+    expect(layout.feedbackRight).toBeLessThanOrEqual(layout.panelRight + 1);
+
+    const timers = [
+        page.getByTestId('powerup-shield'),
+        page.getByTestId('powerup-magnet'),
+        page.getByTestId('powerup-speed'),
+    ];
+    // offsetWidth measures the fixed layout width, excluding the entrance scale transform.
+    const widthsAtFive = await Promise.all(timers.map(locator => locator.evaluate(element => (element as HTMLElement).offsetWidth)));
+    await page.evaluate(() => {
+        const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
+        store.setState({ shieldTimer: 1, magnetTimer: 1, speedBoostTimer: 1 });
+    });
+    await expect(timers[0]).toHaveAttribute('aria-label', 'Щит: 1 с');
+    await expect(timers[1]).toHaveAttribute('aria-label', 'Магніт: 1 с');
+    await expect(timers[2]).toHaveAttribute('aria-label', 'Прискорення: 1 с');
+    const widthsAtOne = await Promise.all(timers.map(locator => locator.evaluate(element => (element as HTMLElement).offsetWidth)));
+    for (let index = 0; index < widthsAtFive.length; index++) {
+        expect(widthsAtOne[index]).toBeCloseTo(widthsAtFive[index]!, 1);
+    }
+});
+
+test('start card respects the top safe-area inset', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRunner(page);
+    await page.getByTestId('start-button').tap();
+    const countdown = page.getByTestId('countdown');
+    await expect(countdown).toBeVisible();
+    const top = await countdown.evaluate(element => {
+        const card = element.closest<HTMLElement>('.runner-start-card');
+        if (!card) throw new Error('Start card wrapper missing');
+        card.style.setProperty('--runner-safe-top', '56px');
+        return card.getBoundingClientRect().top;
+    });
+    expect(top).toBeGreaterThanOrEqual(184);
 });
