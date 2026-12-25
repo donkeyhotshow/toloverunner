@@ -160,7 +160,7 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         tutorialTriggeredRef.current = false;
       }
       const distance = totalDistanceRef.current;
-      const maxVisualDistance = 150 * getLODManager().getGlobalQuality();
+      const maxVisualDistance = Math.max(120, 150 * getLODManager().getGlobalQuality());
       for (const obj of objectsRef.current) {
         if (!obj.active) continue;
         const kind = getKind(obj.type);
