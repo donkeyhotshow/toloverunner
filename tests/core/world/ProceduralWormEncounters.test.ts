@@ -14,7 +14,8 @@ describe('procedural worm encounters', () => {
   it('emits every authored worm archetype outside the protected intro', () => {
     const seen = new Set<number>();
 
-    for (const seed of ['worm-a', 'worm-b', 'worm-c', 'worm-d', 'worm-e', 'worm-f', 'worm-g', 'worm-h']) {
+    // GLOBUS_IRRITATUS is a rare archetype (~6 hits per 40 seeds); a wide seed sweep keeps this robust to RNG-stream shifts.
+    for (const seed of Array.from({ length: 40 }, (_, index) => `worm-${index}`)) {
       const generator = new ProceduralSystem(seed);
       generator.setCallback(buffer => {
         for (let offset = 0; offset < buffer.length; offset += 7) {
