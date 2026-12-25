@@ -66,9 +66,9 @@ export const GAMEPLAY_CONFIG = {
   MIN_SPEED: 12,
   MAX_SPEED: 45,
   MAX_SCORE: 9999999,
-  SPEED_INCREMENT_DISTANCE: 100,
-  SPEED_INCREMENT_AMOUNT: 0.5,
-} as const;
-
-/** Nitro / dash: long recharge, readable burst length on mobile. */
+  SPEED_INCREMENT: 0.5,
+  SPEED_RAMP_DISTANCE: 500,
+  DIFFICULTY_SPEED_BONUS: 2.0,
+};
+/** Nitro/dash: long cooldown, meaningful duration (player request). */
 export const DASH_RECHARGE_SECONDS = 30;
