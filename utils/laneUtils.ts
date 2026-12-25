@@ -49,7 +49,7 @@ export const laneToX = (laneIndex: number): number => {
  * @returns Индекс полосы
  */
 export const xToLane = (x: number): number => {
-    return Math.round(x / LANE_WIDTH);
+    return validateLane(Math.round(x / LANE_WIDTH));
 };
 
 /**
