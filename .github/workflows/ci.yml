@@ -4,7 +4,6 @@ name: CI
 # This workflow runs quality checks, tests, and a production build only.
 on:
   pull_request:
-    branches: [main, develop]
   push:
     branches: [main]
 
