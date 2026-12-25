@@ -1,6 +1,7 @@
 // Explicitly transform coordinates into world space. Keep instance support for
 // reuse, but the runner road itself no longer needs moving pools of geometry.
 export const roadVertexShader = /* glsl */ `
+  uniform float uCurvature;
   varying vec2 vUv;
   varying vec3 vWorldPos;
   varying float vViewDepth;
@@ -12,6 +13,8 @@ export const roadVertexShader = /* glsl */ `
       point = instanceMatrix * point;
     #endif
     vec4 world = modelMatrix * point;
+    float curveDistance = world.z - cameraPosition.z;
+    world.y -= curveDistance * curveDistance * uCurvature;
     vec4 view = viewMatrix * world;
     vWorldPos = world.xyz;
     vViewDepth = -view.z;

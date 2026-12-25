@@ -1,4 +1,4 @@
-import { Heart, Magnet, ArrowLeft, Dna } from 'lucide-react';
+import { Heart, Magnet, ArrowLeft, Dna, Gem, Sparkles } from 'lucide-react';
 import { useStore } from '../../../store';
 import { GameStatus } from '../../../types';
 import { SHOP_BALANCE } from '../../../constants';
@@ -8,6 +8,7 @@ import { achievementTracker } from '../../../core/endless/AchievementTracker';
 import { eventBus } from '../../../utils/eventBus';
 import { useEffect, useState } from 'react';
 import { RunMenuPanel } from './RunMenuPanel';
+import { SKIN_CONFIGS } from '../../../core/skins/SkinSystem';
 
 export function ShopScreen() {
     const [, setRevision] = useState(0);
@@ -25,6 +26,12 @@ export function ShopScreen() {
     const buyItem = useStore(s => s.buyItem);
     const endlessUpgrades = useStore(s => s.endlessUpgrades);
     const buyEndlessUpgrade = useStore(s => s.buyEndlessUpgrade);
+    const gems = useStore(s => s.gems);
+    const ownedSkins = useStore(s => s.ownedSkins);
+    const currentSkin = useStore(s => s.currentSkin);
+    const bestScore = useStore(s => s.stats.bestScore);
+    const purchaseSkin = useStore(s => s.purchaseSkin);
+    const equipSkin = useStore(s => s.equipSkin);
     const items = [
         { id: 'MAX_LIFE', title: 'Додаткове життя', detail: 'Більше життів на старті.', level: maxLives, max: SHOP_BALANCE.maxLives, cost: SHOP_BALANCE.lifeCost, Icon: Heart },
         { id: 'MAGNET_UP', title: 'Сильніший магніт', detail: 'Підбирає бонуси з більшої відстані.', level: magnetLevel, max: SHOP_BALANCE.maxMagnetLevel, cost: SHOP_BALANCE.magnetCost, Icon: Magnet },
@@ -48,6 +55,31 @@ export function ShopScreen() {
                     </div>
                 </article>
             ))}
+        </div>
+        <h2>Облики персонажа</h2>
+        <div className="run-menu-balance"><Gem size={18} aria-hidden="true" /><output data-testid="skin-gem-balance" aria-live="polite">{gems} кристалів</output></div>
+        <div className="run-menu-shop" data-testid="skin-shop">
+            {Object.values(SKIN_CONFIGS).map(skin => {
+                const owned = ownedSkins.includes(skin.id);
+                const equipped = currentSkin === skin.id;
+                const scoreUnlocked = bestScore >= skin.unlockScore;
+                return <article key={skin.id} data-skin={skin.id} data-owned={owned}>
+                    <h3><span aria-hidden="true" style={{ display: "inline-block", width: 12, height: 12, borderRadius: 999, marginRight: 7, background: skin.colors.primary, boxShadow: `0 0 8px ${skin.colors.emissive}` }} /><Sparkles size={16} aria-hidden="true" /> {skin.name}</h3>
+                    <p>{skin.description}</p>
+                    <p>Рекорд для відкриття: {skin.unlockScore} · Ціна: {skin.cost} кристалів</p>
+                    <div className="run-menu-buy">
+                        {owned ? <button type="button" className="run-menu-button" data-tone="primary"
+                            disabled={equipped} onClick={() => equipSkin(skin.id)}>
+                            {equipped ? 'Використовується' : 'Обрати'}
+                        </button> : <button type="button" className="run-menu-button" data-tone="primary"
+                            data-testid={`buy-skin-${skin.id}`}
+                            disabled={!scoreUnlocked || gems < skin.cost}
+                            onClick={() => { if (purchaseSkin(skin.id, skin.cost)) equipSkin(skin.id); }}>
+                            {!scoreUnlocked ? `Потрібен рекорд ${skin.unlockScore}` : gems < skin.cost ? 'Недостатньо кристалів' : `Купити · ${skin.cost}`}
+                        </button>}
+                    </div>
+                </article>;
+            })}
         </div>
         <h2>Щоденні випробування</h2>
         <div className="run-menu-shop" data-testid="daily-challenges">
