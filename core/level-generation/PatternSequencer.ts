@@ -40,10 +40,17 @@ export class PatternSequencer {
         // 2. Виключаємо останній використаний
         possiblePatterns = possiblePatterns.filter(p => p.id !== this.lastPatternId);
 
-        // 3. Якщо ми в EXTREME, іноді вставляємо відпочинок
-        if (difficulty === PatternDifficulty.EXTREME && this.rng.chance(0.3)) {
+        // 3. Якщо ми в EXTREME, частіше вставляємо відпочинок (recovery window)
+        if (difficulty === PatternDifficulty.EXTREME && this.rng.chance(0.42)) {
              const restPattern = LEVEL_PATTERNS.find(p => p.id === 'SEG-E04');
              if (restPattern) return this.finalizeSelection(restPattern);
+        }
+
+        // 4. Кожен 4-й сегмент після старта — гарантований easy-rest (breathe)
+        if (this.patternsCount > 0 && this.patternsCount % 4 === 3) {
+            const restPattern = LEVEL_PATTERNS.find(p => p.id === 'SEG-E04')
+                || LEVEL_PATTERNS.find(p => p.difficulty === PatternDifficulty.EASY);
+            if (restPattern) return this.finalizeSelection(restPattern);
         }
 
         // Випадковий вибір з дозволених
