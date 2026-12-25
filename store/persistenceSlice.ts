@@ -60,6 +60,9 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
                         endlessBestCombo: data.stats.endlessBestCombo ?? 0
                     },
                     playerColor: data.preferences.playerColor || 'default',
+                    ownedSkins: data.preferences.ownedSkins?.length ? data.preferences.ownedSkins : ['default'],
+                    currentSkin: data.preferences.currentSkin && (data.preferences.ownedSkins ?? ['default']).includes(data.preferences.currentSkin)
+                        ? data.preferences.currentSkin : 'default',
                     genesCollected: data.genesCollected,
                     gems: data.gems ?? data.genesCollected,
                     seed: data.seed,
@@ -137,7 +140,9 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
                     sfxVolume: 0.8,
                     hapticEnabled: true,
                     language: 'uk',
-                    showPopups: state.showPopups
+                    showPopups: state.showPopups,
+                    ownedSkins: state.ownedSkins,
+                    currentSkin: state.currentSkin
                 },
                 genesCollected: state.genesCollected,
                 gems: state.gems,
