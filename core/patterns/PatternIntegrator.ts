@@ -15,6 +15,7 @@ import {
 } from '../../types';
 import { obstaclePatternGenerator } from './ObstaclePatternGenerator';
 import { LANE_WIDTH } from '../../constants';
+import { SeededRandom } from '../utils/SeededRandom';
 
 export class PatternIntegrator {
   private currentDistance = 0;
@@ -34,13 +35,19 @@ export class PatternIntegrator {
     playerCombo: number
   ): GameObject[] {
     const objects: GameObject[] = [];
+    const chunkKey = Math.round(chunkStart * 1000);
+    const seed = [chunkStart, chunkLength, currentSpeed, playerScore, playerCombo]
+      .map(value => Number.isFinite(value) ? String(value) : '0')
+      .join('|');
+    const rng = new SeededRandom(seed);
+    const random = () => rng.next();
     this.currentDistance = chunkStart;
 
     // Обновляем уровень навыка игрока на основе производительности
     this.updatePlayerSkill(playerScore, playerCombo);
 
     // Определяем сложность на основе дистанции и навыка
-    const difficulty = this.calculateDifficulty(chunkStart, this.playerSkillLevel);
+    const difficulty = this.calculateDifficulty(chunkStart, this.playerSkillLevel, random);
 
     let currentOffset = chunkStart;
     const chunkEnd = chunkStart + chunkLength;
@@ -63,24 +70,26 @@ export class PatternIntegrator {
       );
 
       // Получаем паттерн
-      const pattern = obstaclePatternGenerator.generateNextPattern(config);
+      const pattern = obstaclePatternGenerator.generateNextPattern(config, random);
       
       if (!pattern) {
         // Если паттерн не найден, добавляем простое препятствие
-        objects.push(this.createSimpleObstacle(currentOffset));
+        objects.push(this.createSimpleObstacle(currentOffset, random, chunkKey));
         currentOffset += 15;
         continue;
       }
 
       // Конвертируем паттерн в игровые объекты
-      const patternObjects = this.convertPatternToObjects(pattern, currentOffset);
+      const patternObjects = this.convertPatternToObjects(pattern, currentOffset, chunkKey);
       objects.push(...patternObjects);
 
       // Добавляем бонусы между паттернами
       const bonusObjects = this.generateBonusObjects(
         currentOffset + pattern.length,
         currentOffset + pattern.length + minGap,
-        playerCombo
+        playerCombo,
+        random,
+        chunkKey
       );
       objects.push(...bonusObjects);
 
@@ -117,7 +126,7 @@ export class PatternIntegrator {
   /**
    * Вычисляет сложность на основе дистанции и навыка игрока
    */
-  private calculateDifficulty(distance: number, playerSkill: number): number {
+  private calculateDifficulty(distance: number, playerSkill: number, random: () => number): number {
     // Базовая прогрессия сложности по дистанции
     const distanceProgression = Math.min(distance / 3000, 0.8); // До 0.8 за дистанцию
     
@@ -125,7 +134,7 @@ export class PatternIntegrator {
     const skillAdjustment = playerSkill * 0.3; // Навык может добавить до 0.3
     
     // Случайная вариация для разнообразия
-    const randomVariation = (Math.random() - 0.5) * 0.2; // ±0.1
+    const randomVariation = (random() - 0.5) * 0.2; // ±0.1
     
     return Math.max(0.1, Math.min(1.0, 
       this.difficultyProgression + distanceProgression + skillAdjustment + randomVariation
@@ -209,12 +218,13 @@ export class PatternIntegrator {
   /**
    * Конвертирует паттерн в игровые объекты
    */
-  private convertPatternToObjects(pattern: ObstaclePattern, startZ: number): GameObject[] {
+  private convertPatternToObjects(pattern: ObstaclePattern, startZ: number, chunkKey: number): GameObject[] {
     const objects: GameObject[] = [];
 
-    for (const patternObj of pattern.objects) {
+    for (let objectIndex = 0; objectIndex < pattern.objects.length; objectIndex++) {
+      const patternObj = pattern.objects[objectIndex]!;
       const gameObject: GameObject = {
-        id: `${pattern.id}_${patternObj.offset}_${Date.now()}_${Math.random()}`,
+        id: `${chunkKey}_${pattern.id}_${Math.round(startZ * 1000)}_${patternObj.offset}_${objectIndex}`,
         type: patternObj.type,
         position: [
           patternObj.lane * LANE_WIDTH, // X позиция на основе полосы
@@ -284,12 +294,12 @@ export class PatternIntegrator {
   /**
    * Создает простое препятствие как fallback
    */
-  private createSimpleObstacle(z: number): GameObject {
+  private createSimpleObstacle(z: number, random: () => number, chunkKey: number): GameObject {
     const lanes = [-2, -1, 0, 1, 2];
-    const lane = lanes[Math.floor(Math.random() * lanes.length)] ?? 0;
+    const lane = lanes[Math.floor(random() * lanes.length)] ?? 0;
 
     return {
-      id: `simple_obstacle_${z}_${Date.now()}`,
+      id: `simple_obstacle_${chunkKey}_${Math.round(z * 1000)}`,
       type: ObjectType.OBSTACLE,
       position: [lane * LANE_WIDTH, 0, z],
       active: true,
@@ -300,7 +310,7 @@ export class PatternIntegrator {
   /**
    * Генерирует бонусные объекты между паттернами
    */
-  private generateBonusObjects(startZ: number, endZ: number, combo: number): GameObject[] {
+  private generateBonusObjects(startZ: number, endZ: number, combo: number, random: () => number, chunkKey: number): GameObject[] {
     const objects: GameObject[] = [];
     const length = endZ - startZ;
     
@@ -309,16 +319,16 @@ export class PatternIntegrator {
     
     for (let i = 0; i < bonusCount; i++) {
       const z = startZ + (length / (bonusCount + 1)) * (i + 1);
-      const lane = (Math.random() - 0.5) * 4; // Случайная полоса от -2 до 2
+      const lane = (random() - 0.5) * 4; // Случайная полоса от -2 до 2
       
       // Выбираем тип бонуса
       const bonusTypes = [ObjectType.COIN, ObjectType.GENE];
       if (combo > 20) bonusTypes.push(ObjectType.DNA_HELIX);
       
-      const bonusType = bonusTypes[Math.floor(Math.random() * bonusTypes.length)] ?? ObjectType.COIN;
+      const bonusType = bonusTypes[Math.floor(random() * bonusTypes.length)] ?? ObjectType.COIN;
       
       objects.push({
-        id: `bonus_${z}_${Date.now()}_${i}`,
+        id: `bonus_${chunkKey}_${Math.round(z * 1000)}_${i}`,
         type: bonusType,
         position: [Math.round(lane) * LANE_WIDTH, 0, z],
         active: true,
