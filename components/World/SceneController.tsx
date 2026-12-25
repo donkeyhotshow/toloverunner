@@ -21,6 +21,9 @@ import { GameLoopRunner } from '../System/GameLoopRunner';
 import { RemotePlayer } from './RemotePlayer';
 import { MenuBackdrop } from './MenuBackdrop';
 import { LODController } from './LODController';
+import { PostProcessing } from './PostProcessing';
+import SpeedLinesEffect from '../Effects/SpeedLinesEffect';
+import { LocalLeaderboardRecorder } from '../System/LocalLeaderboardRecorder';
 
 export const SceneController: React.FC = () => {
   const status = useStore(s => s.status);
@@ -36,6 +39,9 @@ export const SceneController: React.FC = () => {
     <>
       {/* The menu has no simulation callbacks to run. */}
       {!showWorld && <MenuBackdrop />}
+      <LocalLeaderboardRecorder />
+      {showWorld && <Suspense fallback={null}><PostProcessing /></Suspense>}
+      {showWorld && <SpeedLinesEffect />}
       {showWorld && <GameLoopRunner />}
       {/* Keep the scene controller and its frame-driven systems mounted even if
           an environment, enemy, or remote-player asset suspends while loading. */}
