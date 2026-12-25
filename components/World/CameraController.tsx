@@ -61,6 +61,7 @@ const CameraController: React.FC = () => {
   const previousPlayerX = useRef(Number.NaN);
   const laneRoll = useRef(0);
   const damagePulse = useRef(0);
+  const impactAimX = useRef(0);
   useEffect(() => useStore.subscribe((next, prev) => {
     if (next.status !== prev.status && next.status === GameStatus.COUNTDOWN) {
       cameraInitialized.current = false;
@@ -73,6 +74,7 @@ const CameraController: React.FC = () => {
       previousPlayerX.current = Number.NaN;
       laneRoll.current = 0;
       damagePulse.current = 0;
+      impactAimX.current = 0;
     }
   }), []);
 
@@ -82,7 +84,9 @@ const CameraController: React.FC = () => {
     });
     const unsubHit = eventBus.on('player:hit', () => {
       damagePulse.current = 1;
-      useCameraShake.getState().shake(0.24, 0.07);
+      const playerX = useStore.getState().localPlayerState.position[0];
+      impactAimX.current = -Math.sign(playerX || 1) * 0.12;
+      useCameraShake.getState().shake(0.18, 0.06);
     });
     const unsubCollect = eventBus.on('player:collect', () => {
       useCameraShake.getState().shake(0.08, 0.08);
@@ -174,6 +178,7 @@ const CameraController: React.FC = () => {
       const rollTarget = laneRollTarget(playerDeltaX, Boolean(reduceMotion));
       laneRoll.current = damp(laneRoll.current, rollTarget, 13, delta);
       damagePulse.current = damp(damagePulse.current, 0, 9, delta);
+      impactAimX.current = damp(impactAimX.current, 0, 5.5, delta);
 
       const gameState = useStore.getState();
       const targetDistance = reduceMotion ? CAMERA_CONFIG.BASE_DISTANCE : gameState.isDashing
@@ -253,7 +258,7 @@ const CameraController: React.FC = () => {
       }
 
       // Follow the player's direction with an independently damped aim.
-      aimOffset.current.x = damp(aimOffset.current.x, framing.aimX, 10, delta);
+      aimOffset.current.x = damp(aimOffset.current.x, framing.aimX + (reduceMotion ? 0 : impactAimX.current), 10, delta);
       aimOffset.current.y = damp(aimOffset.current.y, framing.aimLift, 9, delta);
       lookAtTarget.current.set(
         aimOffset.current.x,
