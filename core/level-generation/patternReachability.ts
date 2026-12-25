@@ -3,13 +3,14 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * Static safe-route checks for LevelSegment patterns.
- * Does not simulate physics — only lane occupancy at discrete z-buckets.
+ * This is a conservative lane-occupancy check, not a physics simulation.
  */
 
 import { ExtendedObstacleType } from './LevelObjectTypes';
 import type { LevelSegment, PatternElement } from './LevelPatternLibrary';
 
 const PICKUP_TYPES = new Set(['coin', 'crystal', 'magnet', 'shield']);
+const LANES = [-1, 0, 1] as const;
 
 /** Types the runner can clear without leaving the lane (jump / slide). */
 const VERTICAL_ESCAPE = new Set<string>([
@@ -19,8 +20,7 @@ const VERTICAL_ESCAPE = new Set<string>([
 ]);
 
 function isBlocking(el: PatternElement): boolean {
-  if (PICKUP_TYPES.has(String(el.type))) return false;
-  return true;
+  return !PICKUP_TYPES.has(String(el.type));
 }
 
 function canVerticallyClear(el: PatternElement): boolean {
@@ -28,39 +28,33 @@ function canVerticallyClear(el: PatternElement): boolean {
 }
 
 /**
- * Returns false when every lane (-1,0,1) is occupied by a blocking obstacle
- * in the same z-bucket and none of those obstacles offer a vertical escape.
+ * Returns false if the tolerance is invalid, blocker coordinates are invalid,
+ * or all three lanes are blocked within one collision window without a
+ * vertical escape. Anchored windows avoid rounding-boundary false negatives.
  */
 export function segmentHasSafeRoute(segment: LevelSegment, zTolerance = 2): boolean {
+  if (!Number.isFinite(zTolerance) || zTolerance <= 0) return false;
+
   const blockers = segment.elements.filter(isBlocking);
   if (blockers.length === 0) return true;
+  if (blockers.some(el => !Number.isFinite(el.z))) return false;
 
-  const buckets = new Map<number, PatternElement[]>();
-  for (const el of blockers) {
-    const key = Math.round(el.z / zTolerance) * zTolerance;
-    const list = buckets.get(key) ?? [];
-    list.push(el);
-    buckets.set(key, list);
-  }
+  for (const anchor of blockers) {
+    const window = blockers.filter(el => Math.abs(el.z - anchor.z) <= zTolerance);
+    const allLanesBlocked = LANES.every(lane => window.some(el => el.lane === lane));
+    if (!allLanesBlocked) continue;
 
-  for (const group of buckets.values()) {
-    const mainLanesBlocked = [-1, 0, 1].every(lane =>
-      group.some(el => el.lane === lane)
-    );
-    if (!mainLanesBlocked) continue;
-
-    const allClearable = [-1, 0, 1].every(lane => {
-      const onLane = group.filter(el => el.lane === lane);
-      return onLane.length > 0 && onLane.every(canVerticallyClear);
+    const everyLaneHasEscape = LANES.every(lane => {
+      const laneBlockers = window.filter(el => el.lane === lane);
+      return laneBlockers.length > 0 && laneBlockers.every(canVerticallyClear);
     });
-    if (!allClearable) {
-      return false;
-    }
+
+    if (!everyLaneHasEscape) return false;
   }
 
   return true;
 }
 
 export function listUnsafePatterns(patterns: LevelSegment[]): string[] {
-  return patterns.filter(p => !segmentHasSafeRoute(p)).map(p => p.id);
+  return patterns.filter(pattern => !segmentHasSafeRoute(pattern)).map(pattern => pattern.id);
 }
