@@ -171,9 +171,10 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     if (skinConfig.effect === 'rainbow' && !motion.matches) {
       bodyMat.color.setHSL((timeRef.current * 0.16) % 1, 0.82, 0.58);
     }
-    const emissiveBase = skinConfig.effect === 'glow' ? 0.48 : 0.31;
+    const sparklePulse = skinConfig.effect === 'sparkle' && !motion.matches ? (0.5 + 0.5 * Math.sin(timeRef.current * 5.2)) * 0.09 : 0;
+    const emissiveBase = skinConfig.effect === 'glow' ? 0.48 : 0.31 + sparklePulse;
     bodyMat.emissiveIntensity = damp(bodyMat.emissiveIntensity, emissiveBase + 0.68 * flash, 16, dt);
-    tailMat.emissiveIntensity = damp(tailMat.emissiveIntensity, 0.17 + 0.78 * flash, 16, dt);
+    tailMat.emissiveIntensity = damp(tailMat.emissiveIntensity, (skinConfig.effect === 'glow' ? 0.32 : 0.17) + 0.78 * flash + sparklePulse, 16, dt);
 
     if (headRef.current) {
       headRef.current.position.y = headBob;
