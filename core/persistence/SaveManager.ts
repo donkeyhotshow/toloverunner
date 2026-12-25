@@ -280,6 +280,14 @@ class SaveManager {
      */
     private ensureDefaults(data: unknown): SaveData {
         const o = data as Record<string, unknown>;
+        const rawPreferences = (o.preferences && typeof o.preferences === 'object'
+            ? o.preferences : {}) as Record<string, unknown>;
+        const ownedSkins = Array.isArray(rawPreferences.ownedSkins)
+            ? rawPreferences.ownedSkins.filter((skin): skin is string => typeof skin === 'string')
+            : ['default'];
+        if (!ownedSkins.includes('default')) ownedSkins.unshift('default');
+        const currentSkin = typeof rawPreferences.currentSkin === 'string' && ownedSkins.includes(rawPreferences.currentSkin)
+            ? rawPreferences.currentSkin : 'default';
         return {
             version: CURRENT_SAVE_VERSION,
             timestamp: (o.timestamp as number | undefined) ?? Date.now(),
@@ -294,13 +302,9 @@ class SaveManager {
             },
             preferences: {
                 ...DEFAULT_PREFERENCES,
-                ...(o.preferences as Record<string, unknown>),
-                ownedSkins: Array.isArray((o.preferences as Record<string, unknown> | undefined)?.ownedSkins)
-                    ? ((o.preferences as Record<string, unknown>).ownedSkins as unknown[]).filter((skin): skin is string => typeof skin === 'string')
-                    : ['default'],
-                currentSkin: typeof (o.preferences as Record<string, unknown> | undefined)?.currentSkin === 'string'
-                    ? (o.preferences as Record<string, unknown>).currentSkin as string
-                    : 'default'
+                ...rawPreferences,
+                ownedSkins,
+                currentSkin
             },
             genesCollected: (o.genesCollected as number | undefined) ?? 0,
             seed: (o.seed as string | undefined) ?? Math.random().toString(36).substring(2, 15),
@@ -379,6 +383,9 @@ class SaveManager {
                 data = this.migrateData(data);
                 // Сохраняем мигрированные данные
                 this.saveImmediate(data);
+            } else {
+                // Normalize current-version optional fields too, without discarding unrelated progress.
+                data = this.ensureDefaults(data);
             }
 
             // Валидация
