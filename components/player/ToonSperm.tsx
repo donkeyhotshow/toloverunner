@@ -1,4 +1,4 @@
-import React, { useRef, useMemo } from 'react';
+import React, { useRef, useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { AnimState } from './PlayerController';
@@ -6,6 +6,7 @@ import { runnerScaleY } from './runnerPose';
 import { damp } from '../../utils/damp';
 import { visualDelta } from '../../utils/visualTime';
 import { InkOutline } from '../World/InkOutline';
+import { SKIN_CONFIGS, SkinType } from '../../core/skins/SkinSystem';
 
 export interface ToonSpermProps {
   speed?: number;
@@ -20,6 +21,7 @@ export interface ToonSpermProps {
   sliding?: React.MutableRefObject<boolean>;
   dash?: React.MutableRefObject<boolean>;
   frozen?: boolean;
+  skinId?: string;
 }
 
 const TAIL_RINGS = 22;
@@ -70,6 +72,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
   sliding,
   dash,
   frozen = false,
+  skinId = SkinType.DEFAULT,
 }) => {
   const groupRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);
@@ -134,6 +137,15 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     emissive: '#497DA5',
     emissiveIntensity: 0.19,
   }), [toonGradient]);
+  const skinConfig = SKIN_CONFIGS[skinId as SkinType] ?? SKIN_CONFIGS[SkinType.DEFAULT];
+
+  useEffect(() => {
+    bodyMat.color.set(skinConfig.colors.primary);
+    bodyMat.emissive.set(skinConfig.colors.emissive);
+    tailMat.color.set(skinConfig.colors.secondary ?? skinConfig.colors.primary);
+    tailMat.emissive.set(skinConfig.colors.emissive);
+  }, [bodyMat, tailMat, skinConfig]);
+
   React.useEffect(() => () => {
     for (const geo of [headGeo, eyeGeo, pupilGeo, hlGeo, tailGeo, smileGeo, stripeGeo]) geo.dispose();
     for (const mat of [bodyMat, tailMat, eyeWhiteMat, eyeBlackMat, eyeHlMat, shineMat, membraneMat, blushMat]) mat.dispose();
@@ -156,7 +168,11 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     const headBob = wobble * Math.sin(phase * 1.1) * (isSliding ? 0.009 : inAir ? 0.012 : 0.032);
     const pitch = isSliding ? 0.09 : anim === 'jump' ? -0.24 : anim === 'fall' ? 0.22 : -0.06;
     const flash = isDashing && !motion.matches ? 1 : 0;
-    bodyMat.emissiveIntensity = damp(bodyMat.emissiveIntensity, 0.31 + 0.68 * flash, 16, dt);
+    if (skinConfig.effect === 'rainbow' && !motion.matches) {
+      bodyMat.color.setHSL((timeRef.current * 0.16) % 1, 0.82, 0.58);
+    }
+    const emissiveBase = skinConfig.effect === 'glow' ? 0.48 : 0.31;
+    bodyMat.emissiveIntensity = damp(bodyMat.emissiveIntensity, emissiveBase + 0.68 * flash, 16, dt);
     tailMat.emissiveIntensity = damp(tailMat.emissiveIntensity, 0.17 + 0.78 * flash, 16, dt);
 
     if (headRef.current) {
