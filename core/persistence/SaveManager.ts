@@ -218,6 +218,7 @@ class SaveManager {
             version: data.version,
             stats: data.stats,
             upgrades: data.upgrades,
+            preferences: data.preferences,
             genesCollected: data.genesCollected,
             ...(data.gems === undefined ? {} : { gems: data.gems })
         });
