@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { RotateCcw, Home, Gem } from 'lucide-react';
 import { useStore } from '../../../store';
 import { BestDistance } from './BestDistance';
+import { LocalLeaderboardPanel } from './LocalLeaderboardPanel';
 import { RunMenuPanel, RunMenuStats } from './RunMenuPanel';
 
 export function GameOverScreen() {
@@ -27,8 +28,9 @@ export function GameOverScreen() {
 
     return <RunMenuPanel testId="game-over" title="Забіг завершено" kicker="БАЦ!" accent="rose"
         subtitle="Не той поворот. Буває навіть у клітин.">
-        <RunMenuStats items={[['Рахунок', score], ['Дистанція', distance, ' м'], ['Гени', genes], ['Найкраще комбо', maxCombo]]} />
+        <RunMenuStats items={[["Рахунок", score], ["Дистанція", distance, " м"], ["Гени", genes], ["Найкраще комбо", maxCombo]]} />
         <BestDistance />
+        <LocalLeaderboardPanel />
         <div className="run-menu-actions">
             {(gems > 0 || runRevives >= maxRevives) && <button type="button" className="run-menu-button" data-tone="gold" data-testid="revive-button"
                 disabled={gems < 1 || runRevives >= maxRevives} onClick={() => revive()}>
