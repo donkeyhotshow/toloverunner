@@ -293,10 +293,11 @@ export const LEVEL_PATTERNS: LevelSegment[] = [
         id: 'SEG-H05',
         difficulty: PatternDifficulty.HARD,
         name: 'Хвиля перешкод',
-        idea: 'Все одночасно, швидка реакція',
+        idea: 'Хвиля з почерговою зміною безпечної доріжки',
         length: 70,
         elements: [
-            { type: ExtendedObstacleType.VIRUS_KILLER, lane: -1, z: 10 }, { type: ExtendedObstacleType.BACTERIA_BLOCKER, lane: 0, z: 10 }, { type: ExtendedObstacleType.VIRUS_KILLER, lane: 1, z: 10 },
+            // Keep one lane open at each wave so the pattern is challenging but fair.
+            { type: ExtendedObstacleType.VIRUS_KILLER, lane: -1, z: 10 }, { type: ExtendedObstacleType.BACTERIA_BLOCKER, lane: 0, z: 10 },
             { type: ExtendedObstacleType.BACTERIA_BLOCKER, lane: -1, z: 30 }, { type: ExtendedObstacleType.CELL_MEMBRANE, lane: 0, z: 30 }, { type: ExtendedObstacleType.BACTERIA_BLOCKER, lane: 1, z: 30 },
             { type: ExtendedObstacleType.VIRUS_KILLER, lane: -1, z: 50 }, { type: 'shield', lane: 0, z: 50 }, { type: ExtendedObstacleType.BACTERIA_BLOCKER, lane: 1, z: 50 }
         ]
