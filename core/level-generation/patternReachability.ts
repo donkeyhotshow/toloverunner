@@ -17,6 +17,8 @@ const VERTICAL_ESCAPE = new Set<string>([
   ExtendedObstacleType.JUMP_ONLY,
   ExtendedObstacleType.SLIDE_ONLY,
   ExtendedObstacleType.CELL_MEMBRANE,
+  // The live physics engine treats a worm approached from above as a rideable trampoline.
+  ExtendedObstacleType.GLOBUS_WORM,
 ]);
 
 function isBlocking(el: PatternElement): boolean {
