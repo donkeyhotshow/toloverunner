@@ -287,7 +287,7 @@ const AppContent: React.FC = () => {
               {status === GameStatus.MENU && <ambientLight intensity={1.5} />}
               {status === GameStatus.MENU && <directionalLight position={[0, 10, 5]} intensity={2} />}
 
-              {/* Heavy post/curvature effects are disabled in the stable baseline. */}
+              {/* SceneController owns the active world effects and their lifecycle. */}
 
               {/* Comic popups remain lightweight and UI-only. */}
 
@@ -300,8 +300,6 @@ const AppContent: React.FC = () => {
                   <SceneController />
                 </Suspense>
               )}
-
-              {/* Post-processing is intentionally off in the stable baseline. */}
 
               {/* DynamicEvents mounts only when a run starts. */}
               {(status === GameStatus.PLAYING || status === GameStatus.COUNTDOWN) && (
