@@ -13,6 +13,7 @@ import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { getPerformanceManager } from '../../infrastructure/performance/PerformanceManager';
 import { getDynamicCullingManager } from '../../infrastructure/rendering/DynamicCullingManager';
+import { getLODManager } from './LODSystem';
 
 const UPDATE_INTERVAL_SECONDS = 1;
 
@@ -34,6 +35,9 @@ export const LODController: React.FC = () => {
     if (!Number.isFinite(fps) || fps <= 0) return;
 
     getDynamicCullingManager().update(fps);
+    // Feed the restored per-object LOD manager from the same measured frame budget.
+    const quality = fps >= 58 ? 1 : fps >= 50 ? 0.9 : fps >= 42 ? 0.78 : fps >= 34 ? 0.66 : 0.55;
+    getLODManager().setGlobalQuality(quality);
   });
 
   return null;
