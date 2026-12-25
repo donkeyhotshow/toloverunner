@@ -6,7 +6,7 @@
  */
 
 import { type LevelSegment, PatternDifficulty } from './LevelPatternLibrary';
-import { ALL_ALL_LEVEL_PATTERNS } from './PatternCatalog';
+import { ALL_LEVEL_PATTERNS } from './PatternCatalog';
 import { SeededRNG } from './LevelSeedSystem';
 
 const REST_PATTERN_ID = 'SEG-E04';
