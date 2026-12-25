@@ -26,6 +26,7 @@ export const PostProcessing: React.FC = (): React.ReactElement | null => {
   const speed = useStore(s => s.speed || 30);
   useEffect(() => { speedRef.current = speed; }, [speed]);
 
+  const isCoarsePointer = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
   const quality = getPerformanceManager().getCurrentQuality();
   const multisampling = quality <= QualityLevel.LOW ? 2 : 4;
 
@@ -58,6 +59,8 @@ export const PostProcessing: React.FC = (): React.ReactElement | null => {
       (ca as unknown as { offset: Vector2 }).offset = CA_OFFSET;
     }
   });
+
+  if (isCoarsePointer) return null;
 
   return <EffectComposer enableNormalPass={false} stencilBuffer={false} multisampling={multisampling}>
     <Vignette ref={vignetteRef as unknown as React.RefObject<typeof VignetteEffect>} offset={0.4} darkness={0.3} />
