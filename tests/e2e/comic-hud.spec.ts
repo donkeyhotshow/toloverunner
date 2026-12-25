@@ -226,3 +226,75 @@ test('390px HUD coin counter is never ellipsized, even while a reward chip is sh
         expect(result.scrollWidth, `genes=${genes}`).toBeLessThanOrEqual(result.clientWidth);
     }
 });
+
+test('390px HUD contains large reward feedback and keeps power-up timer widths stable', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRunner(page);
+    await startRun(page);
+
+    await page.evaluate(() => {
+        const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
+        store.getState().setStatus('PAUSED' as GameState['status']);
+        store.setState({
+            combo: 190,
+            lastCollectTime: 0,
+            gameClock: 10,
+            comboEventTimer: 0,
+            shieldActive: true,
+            shieldTimer: 5,
+            magnetActive: true,
+            magnetTimer: 5,
+            speedBoostActive: true,
+            speedBoostTimer: 5,
+        });
+        store.getState().collectCoin(987654);
+    });
+
+    const feedback = page.getByTestId('coin-feedback');
+    await expect(feedback).toHaveText('+38518506');
+    const layout = await page.evaluate(() => {
+        const feedback = document.querySelector('[data-testid="coin-feedback"]') as HTMLElement | null;
+        const panel = document.querySelector('[data-testid="score-panel"]') as HTMLElement | null;
+        if (!feedback || !panel) throw new Error('HUD reward or score panel is missing');
+        return {
+            fits: feedback.scrollWidth <= feedback.clientWidth,
+            feedbackRight: feedback.getBoundingClientRect().right,
+            panelRight: panel.getBoundingClientRect().right,
+        };
+    });
+    expect(layout.fits).toBe(true);
+    expect(layout.feedbackRight).toBeLessThanOrEqual(layout.panelRight + 1);
+
+    const timers = [
+        page.getByTestId('powerup-shield'),
+        page.getByTestId('powerup-magnet'),
+        page.getByTestId('powerup-speed'),
+    ];
+    const widthsAtFive = await Promise.all(timers.map(async locator => (await locator.boundingBox())!.width));
+    await page.evaluate(() => {
+        const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
+        store.setState({ shieldTimer: 1, magnetTimer: 1, speedBoostTimer: 1 });
+    });
+    await expect(timers[0]).toHaveAttribute('aria-label', 'Щит: 1 с');
+    await expect(timers[1]).toHaveAttribute('aria-label', 'Магніт: 1 с');
+    await expect(timers[2]).toHaveAttribute('aria-label', 'Прискорення: 1 с');
+    const widthsAtOne = await Promise.all(timers.map(async locator => (await locator.boundingBox())!.width));
+    for (let index = 0; index < widthsAtFive.length; index++) {
+        expect(widthsAtOne[index]).toBeCloseTo(widthsAtFive[index]!, 1);
+    }
+});
+
+test('start card respects the top safe-area inset', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRunner(page);
+    await page.getByTestId('start-button').tap();
+    const countdown = page.getByTestId('countdown');
+    await expect(countdown).toBeVisible();
+    const top = await countdown.evaluate(element => {
+        const card = element.closest<HTMLElement>('.runner-start-card');
+        if (!card) throw new Error('Start card wrapper missing');
+        card.style.setProperty('--runner-safe-top', '56px');
+        return card.getBoundingClientRect().top;
+    });
+    expect(top).toBeGreaterThanOrEqual(184);
+});
