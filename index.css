@@ -1,10 +1,4 @@
 @import "tailwindcss";
-@font-face {
-  font-family: 'Fredoka One';
-  src: url('/assets/fonts/fredoka-one.woff2') format('woff2');
-  font-display: swap;
-}
-
 @tailwind base;
 
 :root {
