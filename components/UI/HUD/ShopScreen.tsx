@@ -64,7 +64,7 @@ export function ShopScreen() {
                 const equipped = currentSkin === skin.id;
                 const scoreUnlocked = bestScore >= skin.unlockScore;
                 return <article key={skin.id} data-skin={skin.id} data-owned={owned}>
-                    <h3><Sparkles size={16} aria-hidden="true" /> {skin.name}</h3>
+                    <h3><span aria-hidden="true" style={{ display: "inline-block", width: 12, height: 12, borderRadius: 999, marginRight: 7, background: skin.colors.primary, boxShadow: `0 0 8px ${skin.colors.emissive}` }} /><Sparkles size={16} aria-hidden="true" /> {skin.name}</h3>
                     <p>{skin.description}</p>
                     <p>Рекорд для відкриття: {skin.unlockScore} · Ціна: {skin.cost} кристалів</p>
                     <div className="run-menu-buy">
