@@ -2,6 +2,11 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useStore } from '../../../store';
 
+/**
+ * @deprecated Runner HUD shows combo inside ComicTopBar score card.
+ * This floating streak widget is retained only for possible combat overlays;
+ * it is not mounted by HUD.tsx.
+ */
 export const ComboDisplay: React.FC = () => {
     const combo = useStore(s => s.combo);
     const multiplier = useStore(s => s.multiplier);
