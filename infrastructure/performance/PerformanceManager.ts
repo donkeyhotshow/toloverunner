@@ -34,6 +34,8 @@ import {
     setMinimalRenderMode as setDebugMinimalRenderMode,
 } from '../debug/registerDebugGlobals';
 
+import { readStoredQualityPref, writeStoredQualityPref } from './qualityPreference';
+
 export enum QualityLevel {
     LOW = 0,
     MEDIUM = 1,
@@ -173,9 +175,13 @@ export class PerformanceManager {
     private currentDrawDistance: number;
 
     constructor(initialQuality: QualityLevel = QualityLevel.HIGH) {
-        this.currentQuality = initialQuality;
-        this.currentDrawDistance = QUALITY_PRESETS[initialQuality].drawDistance;
-        this.applyQualitySettings(initialQuality);
+        const storedPreference = readStoredQualityPref();
+        this.currentQuality = storedPreference
+            ? storedPreference.quality as QualityLevel
+            : initialQuality;
+        this.qualityMode = storedPreference?.mode ?? 'auto';
+        this.currentDrawDistance = QUALITY_PRESETS[this.currentQuality].drawDistance;
+        this.applyQualitySettings(this.currentQuality);
     }
 
     /**
@@ -575,6 +581,7 @@ export class PerformanceManager {
     setManualQuality(quality: QualityLevel) {
         this.qualityMode = 'manual';
         this.setQuality(quality);
+        writeStoredQualityPref({ mode: 'manual', quality: this.currentQuality });
         if (typeof window !== 'undefined') {
             window.dispatchEvent(new CustomEvent('tolove:quality-changed', {
                 detail: { quality: this.currentQuality, mode: this.qualityMode },
@@ -585,6 +592,7 @@ export class PerformanceManager {
     /** Re-enable automatic quality adaptation from the current profile. */
     setAutomaticQuality() {
         this.qualityMode = 'auto';
+        writeStoredQualityPref({ mode: 'auto', quality: this.currentQuality });
         this.lowFpsCounter = 0;
         this.lastQualityAdaptationTime = performance.now();
         this.qualitySwitchCooldown = 0;
@@ -607,6 +615,7 @@ export class PerformanceManager {
 
         this.currentQuality = quality;
         this.applyQualitySettings(quality);
+        writeStoredQualityPref({ mode: this.qualityMode, quality });
         this.qualitySwitchCooldown = this.QUALITY_SWITCH_COOLDOWN;
 
         // Сброс истории FPS после переключения
