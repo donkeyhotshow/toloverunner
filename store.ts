@@ -15,6 +15,7 @@ import { createNetworkSlice } from './store/networkSlice';
 
 import { unifiedAudio } from './core/audio/UnifiedAudioManager';
 import { GameStatus } from './types';
+import { eventBus } from './utils/eventBus';
 
 let audioRafId: number | null = null;
 // Guard flag: prevents duplicate loop start when subscription fires
@@ -115,6 +116,8 @@ export const useStore = createWithEqualityFn<GameState>((...a) => {
                 const globalWindow = window as unknown as { __TOLOVERUNNER_STORE__?: unknown };
                 if (exposeFlag) {
                     globalWindow.__TOLOVERUNNER_STORE__ = { getState: get, setState: set };
+                    // QA-only hook (same flag as the store): lets e2e fire cosmetic beats such as player:graze.
+                    (window as unknown as { __TOLOVERUNNER_EVENTS__?: unknown }).__TOLOVERUNNER_EVENTS__ = eventBus;
                 } else if (isDevMode) {
                     globalWindow.__TOLOVERUNNER_STORE__ = { getState: get };
                 }
