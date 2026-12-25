@@ -12,7 +12,7 @@ import { CharacterType } from '../../types';
 import { STORAGE_KEY, PLAYER_COLORS } from '../../constants';
 
 // Текущая версия схемы сохранений
-export const CURRENT_SAVE_VERSION = 4;
+export const CURRENT_SAVE_VERSION = 5;
 
 // Типы данных для сохранения
 export interface PlayerStats {
@@ -52,7 +52,8 @@ export interface PlayerPreferences {
     hapticEnabled: boolean;
     language: string;
     showPopups: boolean;
-
+    ownedSkins: string[];
+    currentSkin: string;
 }
 
 export interface SaveData {
@@ -104,8 +105,9 @@ const DEFAULT_PREFERENCES: PlayerPreferences = {
     sfxVolume: 0.8,
     hapticEnabled: true,
     language: 'en',
-    showPopups: true
-
+    showPopups: true,
+    ownedSkins: ['default'],
+    currentSkin: 'default'
 };
 
 // Миграции между версиями (вход — произвольные старые данные, выход — объект для следующей миграции или ensureDefaults)
@@ -172,6 +174,22 @@ const MIGRATIONS: Record<number, MigrationFn> = {
                 classicBestCombo: stats.classicBestCombo ?? 0,
                 endlessBestCombo: stats.endlessBestCombo ?? 0,
             }
+        } as Record<string, unknown>;
+    },
+    // Migration v4 -> v5 adds persistent cosmetic ownership and equipment.
+    4: (data: unknown) => {
+        const d = data as Record<string, unknown> & { preferences?: Record<string, unknown> };
+        const preferences = d.preferences ?? {};
+        const owned = Array.isArray(preferences.ownedSkins)
+            ? preferences.ownedSkins.filter((skin): skin is string => typeof skin === 'string')
+            : ['default'];
+        const current = typeof preferences.currentSkin === 'string' && owned.includes(preferences.currentSkin)
+            ? preferences.currentSkin
+            : 'default';
+        return {
+            ...d,
+            version: 5,
+            preferences: { ...preferences, ownedSkins: owned.includes('default') ? owned : ['default', ...owned], currentSkin: current }
         } as Record<string, unknown>;
     }
 };
@@ -276,7 +294,13 @@ class SaveManager {
             },
             preferences: {
                 ...DEFAULT_PREFERENCES,
-                ...(o.preferences as Record<string, unknown>)
+                ...(o.preferences as Record<string, unknown>),
+                ownedSkins: Array.isArray((o.preferences as Record<string, unknown> | undefined)?.ownedSkins)
+                    ? ((o.preferences as Record<string, unknown>).ownedSkins as unknown[]).filter((skin): skin is string => typeof skin === 'string')
+                    : ['default'],
+                currentSkin: typeof (o.preferences as Record<string, unknown> | undefined)?.currentSkin === 'string'
+                    ? (o.preferences as Record<string, unknown>).currentSkin as string
+                    : 'default'
             },
             genesCollected: (o.genesCollected as number | undefined) ?? 0,
             seed: (o.seed as string | undefined) ?? Math.random().toString(36).substring(2, 15),
