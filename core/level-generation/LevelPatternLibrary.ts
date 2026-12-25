@@ -293,10 +293,11 @@ export const LEVEL_PATTERNS: LevelSegment[] = [
         id: 'SEG-H05',
         difficulty: PatternDifficulty.HARD,
         name: 'Хвиля перешкод',
-        idea: 'Все одночасно, швидка реакція',
+        idea: 'Хвиля з почерговою зміною безпечної доріжки',
         length: 70,
         elements: [
-            { type: ExtendedObstacleType.VIRUS_KILLER, lane: -1, z: 10 }, { type: ExtendedObstacleType.BACTERIA_BLOCKER, lane: 0, z: 10 }, { type: ExtendedObstacleType.VIRUS_KILLER, lane: 1, z: 10 },
+            // Keep one lane open at each wave so the pattern is challenging but fair.
+            { type: ExtendedObstacleType.VIRUS_KILLER, lane: -1, z: 10 }, { type: ExtendedObstacleType.BACTERIA_BLOCKER, lane: 0, z: 10 },
             { type: ExtendedObstacleType.BACTERIA_BLOCKER, lane: -1, z: 30 }, { type: ExtendedObstacleType.CELL_MEMBRANE, lane: 0, z: 30 }, { type: ExtendedObstacleType.BACTERIA_BLOCKER, lane: 1, z: 30 },
             { type: ExtendedObstacleType.VIRUS_KILLER, lane: -1, z: 50 }, { type: 'shield', lane: 0, z: 50 }, { type: ExtendedObstacleType.BACTERIA_BLOCKER, lane: 1, z: 50 }
         ]
@@ -359,13 +360,14 @@ export const LEVEL_PATTERNS: LevelSegment[] = [
         id: 'SEG-X03',
         difficulty: PatternDifficulty.EXTREME,
         name: 'Імунна армія',
-        idea: 'Три імунні клітини назустріч одночасно',
+        idea: 'Три імунні клітини назустріч — staggered weave path',
         length: 100,
         elements: [
-            { type: ExtendedObstacleType.IMMUNE_CELL, lane: -1, z: 50, description: 'APPROACH-L' },
-            { type: ExtendedObstacleType.IMMUNE_CELL, lane: 0, z: 50, description: 'APPROACH-C' },
-            { type: ExtendedObstacleType.IMMUNE_CELL, lane: 1, z: 50, description: 'APPROACH-R' },
-            { type: 'crystal', lane: 0, z: 30 }, { type: 'crystal', lane: 0, z: 70 }
+            // Staggered approach so a weave path always exists (safe-route invariant).
+            { type: ExtendedObstacleType.IMMUNE_CELL, lane: -1, z: 42, description: 'APPROACH-L' },
+            { type: ExtendedObstacleType.IMMUNE_CELL, lane: 0, z: 55, description: 'APPROACH-C' },
+            { type: ExtendedObstacleType.IMMUNE_CELL, lane: 1, z: 68, description: 'APPROACH-R' },
+            { type: 'crystal', lane: 0, z: 30 }, { type: 'crystal', lane: 1, z: 48 }, { type: 'crystal', lane: -1, z: 62 }
         ]
     },
     {

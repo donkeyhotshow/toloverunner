@@ -40,7 +40,7 @@ export const roadFragmentShader = /* glsl */ `
     float panel = fract(track / 8.0);
     float panelShade = smoothstep(0.63, 0.67, panel) * (1.0 - smoothstep(0.95, 0.98, panel));
     vec3 ink = vec3(0.006, 0.005, 0.013);
-    vec3 col = mix(uColor2, uColor1, 0.42 + panelShade * 0.23 + shoulder * 0.16);
+    vec3 col = mix(uColor2, uColor1, 0.42 + panelShade * 0.18 + shoulder * 0.16);
     float membrane = 0.5 + 0.5 * cos(track * 1.45 + sin(vWorldPos.x * 2.7) * 1.1);
     col = mix(col, uColor2, membrane * 0.10);
     // Fine fibers only beside the lanes; no false warnings or noisy center.
@@ -51,7 +51,7 @@ export const roadFragmentShader = /* glsl */ `
     vec2 grid = vec2(vWorldPos.x, track) * vec2(12.0, 9.0);
     float dotEdge = length(fract(grid) - 0.5);
     float dots = (1.0 - smoothstep(0.15, 0.28, dotEdge)) * (1.0 - smoothstep(12.0, 30.0, vViewDepth));
-    col = mix(col, ink, dots * shoulder * 0.40);
+    col = mix(col, ink, dots * shoulder * 0.28);
     // Repeating bio-organic floor engraving, anchored to world distance.
     vec2 motif = vec2(vWorldPos.x * 1.15, track * 0.34);
     vec2 cell = fract(motif + 0.5) - 0.5;
@@ -60,7 +60,7 @@ export const roadFragmentShader = /* glsl */ `
     float spine = 1.0 - smoothstep(0.012, 0.032, abs(cell.x));
     float crossTick = 1.0 - smoothstep(0.012, 0.03, abs(cell.y));
     float motifFade = (1.0 - smoothstep(18.0, 52.0, vViewDepth)) * (1.0 - shoulder * 0.72);
-    col = mix(col, ink, arcBand * motifFade * 0.17);
+    col = mix(col, ink, arcBand * motifFade * 0.11);
     col = mix(col, uAccent, spine * crossTick * motifFade * 0.12);
     // Irregular substrate just outside the running lines. The center stays
     // quiet, so a gold pickup or a hazard shadow remains a readable signal.
@@ -79,10 +79,10 @@ export const roadFragmentShader = /* glsl */ `
     float warningPhase = fract(track / 11.0);
     float reflectors = smoothstep(0.12, 0.18, warningPhase) * (1.0 - smoothstep(0.27, 0.33, warningPhase));
     float softLine = 1.0 - smoothstep(0.03, 0.11 + aa, lineDistance);
-    float laneLight = laneLine * (0.26 + dash * 0.58);
-    float laneInk = 1.0 - smoothstep(0.031, 0.046 + aa, lineDistance);
+    float laneLight = laneLine * (0.34 + dash * 0.62);
+    float laneInk = 1.0 - smoothstep(0.036, 0.052 + aa, lineDistance);
     float edgeInk = 1.0 - smoothstep(0.017, 0.043, min(vUv.x, 1.0 - vUv.x));
-    col = mix(col, ink, max(laneInk * (0.36 + dash * 0.58), edgeInk * 0.94));
+    col = mix(col, ink, max(laneInk * (0.44 + dash * 0.54), edgeInk * 0.96));
     col = mix(col, uAccent, max(laneLight + softLine * dash * 0.085, edge * (0.50 + 0.28 * reflectors)) * (1.0 - 0.32 * depthFade));
     gl_FragColor = vec4(mix(col, uFogColor, smoothstep(25.0, 100.0, vViewDepth)), 1.0);
     #include <tonemapping_fragment>

@@ -1,0 +1,25 @@
+/* Inline combo + multiplier under score (Gameplay Content Refinement) */
+.strip-score-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin-top: 2px;
+  min-height: 0;
+}
+.strip-score-meta .strip-multiplier {
+  margin-top: 0;
+}
+.strip-combo-inline {
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #4a2048;
+  white-space: nowrap;
+}
+/* Competing full-width combo card retired from the run HUD */
+.strip-hud > .strip-combo {
+  display: none !important;
+}

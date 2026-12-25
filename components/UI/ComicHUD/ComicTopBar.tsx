@@ -4,7 +4,6 @@ import { useStore } from '../../../store';
 import { WIN_DISTANCE } from '../../../constants';
 import { GameMode, GameStatus } from '../../../types';
 import { GameplayFeedbackUI } from '../GameplayFeedbackUI';
-import { ComicRightPanel } from './ComicRightPanel';
 import { eventBus } from '../../../utils/eventBus';
 
 function CoinCollectionFeedback() {
@@ -48,6 +47,7 @@ const compactScore = new Intl.NumberFormat('uk-UA', { notation: 'compact', maxim
 export const ComicTopBar: React.FC = () => {
     const score = useStore(s => s.score);
     const multiplier = useStore(s => s.multiplier);
+    const combo = useStore(s => s.combo);
     const genes = useStore(s => s.genesCollected);
     const lives = useStore(s => s.lives);
     const maxLives = useStore(s => s.maxLives);
@@ -79,7 +79,14 @@ export const ComicTopBar: React.FC = () => {
                 <strong className="strip-score-value" data-testid="score" aria-label={readableScore.format(score)} title={readableScore.format(score)}>
                     {(score >= 100000 ? compactScore : readableScore).format(score)}
                 </strong>
-                {multiplier > 1 && <small className="strip-multiplier" data-testid="score-multiplier">×{multiplier}</small>}
+                <div className="strip-score-meta">
+                    {multiplier > 1 && <small className="strip-multiplier" data-testid="score-multiplier">×{multiplier}</small>}
+                    {combo >= 2 && (
+                        <small className="strip-combo-inline" data-testid="comic-combo">
+                            {combo.toLocaleString('uk-UA')} комбо
+                        </small>
+                    )}
+                </div>
                 <div className="strip-coin-count" data-testid="coin-count" aria-label={`Гени: ${genes.toLocaleString('uk-UA')}`}>
                     <CircleDollarSign size={14} strokeWidth={2.5} aria-hidden="true" />
                     <span>{genes.toLocaleString('uk-UA')}</span>
@@ -106,7 +113,6 @@ export const ComicTopBar: React.FC = () => {
                 <RunnerPauseButton />
             </div>
             <GameplayFeedbackUI />
-            <ComicRightPanel />
         </header>
     );
 };
