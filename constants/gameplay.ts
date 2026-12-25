@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @license
  * SPDX-License-Identifier: Apache-2.0
  *
@@ -42,7 +42,7 @@ export const LOW_JUMP_MULTIPLIER = 2.5;
 export const STORAGE_KEY = 'toloverunner_v2';
 
 /** App version from package.json at build time, otherwise fallback */
-export const APP_VERSION = (import.meta as unknown as { env?: { VITE_APP_VERSION?: string } }).env?.VITE_APP_VERSION ?? '2.4.0';
+export const APP_VERSION = (import.meta as unknown as { env?: { VITE_APP_VERSION?: string } }).env?.VITE_APP_VERSION ?? '2.4.1';
 
 import { GRAVITY_Y as _G, JUMP_FORCE_Y as _J, DOUBLE_JUMP_FORCE as _DJ } from './physicsConfig';
 
@@ -66,9 +66,9 @@ export const GAMEPLAY_CONFIG = {
   MIN_SPEED: 12,
   MAX_SPEED: 45,
   MAX_SCORE: 9999999,
-  SPEED_INCREMENT: 0.5,
-  SPEED_RAMP_DISTANCE: 500,
-  DIFFICULTY_SPEED_BONUS: 2.0,
-};
-/** Nitro/dash: long cooldown, meaningful duration (player request). */
+  SPEED_INCREMENT_DISTANCE: 100,
+  SPEED_INCREMENT_AMOUNT: 0.5,
+} as const;
+
+/** Nitro / dash: long recharge, readable burst length on mobile. */
 export const DASH_RECHARGE_SECONDS = 30;
