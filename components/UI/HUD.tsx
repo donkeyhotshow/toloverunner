@@ -20,6 +20,7 @@ import { ShopScreen } from './HUD/ShopScreen';
 import { MainMenuScreen } from './HUD/MainMenuScreen';
 import { ComicMoments } from './ComicHUD/ComicMoments';
 import './ComicHUD/comic-strip.css';
+import './ComicHUD/strip-score-meta.css';
 
 const FinishCinematicControls: React.FC<{ onSkip: () => void }> = ({ onSkip }) => {
     const [canSkip, setCanSkip] = useState(false);
