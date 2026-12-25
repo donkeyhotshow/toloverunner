@@ -334,7 +334,7 @@ export class ObstaclePatternGenerator {
   /**
    * Генерирует следующий паттерн на основе конфигурации
    */
-  generateNextPattern(config: PatternGenerationConfig): ObstaclePattern | null {
+  generateNextPattern(config: PatternGenerationConfig, random: () => number = Math.random): ObstaclePattern | null {
     const candidates = this.findCandidatePatterns(config);
     
     if (candidates.length === 0) {
@@ -343,7 +343,7 @@ export class ObstaclePatternGenerator {
     }
 
     // Выбираем случайный паттерн из подходящих
-    const selectedPattern = candidates[Math.floor(Math.random() * candidates.length)];
+    const selectedPattern = candidates[Math.floor(random() * candidates.length)];
     if (!selectedPattern) return null;
 
     // Добавляем в историю использованных
