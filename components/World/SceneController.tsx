@@ -25,6 +25,9 @@ import { PostProcessing } from './PostProcessing';
 import SpeedLinesEffect from '../Effects/SpeedLinesEffect';
 import { LocalLeaderboardRecorder } from '../System/LocalLeaderboardRecorder';
 import { ParticleSystem } from './ParticleSystem';
+import { ComicPopupSystem } from '../Effects/ComicPopupSystem';
+import ComicVFX from '../Effects/ComicVFX';
+import { CurvedWorldEffect } from '../Effects/CurvedWorldEffect';
 
 export const SceneController: React.FC = () => {
   const status = useStore(s => s.status);
@@ -44,6 +47,8 @@ export const SceneController: React.FC = () => {
       {showWorld && <Suspense fallback={null}><PostProcessing /></Suspense>}
       {showWorld && <SpeedLinesEffect />}
       {showWorld && <Suspense fallback={null}><ParticleSystem /></Suspense>}
+      {showWorld && <ComicPopupSystem />}
+      {showWorld && <ComicVFX />}
       {showWorld && <GameLoopRunner />}
       {/* Keep the scene controller and its frame-driven systems mounted even if
           an environment, enemy, or remote-player asset suspends while loading. */}
@@ -53,6 +58,7 @@ export const SceneController: React.FC = () => {
       {showWorld && <Suspense fallback={null}><CameraController key={`camera-${runKey}`} /></Suspense>}
       {showWorld && <Suspense fallback={null}><FinishDirector key={`finish-${runKey}`} /></Suspense>}
       {showWorld && <WorldLevelManager key={`world-${runKey}`} />}
+      {showWorld && <CurvedWorldEffect />}
       {showWorld && <Suspense fallback={null}><SlideKnockoutEffect key={`knockouts-${runKey}`} /></Suspense>}
       <Suspense fallback={null}><RemotePlayer /></Suspense>
     </>
