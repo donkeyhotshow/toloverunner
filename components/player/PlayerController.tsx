@@ -189,7 +189,9 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
         } else {
           updatePowerupAuraMaterial(materials, remaining, state.gameClock, Boolean(reduceMotion));
         }
-        if (!reduceMotion) child.rotation.y += delta * (type === 'magnet' ? 2.8 : type === 'nitro' ? 3.6 : 0.8);
+        // Keep power-up rings in a stable, face-readable plane. Rotation around
+        // the local Y axis made the torus periodically turn edge-on like a blade.
+        // The aura still breathes through opacity; orientation remains fixed.
       }
     }
     if (status === GameStatus.COUNTDOWN) {
