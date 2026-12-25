@@ -24,7 +24,7 @@ jobs:
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - name: Verify clean npm install
         run: |
-          node --input-type=module -e "import fs from 'node:fs'; const p=JSON.parse(fs.readFileSync('package.json','utf8')); const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); if (l.lockfileVersion !== 3 || l.name !== p.name || l.version !== p.version) process.exit(1); for (const n of ['clsx','tailwind-merge','ajv','autoprefixer','@sentry/vite-plugin']) if (l.packages['node_modules/'+n]) process.exit(2);"
+          node --input-type=module -e "import fs from 'node:fs'; const p=JSON.parse(fs.readFileSync('package.json','utf8')); const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); const root=l.packages['']; if (l.lockfileVersion !== 3 || l.name !== p.name || l.version !== p.version || root.name !== p.name || root.version !== p.version) process.exit(1); for (const n of ['clsx','tailwind-merge','ajv','autoprefixer','@sentry/vite-plugin']) if (root.dependencies?.[n] || root.devDependencies?.[n]) process.exit(2);"
           npm ci --no-audit --no-fund
       - name: Commit lockfile and remove bootstrap workflow
         run: |
