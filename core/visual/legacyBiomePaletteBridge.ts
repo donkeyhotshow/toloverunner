@@ -5,6 +5,7 @@
  */
 import { BiomeType } from '../../types';
 import { BIOME_CONFIG } from '../../constants';
+import type { BiomePalette } from '../../src/biomes/interfaces';
 import {
   FALLOPIAN_TUBE_PALETTE,
   UTERINE_CHAMBER_PALETTE,
@@ -20,7 +21,7 @@ export interface BiomeColorTarget {
   light: string;
 }
 
-const LEGACY_PALETTE_BY_BIOME = {
+const LEGACY_PALETTE_BY_BIOME: Partial<Record<BiomeType, BiomePalette>> = {
   [BiomeType.FALLOPIAN_TUBE]: FALLOPIAN_TUBE_PALETTE,
   [BiomeType.VEIN_TUNNEL]: UTERINE_CHAMBER_PALETTE,
   [BiomeType.OVARY_CORRIDOR]: OVARIAN_LABYRINTH_PALETTE,
