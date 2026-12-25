@@ -4,6 +4,7 @@ import { Color } from 'three';
 import { useStore } from '../store';
 import { BiomeType } from '../types';
 import { BIOME_CONFIG } from '../constants';
+import { BIOME_COLOR_TARGETS } from '../core/visual/legacyBiomePaletteBridge';
 import { BIOME_TRANSITION_METERS, smoothstepTransition } from '../core/visual/biomeTransition';
 
 const _scratchColors = {
@@ -23,13 +24,13 @@ type BiomeColorSet = {
 };
 
 function createBiomeColors(biome: BiomeType): BiomeColorSet {
-    const config = BIOME_CONFIG[biome];
+    const target = BIOME_COLOR_TARGETS[biome];
     return {
-        primary: new Color(config.color),
-        secondary: new Color(config.roadColor),
-        accent: new Color(config.accentColor),
-        fog: new Color(config.fogColor ?? config.color),
-        light: new Color(config.light ?? config.ambientColor ?? '#ffffff'),
+        primary: new Color(target.primary),
+        secondary: new Color(target.secondary),
+        accent: new Color(target.accent),
+        fog: new Color(target.fog),
+        light: new Color(target.light),
     };
 }
 
@@ -76,7 +77,7 @@ export function useBiomeTransition() {
 
     useFrame((_state, delta) => {
         const progress = transitionProgressRef.current;
-        const next = BIOME_CONFIG[targetBiomeRef.current];
+        const next = BIOME_COLOR_TARGETS[targetBiomeRef.current];
 
         if (progress < 1) {
             const speed = Math.max(0, useStore.getState().speed);
@@ -85,22 +86,22 @@ export function useBiomeTransition() {
             const easedProgress = smoothstepTransition(nextProgress);
             const start = transitionStartColors.current;
 
-            colors.current.primary.copy(start.primary).lerp(_scratchColors.primary.set(next.color), easedProgress);
-            colors.current.secondary.copy(start.secondary).lerp(_scratchColors.secondary.set(next.roadColor), easedProgress);
-            colors.current.accent.copy(start.accent).lerp(_scratchColors.accent.set(next.accentColor), easedProgress);
-            colors.current.fog.copy(start.fog).lerp(_scratchColors.fog.set(next.fogColor ?? next.color), easedProgress);
-            colors.current.light.copy(start.light).lerp(_scratchColors.light.set(next.light ?? next.ambientColor ?? '#ffffff'), easedProgress);
+            colors.current.primary.copy(start.primary).lerp(_scratchColors.primary.set(next.primary), easedProgress);
+            colors.current.secondary.copy(start.secondary).lerp(_scratchColors.secondary.set(next.secondary), easedProgress);
+            colors.current.accent.copy(start.accent).lerp(_scratchColors.accent.set(next.accent), easedProgress);
+            colors.current.fog.copy(start.fog).lerp(_scratchColors.fog.set(next.fog), easedProgress);
+            colors.current.light.copy(start.light).lerp(_scratchColors.light.set(next.light), easedProgress);
 
             transitionProgressRef.current = nextProgress;
             if (nextProgress >= 1) useStore.setState({ biome: targetBiomeRef.current });
         } else {
             // Keep exact target colors after the transition; do not asymptotically
             // approach the target with a frame-rate-dependent lerp factor.
-            colors.current.primary.set(next.color);
-            colors.current.secondary.set(next.roadColor);
-            colors.current.accent.set(next.accentColor);
-            colors.current.fog.set(next.fogColor ?? next.color);
-            colors.current.light.set(next.light ?? next.ambientColor ?? '#ffffff');
+            colors.current.primary.set(next.primary);
+            colors.current.secondary.set(next.secondary);
+            colors.current.accent.set(next.accent);
+            colors.current.fog.set(next.fog);
+            colors.current.light.set(next.light);
         }
     });
 
