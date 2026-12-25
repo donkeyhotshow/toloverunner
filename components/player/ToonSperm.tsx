@@ -15,6 +15,8 @@ export interface ToonSpermProps {
   landSquash?: React.MutableRefObject<number>;
   takeoffStretch?: React.MutableRefObject<number>;
   lateralTilt?: React.MutableRefObject<number>;
+  /** Target 0..1: turn the head toward the chase camera so the face shows for a beat. */
+  glance?: React.MutableRefObject<number>;
   sliding?: React.MutableRefObject<boolean>;
   dash?: React.MutableRefObject<boolean>;
   frozen?: boolean;
@@ -64,6 +66,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
   landSquash,
   takeoffStretch,
   lateralTilt,
+  glance,
   sliding,
   dash,
   frozen = false,
@@ -73,6 +76,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
   const headRef = useRef<THREE.Mesh>(null);
   const faceRef = useRef<THREE.Group>(null);
   const cameraInFace = useRef(new THREE.Vector3());
+  const glanceYaw = useRef(0);
   const leftEye = useRef<THREE.Group>(null);
   const rightEye = useRef<THREE.Group>(null);
   const grin = useRef<THREE.Mesh>(null);
@@ -158,7 +162,10 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     if (headRef.current) {
       headRef.current.position.y = headBob;
       headRef.current.rotation.x = damp(headRef.current.rotation.x, pitch, 10, dt);
-      headRef.current.rotation.y = damp(headRef.current.rotation.y, -turn * 0.28, 12, dt);
+      // Glance back: swing the head ~160° toward the chase camera so the face (eyes, grin) reads
+      // for a beat after a near-miss or scare. Purely cosmetic; skipped under reduced motion.
+      glanceYaw.current = damp(glanceYaw.current, motion.matches ? 0 : (glance?.current ?? 0) * 2.8, 16, dt);
+      headRef.current.rotation.y = -turn * 0.28 + glanceYaw.current;
       headRef.current.rotation.z = damp(headRef.current.rotation.z, Math.sin(phase * 0.75) * .038, 18, dt);
     }
 

@@ -102,6 +102,8 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
   const takeoffStretchRef = useRef(0);
   const powerupAuraRef = useRef<THREE.Group>(null);
   const lateralTiltRef = useRef(0);
+  /** 1 while the runner glances back at the camera (near-miss / fear beats); cosmetic only. */
+  const glanceRef = useRef(0);
   const slidingRef = useRef(false);
   const dashRef = useRef(false);
   const shadowRef = useRef<THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>>(null);
@@ -221,6 +223,8 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
     if (status !== GameStatus.PAUSED && costumeRef.current) {
       const model = costumeRef.current;
       advanceRunnerAnimationState(beatState.current, delta);
+      const activeBeat = beatState.current.beat;
+      glanceRef.current = activeBeat === 'nearMiss' || activeBeat === 'fear' ? 1 : 0;
       if (beatState.current.beat && !reduceMotion) {
         writeRunnerComicPose(beatState.current, beatPose.current);
         const pose = beatPose.current;
@@ -324,6 +328,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
           landSquash={landSquashRef}
           takeoffStretch={takeoffStretchRef}
           lateralTilt={lateralTiltRef}
+          glance={glanceRef}
         />
       </Suspense>
         </group>
