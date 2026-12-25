@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { PatternSequencer } from '../../../core/level-generation/PatternSequencer';
 import { SeededRNG } from '../../../core/level-generation/LevelSeedSystem';
-import { LEVEL_PATTERNS } from '../../../core/level-generation/LevelPatternLibrary';
+import { ALL_LEVEL_PATTERNS } from '../../../core/level-generation/PatternCatalog';
 
 describe('PatternSequencer recovery rules', () => {
   it('does not emit consecutive recovery corridors', () => {
@@ -25,12 +25,20 @@ describe('PatternSequencer recovery rules', () => {
     const sequencer = new PatternSequencer(rng);
     const sequence = Array.from({ length: 4 }, () => sequencer.getNextPattern(0));
     expect(sequence[3]?.id).toBe('SEG-E04');
-    expect(LEVEL_PATTERNS.some(pattern => pattern.id === sequence[3]?.id)).toBe(true);
+    expect(ALL_LEVEL_PATTERNS.some(pattern => pattern.id === sequence[3]?.id)).toBe(true);
   });
 
   it('normalizes invalid time to the opening difficulty', () => {
     const sequencer = new PatternSequencer(new SeededRNG('invalid-time'));
     const pattern = sequencer.getNextPattern(Number.NaN);
     expect(pattern.difficulty).toBe('EASY');
+  });
+});
+
+describe('authored pattern chains', () => {
+  it('selects only registered patterns across a long seeded run', () => {
+    const sequencer = new PatternSequencer(new SeededRNG('chain-continuation'));
+    const known = new Set(ALL_LEVEL_PATTERNS.map(pattern => pattern.id));
+    for (let index = 0; index < 180; index++) expect(known.has(sequencer.getNextPattern(150).id)).toBe(true);
   });
 });

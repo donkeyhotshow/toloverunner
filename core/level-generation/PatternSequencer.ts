@@ -5,7 +5,8 @@
  * PatternSequencer - Управління чергуванням сегментів рівня
  */
 
-import { LEVEL_PATTERNS, LevelSegment, PatternDifficulty } from './LevelPatternLibrary';
+import { type LevelSegment, PatternDifficulty } from './LevelPatternLibrary';
+import { ALL_ALL_LEVEL_PATTERNS } from './PatternCatalog';
 import { SeededRNG } from './LevelSeedSystem';
 
 const REST_PATTERN_ID = 'SEG-E04';
@@ -34,15 +35,25 @@ export class PatternSequencer {
     getNextPattern(timeSeconds: number): LevelSegment {
         const safeTime = Number.isFinite(timeSeconds) ? Math.max(0, timeSeconds) : 0;
         const difficulty = this.getDifficultyForTime(safeTime);
-        let possiblePatterns = LEVEL_PATTERNS.filter(p => p.difficulty === difficulty);
+        let possiblePatterns = ALL_LEVEL_PATTERNS.filter(p => p.difficulty === difficulty);
 
-        const restPattern = LEVEL_PATTERNS.find(p => p.id === REST_PATTERN_ID);
+        const restPattern = ALL_LEVEL_PATTERNS.find(p => p.id === REST_PATTERN_ID);
         const previousWasRest = this.lastPatternId === REST_PATTERN_ID;
 
         // Two consecutive hard segments always earn a recovery segment,
         // except when the previous segment was already a recovery segment.
         if (!previousWasRest && this.shouldProvideRest() && restPattern) {
             return this.finalizeSelection(restPattern);
+        }
+
+        // Prefer authored continuations so runs feel composed, while seeded
+        // variation prevents a rigid scripted loop. Recovery rules stay first.
+        const previous = ALL_LEVEL_PATTERNS.find(pattern => pattern.id === this.lastPatternId);
+        const continuations = previous?.nextPossible
+            ?.map(id => ALL_LEVEL_PATTERNS.find(pattern => pattern.id === id))
+            .filter((pattern): pattern is LevelSegment => Boolean(pattern && pattern.difficulty === difficulty)) ?? [];
+        if (continuations.length > 0 && this.rng.chance(0.62)) {
+            return this.finalizeSelection(this.rng.pick(continuations));
         }
 
         // Avoid repeating the same pattern when alternatives exist.
@@ -62,7 +73,7 @@ export class PatternSequencer {
 
         // If the normal difficulty pool is empty, fall back to the easiest
         // non-rest pattern rather than accidentally selecting a recovery loop.
-        const fallbackPool = LEVEL_PATTERNS.filter(p => p.id !== REST_PATTERN_ID);
+        const fallbackPool = ALL_LEVEL_PATTERNS.filter(p => p.id !== REST_PATTERN_ID);
         const selected = this.rng.pick(possiblePatterns.length > 0 ? possiblePatterns : fallbackPool);
         return this.finalizeSelection(selected);
     }
@@ -79,7 +90,7 @@ export class PatternSequencer {
         if (this.history.length < 2) return false;
 
         const lastTwo = this.history.slice(-2);
-        const patterns = lastTwo.map(id => LEVEL_PATTERNS.find(p => p.id === id));
+        const patterns = lastTwo.map(id => ALL_LEVEL_PATTERNS.find(p => p.id === id));
         return patterns.every(p =>
             p && (p.difficulty === PatternDifficulty.HARD || p.difficulty === PatternDifficulty.EXTREME)
         );

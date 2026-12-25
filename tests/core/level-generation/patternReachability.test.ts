@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { LEVEL_PATTERNS, PatternDifficulty } from '../../../core/level-generation/LevelPatternLibrary';
+import { ALL_LEVEL_PATTERNS } from '../../../core/level-generation/PatternCatalog';
 import { listUnsafePatterns, segmentHasSafeRoute } from '../../../core/level-generation/patternReachability';
 
 describe('patternReachability', () => {
@@ -10,7 +11,7 @@ describe('patternReachability', () => {
   });
 
   it('keeps every authored library pattern safe', () => {
-    const unsafe = listUnsafePatterns(LEVEL_PATTERNS);
+    const unsafe = listUnsafePatterns(ALL_LEVEL_PATTERNS);
     expect(unsafe, `Unsafe patterns: ${unsafe.join(', ')}`).toEqual([]);
   });
 
