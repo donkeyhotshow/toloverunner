@@ -1,5 +1,5 @@
 import { ExtendedObstacleType } from './LevelObjectTypes';
-import { LevelSegment, PatternDifficulty, VerticalLevel } from './LevelPatternLibrary';
+import { PatternDifficulty, VerticalLevel, type LevelSegment } from './LevelPatternLibrary';
 
 /** Reusable multi-beat phrases built from explicit obstacle and coin arrangements. */
 export const PATTERN_CHAINS: LevelSegment[] = [
