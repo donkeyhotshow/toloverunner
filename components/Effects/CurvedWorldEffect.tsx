@@ -8,7 +8,7 @@
  * Unlike the deleted implementation, this does not overwrite ShaderMaterial
  * instances or indiscriminately prepend GLSL before shader directives.
  */
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { Material, Mesh, Object3D } from 'three';
 
@@ -28,7 +28,7 @@ export const CurvedWorldEffect: React.FC = () => {
   const originalHooks = useRef(new Map<Material, OriginalMaterialHooks>());
   const scanElapsed = useRef(0);
 
-  const patchMaterial = (material: Material) => {
+  const patchMaterial = useCallback((material: Material) => {
     if ((material as Material & { isShaderMaterial?: boolean }).isShaderMaterial) return;
     if (originalHooks.current.has(material)) return;
 
@@ -52,10 +52,10 @@ export const CurvedWorldEffect: React.FC = () => {
         projectToken,
         `${projectToken}
         // Bend the already transformed vertex, preserving instancing and batching.
-        vec4 curvedWorldPosition = inverse(viewMatrix) * mvPosition;
-        float curvedWorldDistance = curvedWorldPosition.z - cameraPosition.z;
-        curvedWorldPosition.y -= curvedWorldDistance * curvedWorldDistance * uWorldCurvature;
-        mvPosition = viewMatrix * curvedWorldPosition;
+        vec3 worldUpInView = normalize(mat3(viewMatrix) * vec3(0.0, 1.0, 0.0));
+        float curvedWorldDistance = max(0.0, -mvPosition.z);
+        float curvedWorldBend = curvedWorldDistance * curvedWorldDistance * uWorldCurvature;
+        mvPosition.xyz -= worldUpInView * curvedWorldBend;
         gl_Position = projectionMatrix * mvPosition;`
       );
     };
@@ -68,16 +68,16 @@ export const CurvedWorldEffect: React.FC = () => {
       onBeforeCompile: originalOnBeforeCompile,
       customProgramCacheKey: originalProgramCacheKey,
     });
-  };
+  }, []);
 
-  const scanScene = () => {
+  const scanScene = useCallback(() => {
     scene.traverse((object: Object3D) => {
       const mesh = object as Mesh;
       if (!mesh.isMesh) return;
       const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       materials.forEach(patchMaterial);
     });
-  };
+  }, [scene, patchMaterial]);
 
   useEffect(() => {
     scanScene();
@@ -90,14 +90,14 @@ export const CurvedWorldEffect: React.FC = () => {
       });
       hooks.clear();
     };
-  }, [scene]);
+  }, [scanScene]);
 
   useFrame((_state, delta) => {
     scanElapsed.current += Math.max(0, delta);
     if (scanElapsed.current < RESCAN_INTERVAL) return;
     scanElapsed.current = 0;
     scanScene();
-  });
+  }, [scanScene]);
 
   return null;
 };
