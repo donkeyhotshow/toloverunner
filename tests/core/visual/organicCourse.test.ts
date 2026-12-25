@@ -28,7 +28,7 @@ describe('organic comic course', () => {
   });
 
   it('builds finite meshes with four ink color layers', () => {
-    for (const style of ['jump', 'slide', 'dodge'] as const) {
+    for (const style of ['jump', 'slide', 'dodge', 'weak'] as const) {
       const mesh = createComicVirus(style);
       expect(mesh.groups).toHaveLength(4);
       expect(mesh.boundingSphere?.radius).toBeGreaterThan(0.4);
