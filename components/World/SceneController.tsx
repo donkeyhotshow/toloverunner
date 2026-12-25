@@ -28,6 +28,7 @@ import { ParticleSystem } from './ParticleSystem';
 import { ComicPopupSystem } from '../Effects/ComicPopupSystem';
 import ComicVFX from '../Effects/ComicVFX';
 import { CurvedWorldEffect } from '../Effects/CurvedWorldEffect';
+import { DNABackground } from './DNABackground';
 
 export const SceneController: React.FC = () => {
   const status = useStore(s => s.status);
@@ -53,6 +54,7 @@ export const SceneController: React.FC = () => {
       {/* Keep the scene controller and its frame-driven systems mounted even if
           an environment, enemy, or remote-player asset suspends while loading. */}
       {showWorld && <Suspense fallback={null}><Environment /></Suspense>}
+      {showWorld && <DNABackground />}
       {showWorld && <Suspense fallback={null}><LODController /></Suspense>}
       {showWorld && <Suspense fallback={null}><PlayerController key={runKey} visible={true} speed={speed} /></Suspense>}
       {showWorld && <Suspense fallback={null}><CameraController key={`camera-${runKey}`} /></Suspense>}
