@@ -25,12 +25,14 @@ export const SAFETY_CONFIG = {
   MAX_OBJECTS: 300,
   MAX_PARTICLES: 50,
   SAFE_NUMBER_FALLBACK: 0,
-  LANE_LIMIT: 2,
+  // The live track is three lanes wide (STARTING_LANES = 3): -1, 0, +1.
+  // Keep movement bounds aligned with the generated road and rendered surface.
+  LANE_LIMIT: 1,
   MAX_VELOCITY: 100,
   MAX_SCALE: 10,
   MIN_SCALE: 0.1,
   MAX_DELTA_TIME_INV: 1 / 0.05,
-  LANE_LIMIT_SQ: 1 * 1,
+  LANE_LIMIT_SQ: 1,
 } as const;
 
 export const ASSET_CONFIG = {
