@@ -36,16 +36,6 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
 
-      // Sentry plugin отключён - sourcemaps можно загружать через CI/CD отдельно
-      // Это ускоряет build и уменьшает bundle bloat
-      // ...(isProduction ? [
-      //   sentryVitePlugin({
-      //     org: env.VITE_SENTRY_ORG || 'toloverunner',
-      //     project: env.VITE_SENTRY_PROJECT || 'toloverunner-v2',
-      //     authToken: env.VITE_SENTRY_AUTH_TOKEN,
-      //   })
-      // ] : []),
-
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: ['favicon.svg', 'robots.txt'],
