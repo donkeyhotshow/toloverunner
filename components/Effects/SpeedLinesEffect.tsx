@@ -3,7 +3,8 @@
  * Radial speed lines for velocity and dash feedback.
  */
 import React, { useRef, useMemo, useEffect } from 'react';
-import { InstancedMesh, PlaneGeometry, MeshBasicMaterial, AdditiveBlending, DoubleSide, Object3D, MathUtils } from 'three';
+import { InstancedMesh, PlaneGeometry, MeshBasicMaterial, AdditiveBlending, DoubleSide, Object3D, MathUtils, Group } from 'three';
+import { useFrame } from '@react-three/fiber';
 import { useStore } from '../../store';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
 import { GameStatus } from '../../types';
@@ -11,11 +12,19 @@ import { GameStatus } from '../../types';
 const CONFIG = { count: 50, activationSpeed: 15, dashOpacity: 0.9, speedOpacity: 0.4, fadeSpeed: 4, length: 8, width: 0.15, radius: 12, color: 0xF0FFFF, z: -5 } as const;
 
 const SpeedLinesEffect: React.FC = () => {
+  const groupRef = useRef<Group>(null);
   const meshRef = useRef<InstancedMesh>(null);
   const opacity = useRef(0);
   const target = useRef(0);
   const geometry = useMemo(() => new PlaneGeometry(CONFIG.width, CONFIG.length), []);
   const material = useMemo(() => new MeshBasicMaterial({ color: CONFIG.color, transparent: true, opacity: 0, blending: AdditiveBlending, side: DoubleSide, depthWrite: false }), []);
+
+  useFrame(({ camera }) => {
+    const group = groupRef.current;
+    if (!group) return;
+    group.position.copy(camera.position);
+    group.quaternion.copy(camera.quaternion);
+  });
 
   useEffect(() => () => { geometry.dispose(); material.dispose(); }, [geometry, material]);
   useEffect(() => {
@@ -49,7 +58,9 @@ const SpeedLinesEffect: React.FC = () => {
     return () => unregisterGameLoopCallback('renderUpdate', callback);
   }, [material]);
 
-  return <instancedMesh ref={meshRef} args={[geometry, material, CONFIG.count]} frustumCulled={false} renderOrder={1000} />;
+  return <group ref={groupRef}>
+    <instancedMesh ref={meshRef} args={[geometry, material, CONFIG.count]} frustumCulled={false} renderOrder={1000} />
+  </group>;
 };
 
 SpeedLinesEffect.displayName = 'SpeedLinesEffect';
