@@ -24,6 +24,7 @@ import { LODController } from './LODController';
 import { PostProcessing } from './PostProcessing';
 import SpeedLinesEffect from '../Effects/SpeedLinesEffect';
 import { LocalLeaderboardRecorder } from '../System/LocalLeaderboardRecorder';
+import { ParticleSystem } from './ParticleSystem';
 
 export const SceneController: React.FC = () => {
   const status = useStore(s => s.status);
@@ -42,6 +43,7 @@ export const SceneController: React.FC = () => {
       <LocalLeaderboardRecorder />
       {showWorld && <Suspense fallback={null}><PostProcessing /></Suspense>}
       {showWorld && <SpeedLinesEffect />}
+      {showWorld && <Suspense fallback={null}><ParticleSystem /></Suspense>}
       {showWorld && <GameLoopRunner />}
       {/* Keep the scene controller and its frame-driven systems mounted even if
           an environment, enemy, or remote-player asset suspends while loading. */}
