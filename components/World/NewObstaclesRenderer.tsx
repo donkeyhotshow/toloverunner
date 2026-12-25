@@ -193,6 +193,7 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         // legs reach the floor; its elevated central body creates the slide tunnel.
         // Keep that arch rigid so its visual opening cannot pulse into the runner.
         const isSlideArch = kind === 'slide';
+        const phase = obj.id.length * 0.23 + obj.position[2] * 0.31;
         const legacyProfile = LEGACY_ENEMY_PROFILES[kind];
         const legacyPulseAmount = Math.min(0.025, Math.max(0, legacyProfile.pulseScale - 1));
         const legacyPulse = isSlideArch || motion.matches || legacyProfile.pulseSpeed <= 0
@@ -202,7 +203,6 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         // art-only height so the central tunnel clears the sliding runner safely.
         const visualHeight = height * HAZARD_VISUAL_BULK.height * (isSlideArch ? 1.25 : 1);
         const baseY = 0;
-        const phase = obj.id.length * 0.23 + obj.position[2] * 0.31;
         const pose = hazardMotion(kind, time, phase, motion.matches);
         dummy.position.set(
           obj.position[0] + pose.x,
