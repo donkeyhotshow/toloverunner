@@ -18,6 +18,7 @@ export const BioInfiniteTrack: React.FC<BioInfiniteTrackProps> = React.memo(
     const layout = getTrackLayout(width);
     const uniforms = useMemo(() => ({
       uOffset: { value: 0 },
+      uCurvature: { value: 0.00018 },
       uLanes: { value: laneCount },
       uColor1: { value: new Color('#572743') },
       uColor2: { value: new Color('#AA5571') },
