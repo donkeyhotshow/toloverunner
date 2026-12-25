@@ -8,7 +8,8 @@
 import { RUNNER_HAZARDS } from '../../core/physics/runnerHazards';
 import { BiomeType } from '../../types';
 import { LANE_WIDTH } from '../../constants';
-import { PATTERNS, PatternDef, PatternDifficulty, TYPE_MAP_KEYS, POWERUP_POOL, ROAD_CHUNKS } from './PatternDefinitions';
+import { PATTERNS, PatternDef, PatternDifficulty, TYPE_MAP_KEYS, POWERUP_POOL } from './PatternDefinitions';
+import { LIVE_ROAD_CHUNKS } from './LevelSegmentChunks';
 import { CurveHelper } from '../../core/utils/CurveHelper';
 
 import { COIN_HAZARD_BUFFER, COIN_MIN_SPACING, coinTrailLane, entersSafeLane } from './SafeCourse';
@@ -204,7 +205,7 @@ export class ProceduralSystem {
         else if (r < probs.easy + probs.med) targetDifficulty = PatternDifficulty.MEDIUM;
         else targetDifficulty = PatternDifficulty.HARD;
 
-        const available = ROAD_CHUNKS.filter(c => c.difficulty === targetDifficulty);
+        const available = LIVE_ROAD_CHUNKS.filter(c => c.difficulty === targetDifficulty);
         if (available.length === 0) return null;
 
         return this.chooseWithoutRecent(available, biome) ?? null;
@@ -246,7 +247,7 @@ export class ProceduralSystem {
         const USE_CHUNK_PROB = 0.35;
 
         while (currentZ > targetZ) {
-            const useChunk = this.generator.random() < USE_CHUNK_PROB && ROAD_CHUNKS.length > 0;
+            const useChunk = this.generator.random() < USE_CHUNK_PROB && LIVE_ROAD_CHUNKS.length > 0;
             const distance = Math.max(0, -currentZ + this.distanceOffset);
             const isIntro = distance < INTRO_END;
             const pattern = isIntro ? PATTERNS[0] : useChunk ? this.selectRoadChunk(distance, biome) : this.selectPattern(distance, biome);
