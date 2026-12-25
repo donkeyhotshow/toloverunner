@@ -30,7 +30,7 @@ describe('spatial and rhythm mechanic primitives', () => {
     const same = getGateTiming(3.25, 0.5, 4, 1, 2, false);
     expect(first).toEqual(same);
     expect(first.phase).toBe('OPEN');
-    expect(getGateTiming(5.5, 0, 4, 1, 2, false).phase).toBe('CLOSING');
+    expect(getGateTiming(4.5, 0, 4, 1, 2, false).phase).toBe('CLOSING');
     expect(getGateTiming(6, 0, 4, 1, 2, false).phase).toBe('CLOSED');
   });
 
