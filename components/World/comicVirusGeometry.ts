@@ -78,7 +78,9 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
     };
 
     if (kind === 'jump') {
-        // RED ROAD-FUSED SPIKER
+        // RED ROAD-FUSED SPIKER — a recognisable enveloped virus/spore cluster.
+        // A central capsid, raised membrane collar and radial glycoprotein spikes
+        // create a clean silhouette that reads before the face details.
         // The flattened root spreads into the road like a living membrane. It is
         // deliberately wider than the body, with no visible peg or detached feet.
         sphere(0, 0, 0.045, -0.015, 0.49, 0.045, 0.39);
@@ -130,6 +132,13 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
             sphere(1, x, y, z, radius * 1.08, 0.052, radius * 1.1);
         }
 
+        // Distinct capsid facets and a raised central nucleoid make the red
+        // spiker read as a virus rather than a row of generic spikes.
+        layers[1]!.push(new IcosahedronGeometry(0.205, 1).scale(1.18, 0.72, 0.86).translate(0, 0.255, -0.015));
+        sphere(2, 0, 0.265, 0.205, 0.105, 0.095, 0.035);
+        for (const [x, y, z] of [[-0.25,0.30,0.12],[0.25,0.30,0.12],[-0.13,0.39,-0.12],[0.13,0.39,-0.12]] as const) {
+            sphere(2, x, y, z, 0.035, 0.035, 0.035);
+        }
         // Forward-facing angry face: whites, pupils, brows and a tight mouth.
         eye(-0.145, 0.225, 0.238, 0.078, 0.066, 0.022);
         eye(0.145, 0.225, 0.238, 0.078, 0.066, -0.022);
@@ -137,7 +146,8 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
         rod(3, 0.15, 0.305, 0.275, 0.021, 0.16, 1.36, 0.62);
         sphere(3, 0, 0.105, 0.315, 0.085, 0.027, 0.022);
     } else if (kind === 'slide') {
-        // BLUE SIX-LEGGED PHAGE
+        // BLUE BACTERIOPHAGE — unmistakable icosahedral head, collar and six-leg tail.
+        // Keep the central underpass open: all extra detail stays above/outside it.
         // A faceted raised head/body is carried by three pairs of articulated
         // legs. The central underpass remains completely open for the sliding hero.
         layers[0]!.push(
@@ -190,8 +200,8 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
             );
         }
     } else if (kind === 'dodge') {
-        // Purple blocker: a dense, full-height organism that must be passed in
-        // another lane. Its broad silhouette intentionally has no underpass.
+        // PURPLE AMOEBOID / CILIATED PROTIST: one broad cell body, visible nucleus,
+        // membrane lobes and short cilia. Its solid silhouette has no underpass.
         rod(0, 0, 0.51, -0.078, 0.29, 0.56, 0, 1.05);
         for (const [index, y] of [0.14, 0.39, 0.64, 0.88].entries()) {
             const x = index % 2 ? 0.028 : -0.028;
@@ -213,17 +223,51 @@ export function createComicVirus(kind: VirusStyle): BufferGeometry {
             sphere(1, x, y, z, size, size * 0.72, size);
             sphere(2, x, y + size * 0.65, z + size * 0.55, size * 0.24, size * 0.18, size * 0.18);
         }
+        // Amoeba nucleus and contractile vacuoles: large, simple landmarks
+        // remain visible at distance; tiny surface pearls are secondary detail.
+        sphere(0, 0.02, 0.54, -0.105, 0.205, 0.245, 0.17);
+        layers[1]!.push(new TorusGeometry(0.205, 0.045, 8, 20).rotateX(Math.PI / 2).scale(1.05, 0.82, 1).translate(0.02, 0.54, 0.12));
+        sphere(2, -0.25, 0.56, 0.205, 0.075, 0.095, 0.035);
+        sphere(2, 0.27, 0.38, 0.18, 0.055, 0.07, 0.03);
+        // Short cilia form a readable fringe but stay inside the authored bulk.
+        for (let index = 0; index < 10; index++) {
+            const angle = (index / 10) * Math.PI * 2;
+            const x = Math.cos(angle) * 0.34;
+            const y = 0.52 + Math.sin(angle) * 0.34;
+            segment(1, new Vector3(x * 0.94, y, 0.02), new Vector3(x * 1.16, y + Math.sin(angle) * 0.055, 0.02), 0.018);
+        }
         eye(-0.147, 0.73, 0.272, 0.105, 0.072, 0.024);
         eye(0.152, 0.725, 0.275, 0.092, 0.062, -0.030);
         rod(3, -0.145, 0.779, 0.295, 0.020, 0.17, 1.82, 0.69);
         rod(3, 0.156, 0.771, 0.300, 0.019, 0.14, 1.35, 0.69);
         sphere(3, 0.045, 0.59, 0.279, 0.125, 0.054, 0.039);
     } else {
-        // Small friendly budding cell retained as the slide-knockout target.
+        // MINT ROD-SHAPED BACTERIUM: a capsule cell with polar flagella, pili,
+        // a visible nucleoid and budding membrane detail. This remains the
+        // small friendly slide-knockout target, not a generic round blob.
         sphere(0, -0.08, 0.45, 0, 0.41, 0.39, 0.36);
         sphere(1, 0.30, 0.64, 0.064, 0.17, 0.18, 0.22);
         sphere(1, -0.34, 0.70, -0.04, 0.125, 0.15, 0.19);
         sphere(1, -0.25, 0.498, 0.313, 0.10, 0.057, 0.032);
+        // Rod-cell architecture: a soft capsule membrane, polar end caps,
+        // inner nucleoid and two looping flagella distinguish a bacterium
+        // from the spherical virus and amoeboid blocker silhouettes.
+        rod(0, -0.035, 0.44, -0.015, 0.285, 0.34, Math.PI / 2 - 0.12, 1.05);
+        sphere(1, -0.40, 0.45, 0.015, 0.105, 0.235, 0.235);
+        sphere(1, 0.33, 0.43, 0.02, 0.11, 0.22, 0.22);
+        // Nucleoid is a visible internal strand, not a face-like decoration.
+        for (let index = 0; index < 5; index++) {
+            const x = -0.19 + index * 0.085;
+            rod(2, x, 0.46 + Math.sin(index * 1.4) * 0.075, 0.205, 0.018, 0.12, 0.7 + index * 0.22, 0.7);
+        }
+        // Polar flagella curve backward from the cell body.
+        for (const side of [-1, 1] as const) {
+            const start = new Vector3(side * 0.43, 0.43, -0.02);
+            const mid = new Vector3(side * 0.59, 0.60, -0.12);
+            const end = new Vector3(side * 0.72, 0.40, -0.24);
+            segment(1, start, mid, 0.018);
+            segment(1, mid, end, 0.014);
+        }
         eye(-0.15, 0.495, 0.33, 0.093, 0.105, -0.006);
         eye(0.066, 0.53, 0.33, 0.08, 0.095, 0.027);
         layers[3]!.push(new TorusGeometry(0.073, 0.023, 6, 10, Math.PI).rotateZ(Math.PI).translate(-0.04, 0.398, 0.353));
