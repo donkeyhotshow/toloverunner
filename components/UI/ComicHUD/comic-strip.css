@@ -918,3 +918,9 @@
     padding-inline: 3px;
   }
 }
+
+
+/* Preserve full currency values at the 390px mobile breakpoint. */
+@media (max-width: 390px) {
+  .strip-coin-count > span { font-size: 10px; letter-spacing: -.02em; }
+}
