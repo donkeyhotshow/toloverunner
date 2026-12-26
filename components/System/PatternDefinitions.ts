@@ -26,6 +26,14 @@ export interface PatternItem {
     lessonGuide?: 'jump' | 'slide';
 }
 
+/** Shared authored pickup heights; keep segment conversion and runtime defaults aligned. */
+export const PATTERN_ITEM_Y_OFFSETS = {
+    HIGH: 1.18,
+    LOW: 0.38,
+    COIN_DEFAULT: 0.46,
+    PICKUP_DEFAULT: 0.5,
+} as const;
+
 export interface PatternDef {
     id: string;
     difficulty: PatternDifficulty;
