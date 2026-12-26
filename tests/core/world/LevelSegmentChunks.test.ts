@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ExtendedObstacleType } from '../../../core/level-generation/LevelObjectTypes';
 import { LEVEL_PATTERNS, PatternDifficulty as SegDifficulty, VerticalLevel, type LevelSegment } from '../../../core/level-generation/LevelPatternLibrary';
 import { ProceduralSystem } from '../../../components/System/Procedural';
-import { ROAD_CHUNKS, TYPE_MAP_KEYS } from '../../../components/System/PatternDefinitions';
+import { PATTERN_ITEM_Y_OFFSETS, ROAD_CHUNKS, TYPE_MAP_KEYS } from '../../../components/System/PatternDefinitions';
 import { LIVE_ROAD_CHUNKS, SEGMENT_CHUNKS, levelSegmentToPatternDef, runtimeTypeFor } from '../../../components/System/LevelSegmentChunks';
 import { BiomeType } from '../../../types';
 import { getPatternItemBaseY } from '../../../components/System/Procedural';
@@ -64,11 +64,11 @@ describe('LevelSegment catalogue feeds the live generator', () => {
         { type: 'coin', lane: -1, z: 15 },
       ],
     });
-    expect(verticalPickups?.items.map(item => item.yOffset)).toEqual([1.18, 0.38, undefined]);
-    expect(getPatternItemBaseY('COIN', { yOffset: 1.18 }, false)).toBe(1.18);
-    expect(getPatternItemBaseY('COIN', { yOffset: 0.38 }, false)).toBe(0.38);
-    expect(getPatternItemBaseY('COIN', {}, false)).toBe(0.46);
-    expect(getPatternItemBaseY('GENE', { yOffset: 1.18 }, false)).toBe(1.18);
+    expect(verticalPickups?.items.map(item => item.yOffset)).toEqual([PATTERN_ITEM_Y_OFFSETS.HIGH, PATTERN_ITEM_Y_OFFSETS.LOW, undefined]);
+    expect(getPatternItemBaseY('COIN', { yOffset: PATTERN_ITEM_Y_OFFSETS.HIGH }, false)).toBe(PATTERN_ITEM_Y_OFFSETS.HIGH);
+    expect(getPatternItemBaseY('COIN', { yOffset: PATTERN_ITEM_Y_OFFSETS.LOW }, false)).toBe(PATTERN_ITEM_Y_OFFSETS.LOW);
+    expect(getPatternItemBaseY('COIN', {}, false)).toBe(PATTERN_ITEM_Y_OFFSETS.COIN_DEFAULT);
+    expect(getPatternItemBaseY('GENE', { yOffset: PATTERN_ITEM_Y_OFFSETS.HIGH }, false)).toBe(PATTERN_ITEM_Y_OFFSETS.HIGH);
     expect(getPatternItemBaseY('OBSTACLE_JUMP', { yOffset: 1.18 }, true)).toBe(0);
   });
 
