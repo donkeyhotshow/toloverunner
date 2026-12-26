@@ -39,3 +39,12 @@ describe('legacy biome palette bridge', () => {
     expect(Math.max(...blendedHaze.map((c, i) => Math.abs(c - haze[i]!)))).toBeLessThanOrEqual(40);
   });
 });
+
+describe('tunnel end background', () => {
+  it('Environment paints the scene background with the tunnel-haze blend of the biome fog', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync('components/World/Environment.tsx', 'utf8');
+    expect(src).toContain("blendTowardTunnelHaze('#' + colors.fog.getHexString())");
+    expect(src).not.toMatch(/<color attach="background" args=\{\[colors\.fog\]\}/);
+  });
+});
