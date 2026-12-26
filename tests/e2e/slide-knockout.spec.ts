@@ -54,5 +54,5 @@ test('slide knocks out a weak cell; a wall graze hurts and a front hit is fatal'
     await expect.poll(() => page.evaluate(() => (window as unknown as QAWindow).edgeProof), { timeout: 35000 })
         .toEqual({ lives: initial - 1, invincible: true });
     await expect.poll(async () => (await state(page)).lives, { timeout: 35000 }).toBe(0);
-    await expect(page.getByTestId('game-over')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Забіг завершено' })).toBeVisible();
 });
