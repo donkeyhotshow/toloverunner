@@ -13,7 +13,6 @@ import { ROAD_SURFACE_Y } from './trackLayout';
 import { applyCellInk } from './shaders/inkTexture';
 import { hazardMotion } from '../../core/visual/hazardMotion';
 import { HAZARD_VISUAL_BULK, hazardBreath, hazardVisualScale, JUMP_SPIKE_COLOR, VIRUS_STYLES, type VirusStyle } from './organicCourse';
-import { ENEMY_CONFIGS, EnemyType, type EnemyConfig } from '../../core/enemies/EnemyTypes';
 import { getLODManager } from './LODSystem';
 
 interface Props {
@@ -23,18 +22,6 @@ interface Props {
 
 const MAX_COUNT = 100;
 const KINDS: VirusStyle[] = ['jump', 'slide', 'dodge', 'weak'];
-
-// Bridge legacy enemy archetypes into the live instanced renderer. Only visual pulse
-// metadata is consumed; legacy damage, health, spawn tiers and movement are ignored.
-const LEGACY_ENEMY_TYPES: Record<VirusStyle, EnemyType> = {
-  jump: EnemyType.VIRUS_CORONA,
-  slide: EnemyType.MEMBRANA_SIMPLEX,
-  dodge: EnemyType.VIRUS_INVISIBLE,
-  weak: EnemyType.BACTERIUM_FELIX,
-};
-const LEGACY_ENEMY_PROFILES = Object.fromEntries(
-  KINDS.map(kind => [kind, ENEMY_CONFIGS[LEGACY_ENEMY_TYPES[kind]]])
-) as Record<VirusStyle, EnemyConfig>;
 
 function getKind(type: ObjectType): VirusStyle | undefined {
   switch (type) {
@@ -194,10 +181,6 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         // Keep that arch rigid so its visual opening cannot pulse into the runner.
         const isSlideArch = kind === 'slide';
         const phase = obj.id.length * 0.23 + obj.position[2] * 0.31;
-        const legacyProfile = LEGACY_ENEMY_PROFILES[kind];
-        const legacyPulseAmount = Math.min(0.025, Math.max(0, legacyProfile.pulseScale - 1));
-        const legacyPulse = isSlideArch || motion.matches || legacyProfile.pulseSpeed <= 0
-          ? 1 : 1 + Math.sin(time * legacyProfile.pulseSpeed + phase) * legacyPulseAmount;
         const breath = isSlideArch ? 1 : hazardBreath(kind, time, obj.id.length * .23 + obj.position[2] * .31, motion.matches);
         // The blue model has legs reaching the floor; give its raised body extra
         // art-only height so the central tunnel clears the sliding runner safely.
@@ -209,12 +192,13 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
           obj.position[1] + baseY + pose.y,
           z - style.halfDepth * (HAZARD_VISUAL_BULK.depth - 1)
         );
-        const squash = isSlideArch ? 1 : 1 + Math.sin(time * 2.15 + phase) * 0.018 * (motion.matches ? 0 : 1);
         const perspectiveScale = hazardVisualScale(z);
+        // Keep one coherent motion source per axis: authored hazard pose plus
+        // restrained breathing. Remove stacked legacy pulse and secondary squash.
         dummy.scale.set(
-          width * HAZARD_VISUAL_BULK.width * squash * pose.scaleX * perspectiveScale * legacyPulse,
-          visualHeight * breath * pose.scaleY / squash * perspectiveScale * legacyPulse,
-          style.halfDepth * 2 * HAZARD_VISUAL_BULK.depth * squash * pose.scaleZ * perspectiveScale * legacyPulse
+          width * HAZARD_VISUAL_BULK.width * pose.scaleX * perspectiveScale,
+          visualHeight * breath * pose.scaleY * perspectiveScale,
+          style.halfDepth * 2 * HAZARD_VISUAL_BULK.depth * pose.scaleZ * perspectiveScale
         );
         dummy.rotation.set(pose.rotationX, pose.rotationY, pose.rotationZ);
         dummy.updateMatrix();
