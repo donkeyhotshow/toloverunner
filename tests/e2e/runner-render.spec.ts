@@ -47,7 +47,10 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
       visible: egg.visible && Math.abs(projection.x) < 1 && Math.abs(projection.y) < 1 && projection.z < 1,
       virusCounts: ['jump', 'slide', 'dodge', 'weak'].map(kind => (scene.getObjectByName(`ComicVirus-${kind}`) as InstancedMesh | undefined)?.count ?? 0),
       cueCounts: ['jump', 'slide', 'dodge', 'weak'].map(kind => (scene.getObjectByName(`VirusRoadCue-${kind}`) as InstancedMesh | undefined)?.count ?? 0),
-      texture: Boolean((scene.getObjectByName('RunnerTissueTunnel') as Mesh<never, ShaderMaterial> | undefined)?.material?.fragmentShader.includes('stipple')),
+      tissueShading: (() => {
+        const shader = (scene.getObjectByName('RunnerTissueTunnel') as Mesh<never, ShaderMaterial> | undefined)?.material?.fragmentShader ?? '';
+        return shader.includes('broadTissue') && shader.includes('softVein') && !shader.includes('stipple');
+      })(),
     };
   });
   await expect.poll(async () => (await organicScene())?.virusCounts[0]).toBeGreaterThan(0);
@@ -65,7 +68,7 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
   const opening = (await organicScene())!;
   expect(opening.visible).toBe(true);
   expect(opening.cueCounts).toEqual(opening.virusCounts);
-  expect(opening.texture).toBe(true);
+  expect(opening.tissueShading).toBe(true);
   expect(opening.eggCorona).toBe(true);
   expect(opening.scenery.every(batch => batch.count > 0 && batch.outsideRoad)).toBe(true);
   expect(opening.eggZ).toBeLessThan(-80);
