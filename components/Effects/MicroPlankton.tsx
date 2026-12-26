@@ -3,6 +3,7 @@ import { InstancedMesh, Object3D, MeshBasicMaterial, AdditiveBlending, SphereGeo
 import { useFrame } from '@react-three/fiber';
 import { useStore } from '../../store';
 import { useBiomeTransition } from '../../hooks/useBiomeManager';
+import { getPerformanceManager } from '../../infrastructure/performance/PerformanceManager';
 
 const COUNT = 500;
 const RANGE_Z = 150;
@@ -60,8 +61,12 @@ export const MicroPlankton: React.FC = () => {
         material.color.lerp(colors.accent, 0.05);
 
         const particles = particlesRef.current;
+        // Ambient plankton is decorative: follow the active quality preset instead
+        // of updating all 500 instances on every mobile frame.
+        const activeCount = Math.min(COUNT, getPerformanceManager().getQualitySettings().particleCount);
+        if (meshRef.current.count !== activeCount) meshRef.current.count = activeCount;
         // for-loop avoids closure allocation per iteration
-        for (let i = 0; i < COUNT; i++) {
+        for (let i = 0; i < activeCount; i++) {
             const p = particles[i];
             if (!p) continue;
 
