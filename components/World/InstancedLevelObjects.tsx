@@ -228,6 +228,7 @@ export const InstancedLevelObjects: React.FC<{
                 _dummy.position.set(curve.x + obj.position[0], obj.position[1] + (obj.type === ObjectType.COIN ? .16 : .43), worldZ + lifecycle.output.depth);
                 const phase = lifecycle.state.elapsed * 3.6 + lifecycle.state.seed + obj.position[2] * 0.08;
                 const pulse = (1.0 + Math.sin(phase) * 0.09) * lifecycle.output.squash * lifecycle.output.opacity;
+                const coinPulse = (1.0 + Math.sin(phase) * 0.045) * lifecycle.output.squash * lifecycle.output.opacity;
                 _dummy.position.y += lifecycle.output.bob + Math.sin(phase * 0.72) * (obj.type === ObjectType.COIN ? 0.035 : 0.085);
                 _dummy.scale.setScalar(pulse);
                 _dummy.rotation.set(0, lifecycle.output.spin + curve.rotY, 0);
@@ -238,11 +239,11 @@ export const InstancedLevelObjects: React.FC<{
                     _dummy.rotation.y = lifecycle.output.spin + obj.position[2] * .075;
                     _dummy.rotation.x = Math.sin(phase * 0.5) * 0.055;
                     _dummy.rotation.z = .08;
-                    _dummy.position.y += Math.sin(lifecycle.state.elapsed * 3.1 + lifecycle.state.seed + obj.position[2] * .24) * .072;
+                    _dummy.position.y += Math.sin(lifecycle.state.elapsed * 2.2 + lifecycle.state.seed + obj.position[2] * .24) * .035;
                     // Visual-only perspective + lateral edge cap; collision radius and pickup collection remain unchanged.
                     const coinSize = coinPerspectiveScale(worldZ, obj.position[0]);
                     // Keep the coin's face readable while applying a restrained vertical squash/stretch.
-                    _dummy.scale.set(coinSize * pulse, coinSize * pulse * (0.82 + lifecycle.output.squash * 0.18), coinSize * pulse);
+                    _dummy.scale.set(coinSize * coinPulse, coinSize * coinPulse * (0.9 + lifecycle.output.squash * 0.1), coinSize * coinPulse);
                     _dummy.updateMatrix();
                     coinMeshRef.current?.setMatrixAt(coinCount++, _dummy.matrix);
                 } else if (obj.type === ObjectType.GENE || obj.type === ObjectType.DNA_HELIX) {
