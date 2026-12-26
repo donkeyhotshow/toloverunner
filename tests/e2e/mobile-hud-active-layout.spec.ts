@@ -15,6 +15,17 @@ test('active mobile HUD keeps score, finish progress and pause control in separa
     await expect(page.getByTestId('pause-button')).toBeVisible();
     await expect(page.getByTestId('health')).toBeVisible();
 
+    // Tutorial feedback is anchored opposite the dash control, never over the runner.
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('tolove:tutorial-hint', { detail: { action: 'jump' } })));
+    const tutorial = page.getByTestId('runner-tutorial-hint');
+    await expect(tutorial).toBeVisible();
+    const [tutorialBox, dashBox] = await Promise.all([
+      tutorial.boundingBox(),
+      page.getByTestId('dash-button').boundingBox(),
+    ]);
+    expect(tutorialBox && dashBox).toBeTruthy();
+    expect(tutorialBox!.right).toBeLessThan(dashBox!.x);
+
     const boxes = await Promise.all([
       page.getByTestId('score').boundingBox(),
       page.getByRole('progressbar', { name: 'Дистанція до фінішу' }).boundingBox(),
