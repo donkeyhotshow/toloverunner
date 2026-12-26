@@ -47,9 +47,21 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
       visible: egg.visible && Math.abs(projection.x) < 1 && Math.abs(projection.y) < 1 && projection.z < 1,
       virusCounts: ['jump', 'slide', 'dodge', 'weak'].map(kind => (scene.getObjectByName(`ComicVirus-${kind}`) as InstancedMesh | undefined)?.count ?? 0),
       cueCounts: ['jump', 'slide', 'dodge', 'weak'].map(kind => (scene.getObjectByName(`VirusRoadCue-${kind}`) as InstancedMesh | undefined)?.count ?? 0),
-      tissueShading: (() => {
-        const shader = (scene.getObjectByName('RunnerTissueTunnel') as Mesh<never, ShaderMaterial> | undefined)?.material?.fragmentShader ?? '';
-        return shader.includes('foldPhase') && shader.includes('foldHighlight') && shader.includes('veinLine') && !shader.includes('stipple');
+      tissueShaderDebug: (() => {
+        const tunnel = scene.getObjectByName('RunnerTissueTunnel') as Mesh | undefined;
+        const material = tunnel?.material;
+        const materials = Array.isArray(material) ? material : material ? [material] : [];
+        const shaders = materials.map(item => (item as ShaderMaterial).fragmentShader ?? '');
+        const shader = shaders.join('\\n');
+        return {
+          found: Boolean(tunnel),
+          materialTypes: materials.map(item => item.type),
+          shaderLengths: shaders.map(item => item.length),
+          hasFoldPhase: shader.includes('foldPhase'),
+          hasFoldHighlight: shader.includes('foldHighlight'),
+          hasVeinLine: shader.includes('veinLine'),
+          hasStipple: shader.includes('stipple'),
+        };
       })(),
     };
   });
@@ -68,7 +80,13 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
   const opening = (await organicScene())!;
   expect(opening.visible).toBe(true);
   expect(opening.cueCounts).toEqual(opening.virusCounts);
-  expect(opening.tissueShading).toBe(true);
+  expect(opening.tissueShaderDebug).toMatchObject({
+    found: true,
+    hasFoldPhase: true,
+    hasFoldHighlight: true,
+    hasVeinLine: true,
+    hasStipple: false,
+  });
   expect(opening.eggCorona).toBe(true);
   expect(opening.scenery.every(batch => batch.count > 0 && batch.outsideRoad)).toBe(true);
   expect(opening.eggZ).toBeLessThan(-80);
