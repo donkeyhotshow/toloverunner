@@ -60,6 +60,27 @@ describe('CollisionSystem', () => {
     expect(result.hit).toBe(false);
   });
 
+  it('collects authored high pickups during a jump and low pickups during a slide', () => {
+    const highPickup: GameObject = {
+      id: 'high-pickup',
+      type: ObjectType.COIN,
+      position: [0, 1.18, 0],
+      active: true
+    };
+    const lowPickup: GameObject = {
+      id: 'low-pickup',
+      type: ObjectType.COIN,
+      position: [0, 0.38, 0],
+      active: true
+    };
+
+    const system = new CollisionSystem();
+    const highResult = system.checkSimple(0, 1.5, [highPickup], 0, 0, false, false);
+    const lowResult = system.checkSimple(0, 0, [lowPickup], 0, 0, false, true);
+    expect(highResult.pickupObjects?.map(item => item.id)).toEqual(['high-pickup']);
+    expect(lowResult.pickupObjects?.map(item => item.id)).toEqual(['low-pickup']);
+  });
+
   it('detects pickup collisions', () => {
     const pickup: GameObject = {
       id: 'pickup',
