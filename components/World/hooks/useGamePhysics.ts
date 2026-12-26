@@ -379,17 +379,17 @@ export const useGamePhysics = () => {
                     );
                     finalPlayer.applyRecoil(recoilDir);
 
-                    eventBus.emit('system:screen-shake', { intensity: 0.3, duration: 0.3 });
+                    eventBus.emit('system:screen-shake', { intensity: 0.18, duration: 0.18 });
 
-                    eventBus.emit('system:play-sound', { sound: 'enemy-hit', volume: 0.8 });
+                    eventBus.emit('system:play-sound', { sound: 'enemy-hit', volume: 0.65 });
 
                     eventBus.emit('player:hit-vfx', { position: [pos.x, pos.y, pos.z] });
 
                     eventBus.emit('particle:burst', {
                             position: [obj.position[0], obj.position[1], obj.position[2] + totalDistanceRef.current],
-                            color: '#FF4444',
+                            color: '#FF5555',
                             type: 'hit',
-                            count: 40
+                            count: 8
                         });
                 } else {
                     // Блок щитом/бессмертием: мягкий эффект без удара по игроку
@@ -397,7 +397,7 @@ export const useGamePhysics = () => {
                             position: [obj.position[0], obj.position[1], obj.position[2] + totalDistanceRef.current],
                             color: '#66CCFF',
                             type: 'powerup',
-                            count: 20
+                            count: 8
                         });
                     eventBus.emit('system:play-sound', { sound: 'shield', volume: 0.9 });
                 }
@@ -427,7 +427,7 @@ export const useGamePhysics = () => {
                             position: [obj.position[0], obj.position[1], obj.position[2] + totalDistanceRef.current],
                             color: '#40E0D0',
                             type: 'powerup',
-                            count: 4
+                            count: 0
                         });
                     eventBus.emit('particle:burst', {
                         position: [obj.position[0], obj.position[1] + 0.16, obj.position[2] + totalDistanceRef.current],
