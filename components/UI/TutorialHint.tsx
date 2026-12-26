@@ -88,7 +88,7 @@ export const TutorialHint: React.FC = () => {
   return (
     <div
       role="status"
-      aria-live="assertive"
+      aria-live="polite"
       data-testid="runner-tutorial-hint"
       data-action={action}
       data-success={success ? 'true' : 'false'}
@@ -96,15 +96,15 @@ export const TutorialHint: React.FC = () => {
         position: 'absolute',
         zIndex: 120,
         left: '50%',
-        bottom: 'max(22px, env(safe-area-inset-bottom))',
+        bottom: 'max(84px, calc(env(safe-area-inset-bottom, 0px) + 84px))',
         transform: 'translateX(-50%)',
-        width: '52px',
-        height: '52px',
+        width: 'min(236px, calc(100vw - 32px))',
+        minHeight: '64px',
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'center',
-        gap: 0,
-        padding: '2px',
+        justifyContent: 'flex-start',
+        gap: '10px',
+        padding: '8px 12px',
         border: '2px solid #21142c',
         borderRadius: 16,
         background: success ? '#d8ff7a' : '#fff3cf',
@@ -131,9 +131,9 @@ export const TutorialHint: React.FC = () => {
         style={{
           display: 'grid',
           placeItems: 'center',
-          width: 44,
-          height: 44,
-          flex: '0 0 44px',
+          width: 42,
+          height: 42,
+          flex: '0 0 42px',
           borderRadius: 12,
           background: '#21142c',
           color: '#fff3cf',
@@ -145,11 +145,11 @@ export const TutorialHint: React.FC = () => {
       >
         {success ? '✓' : copy.symbol}
       </span>
-      <span style={{ display: 'none', gap: 3 }}>
-        <strong style={{ fontSize: 15, lineHeight: 1.1, letterSpacing: '.04em' }}>
+      <span style={{ display: 'flex', minWidth: 0, flexDirection: 'column', alignItems: 'flex-start', gap: 3, textAlign: 'left' }}>
+        <strong data-testid="runner-tutorial-title" style={{ fontSize: 14, lineHeight: 1.1, letterSpacing: '.035em' }}>
           {success ? 'ЧУДОВО!' : copy.title}
         </strong>
-        <span style={{ fontSize: 13, fontWeight: 700, opacity: .82 }}>
+        <span data-testid="runner-tutorial-instruction" style={{ fontSize: 12, lineHeight: 1.2, fontWeight: 700, opacity: .86 }}>
           {success ? 'Так тримати' : copy.hint}
         </span>
       </span>
