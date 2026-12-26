@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BiomeType } from '../../../types';
-import { BIOME_COLOR_TARGETS } from '../../../core/visual/legacyBiomePaletteBridge';
+import { BIOME_COLOR_TARGETS, TUNNEL_HAZE_HEX, blendTowardTunnelHaze } from '../../../core/visual/legacyBiomePaletteBridge';
 import {
   FALLOPIAN_TUBE_PALETTE,
   UTERINE_CHAMBER_PALETTE,
@@ -24,5 +24,15 @@ describe('legacy biome palette bridge', () => {
       expect(target.fog).toMatch(/^#[0-9A-F]{6}$/i);
       expect(target.light).toMatch(/^#[0-9A-F]{6}$/i);
     }
+  });
+
+  it('keeps scene fog close to the tunnel haze so the tunnel end never shows a red disc', () => {
+    const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    const haze = rgb(TUNNEL_HAZE_HEX);
+    for (const [biome, target] of Object.entries(BIOME_COLOR_TARGETS)) {
+      const fog = rgb(target.fog);
+      expect(Math.max(...fog.map((c, i) => Math.abs(c - haze[i]!))), biome).toBeLessThanOrEqual(40);
+    }
+    expect(blendTowardTunnelHaze('#3D0000')).not.toBe('#3D0000');
   });
 });
