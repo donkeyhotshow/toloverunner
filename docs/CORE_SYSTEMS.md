@@ -205,7 +205,6 @@ saveManager.save({ genesCollected: 100 }, true);
 // Обновление частей
 saveManager.updateStats({ bestScore: 5000 });
 saveManager.updateUpgrades({ hasDoubleJump: true });
-saveManager.updatePreferences({ language: 'ru' });
 
 // Экспорт/импорт для бэкапа
 const backup = saveManager.export();
