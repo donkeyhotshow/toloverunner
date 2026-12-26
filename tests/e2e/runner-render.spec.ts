@@ -54,7 +54,7 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
         const shaders = materials.map(item => (item as ShaderMaterial).fragmentShader ?? '');
         const shader = shaders.join('\\n');
         // Ignore comments: the shader documents the removed stipple effect in prose.
-        const shaderCode = shader.replace(/\\/\\*[\\s\\S]*?\\*\\/|\\/\\/.*$/gm, '');
+        const shaderCode = shader.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
         return {
           found: Boolean(tunnel),
           materialTypes: materials.map(item => item.type),
