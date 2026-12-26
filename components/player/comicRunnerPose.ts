@@ -32,12 +32,12 @@ export function writeComicRunnerPose(beat: ComicBeat, time: number, output: Comi
     const compression = Math.max(0, Math.sin(Math.min(1, t * 3) * Math.PI));
     const fear = beat === 'fear' ? pulse : 0;
     const nearMiss = beat === 'nearMiss' ? pulse : 0;
-    output.lift = 0.19 * pulse + 0.07 * fear - 0.07 * flat;
+    output.lift = 0.19 * pulse + 0.035 * fear - 0.07 * flat;
     output.z = 0.24 * pulse + 0.12 * flat;
-    output.pitch = 0.33 * pulse + 0.08 * fear - 0.15 * flat;
-    output.roll = 0.32 * spring + 0.22 * fear + 0.28 * flat + 0.12 * nearMiss;
-    output.xScale = 1 + 0.32 * compression + 0.14 * fear + 0.26 * flat;
-    output.yScale = 1 - 0.31 * compression - 0.18 * fear - 0.54 * flat;
+    output.pitch = 0.33 * pulse + 0.04 * fear - 0.15 * flat;
+    output.roll = 0.32 * spring + 0.1 * fear + 0.08 * nearMiss + 0.28 * flat;
+    output.xScale = 1 + 0.32 * compression + 0.07 * fear + 0.26 * flat;
+    output.yScale = 1 - 0.31 * compression - 0.09 * fear - 0.54 * flat;
 }
 
 export function comicRunnerPose(beat: ComicBeat, time: number): ComicRunnerPose {
