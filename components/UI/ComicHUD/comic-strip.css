@@ -8,7 +8,7 @@
 }
 .strip-hud {
   position: absolute;
-  top: max(10px, env(safe-area-inset-top));
+  top: max(16px, calc(env(safe-area-inset-top, 0px) + 12px));
   left: max(10px, env(safe-area-inset-left));
   right: max(10px, env(safe-area-inset-right));
   display: grid;
