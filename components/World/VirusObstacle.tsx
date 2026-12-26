@@ -235,7 +235,7 @@ export const VirusObstacles: React.FC<VirusObstaclesProps> = React.memo(({ objec
                 }
 
                 // 🌊 FLOATING ANIMATION (position follows curve)
-                const floatOffset = Math.sin(time * 1.15 + i * 0.5) * 0.16; // 🐌 MEASURED: speed 1.8 -> 1.0
+                const floatOffset = Math.sin(time * 0.85 + i * 0.5) * 0.07; // 🐌 MEASURED: speed 1.8 -> 1.0
                 const baseLocalY = (obj.position && obj.position[1]) ? obj.position[1] : 0;
                 // Position on X follows curve.x + local X offset
                 const virusX = curve.x + (obj.position ? obj.position[0] : 0);
@@ -243,13 +243,13 @@ export const VirusObstacles: React.FC<VirusObstaclesProps> = React.memo(({ objec
                 const virusY = curve.y + baseLocalY + 0.8 + floatOffset;
 
                 // Scale & Rotation - MEASURED BREATHING
-                const breathingScale = 1.0 + Math.sin(time * 1.35 + i * 0.73) * 0.12; // 🐌 MEASURED: freq 2.5 -> 1.2
+                const breathingScale = 1.0 + Math.sin(time * 0.95 + i * 0.73) * 0.045; // 🐌 MEASURED: freq 2.5 -> 1.2
                 const s = breathingScale * 0.35 * spawnScale; 
 
                 // Rotations
-                const rotX = Math.sin(time * 0.5 + i) * 0.1;
-                const rotY = -Math.PI / 2 + Math.sin(time * 0.3) * 0.2;
-                const rotZ = Math.cos(time * 0.4 + i) * 0.1;
+                const rotX = Math.sin(time * 0.35 + i) * 0.045;
+                const rotY = -Math.PI / 2 + Math.sin(time * 0.22) * 0.07;
+                const rotZ = Math.cos(time * 0.28 + i) * 0.045;
 
                 // 🎭 REACTIVITY: FOLLOW PLAYER (Eyes track player X)
                 const distToPlayer = Math.abs(worldZ - 0);
