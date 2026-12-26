@@ -60,7 +60,7 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     await expect(scorePanel.getByTestId('score-multiplier')).toBeVisible();
     await expect(magnet).toBeVisible();
     await expect(speed).toBeVisible();
-    expect(await page.getByTestId('powerup-stack').evaluate(e => getComputedStyle(e).gap)).toBe('6px');
+    expect(await page.getByTestId('powerup-stack').evaluate(e => getComputedStyle(e).gap)).toBe('5px');
     // Measure layout after the entrance transform completes; boundingBox includes
     // active CSS transforms and otherwise reports a transient visual gap.
     await Promise.all([shield, magnet, speed].map(locator => locator.evaluate(async element => {
