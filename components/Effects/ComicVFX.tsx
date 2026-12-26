@@ -27,6 +27,7 @@ export const ComicVFX: React.FC = () => {
     const [effects, setEffects] = useState<ComicEffect[]>([]);
     const nextId = useRef(0);
     const timersRef = useRef<Map<string, number>>(new Map());
+    const isCoarsePointer = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 
     const spawnEffect = (
         type: ComicEffect['type'],
@@ -43,6 +44,8 @@ export const ComicVFX: React.FC = () => {
     };
 
     useEffect(() => {
+        // Keep world-anchored comic labels off touch screens; the HUD owns compact feedback.
+        if (isCoarsePointer) return;
         const unsubHit = eventBus.on('player:hit-vfx', ({ position }) => {
             spawnEffect('hit', [position[0], position[1] + 5, position[2]], 1000);
         });
@@ -62,7 +65,9 @@ export const ComicVFX: React.FC = () => {
             timersRef.current.clear();
         };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [isCoarsePointer]);
+
+    if (isCoarsePointer) return null;
 
     return (
         <group>
