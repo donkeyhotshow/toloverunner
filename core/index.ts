@@ -52,17 +52,6 @@ export {
     type GestureSettings
 } from './input/GestureManager';
 
-// Enemy Pool System
-export {
-    enemyPool,
-    type EnemyType,
-    type EnemyBehavior,
-    type EnemyState,
-    type EnemyTypeConfig,
-    type SpawnZone,
-    type EnemyPoolStats
-} from './enemies/EnemyPoolManager';
-
 // Game Loop — fixed-timestep accumulator (deterministic, FPS-independent)
 export { GameLoop, FIXED_DT, MAX_STEPS } from './gameLoop';
 
