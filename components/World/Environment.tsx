@@ -4,6 +4,7 @@ import { MicroPlankton } from '../Effects/MicroPlankton';
 import { useStore } from '../../store';
 import { useBiomeTransition } from '../../hooks/useBiomeManager';
 import { useFrame } from '@react-three/fiber';
+import { blendTowardTunnelHaze } from '../../core/visual/legacyBiomePaletteBridge';
 import type { AmbientLight, PointLight, DirectionalLight } from 'three';
 
 /**
@@ -61,7 +62,8 @@ export const Environment: React.FC = () => {
   return (
     <>
       <fogExp2 attach="fog" color={colors.fog} density={fogDensityRef.current} />
-      <color attach="background" args={[colors.fog]} />
+      {/* Background shows through the open far end of the tunnel: it must match the tunnel haze, not the raw biome fog, or a dark-red disc appears around the horizon. */}
+      <color attach="background" args={[blendTowardTunnelHaze('#' + colors.fog.getHexString())]} />
 
       <MicroPlankton />
 

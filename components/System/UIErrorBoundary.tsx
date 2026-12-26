@@ -96,12 +96,14 @@ export class UIErrorBoundary extends React.Component<Props, State> {
                                 <Download className="mr-2 w-4 h-4" /> Зберегти звіт
                             </button>
 
-                            <button
-                                onClick={() => downloadRawDebugData(this.state.error)}
-                                className="w-full py-3 bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold rounded-xl flex items-center justify-center transition-colors border border-white/5"
-                            >
-                                <FileJson className="mr-2 w-4 h-4" /> Зберегти звіт зі скриншотами
-                            </button>
+                            {(import.meta.env.DEV || new URLSearchParams(window.location.search).get('debug') === '1') && (
+                                <button
+                                    onClick={() => downloadRawDebugData(this.state.error)}
+                                    className="w-full py-3 bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold rounded-xl flex items-center justify-center transition-colors border border-white/5"
+                                >
+                                    <FileJson className="mr-2 w-4 h-4" /> Зберегти звіт зі скриншотами
+                                </button>
+                            )}
                         </div>
                     </div>
                 </div>

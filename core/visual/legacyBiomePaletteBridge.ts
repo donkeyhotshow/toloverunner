@@ -13,6 +13,18 @@ import {
   BLOODSTREAM_RUSH_PALETTE,
 } from '../../src/biomes/palette';
 
+/** Tunnel wall far-haze colour (ParallaxTunnel `uColorGroove`). Scene fog/background must converge to it,
+ * otherwise the tunnel mouth shows a hard dark-red disc against the purple walls. */
+export const TUNNEL_HAZE_HEX = '#29152B';
+const HAZE_PULL = 0.78;
+
+export function blendTowardTunnelHaze(hex: string, amount = HAZE_PULL): string {
+  const parse = (value: string) => [1, 3, 5].map(i => parseInt(value.slice(i, i + 2), 16));
+  const from = parse(hex);
+  const to = parse(TUNNEL_HAZE_HEX);
+  return '#' + from.map((c, i) => Math.round(c + (to[i]! - c) * amount).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
 export interface BiomeColorTarget {
   primary: string;
   secondary: string;
