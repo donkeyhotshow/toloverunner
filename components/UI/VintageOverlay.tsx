@@ -11,7 +11,7 @@ export const VintageOverlay: React.FC = () => {
     if (typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches) return null;
 
     return (
-        <div className="fixed inset-0 pointer-events-none overflow-hidden opacity-30 select-none" style={{ zIndex: UI_LAYERS.VINTAGE }}>
+        <div data-testid="vintage-overlay" className="fixed inset-0 pointer-events-none overflow-hidden opacity-30 select-none" style={{ zIndex: UI_LAYERS.VINTAGE }}>
             {/* Ben-Day Dots / Halftone Screen - REDUCED OPACITY */}
             <div
                 className="absolute inset-0"
