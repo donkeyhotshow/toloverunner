@@ -8,7 +8,7 @@ test.use({
 });
 
 test('3D asset inspector supports mobile, asset selection, camera presets and reduced motion', async ({ page }, info) => {
-  await page.goto('/?room=assets', { waitUntil: 'domcontentloaded' });
+  await page.goto('/?room=assets&debug=1', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: '3D Asset Inspector' })).toBeVisible({ timeout: 20000 });
   await expect(page.getByTestId('asset-inspector-room')).toBeVisible();
   await expect(page.locator('canvas').first()).toBeVisible();
