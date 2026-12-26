@@ -47,7 +47,7 @@ export const BIOME_COLOR_TARGETS = Object.fromEntries(
       primary: palette.primary,
       secondary: palette.background,
       accent: palette.accent,
-      fog: blendTowardTunnelHaze(palette.fog),
+      fog: palette.fog,
       light: palette.emissive,
     } : {
       primary: config.color,
