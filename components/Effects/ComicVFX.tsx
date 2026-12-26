@@ -44,14 +44,14 @@ export const ComicVFX: React.FC = () => {
 
     useEffect(() => {
         const unsubHit = eventBus.on('player:hit-vfx', ({ position }) => {
-            spawnEffect('hit', [position[0], position[1] + 5, position[2]], 1000);
+            spawnEffect('hit', [position[0], position[1] + 2.4, position[2]], 620);
         });
         const unsubCollect = eventBus.on('player:collect-strong', ({ position }) => {
-            spawnEffect('collect', [position[0], position[1] + 5, position[2]], 800);
+            spawnEffect('collect', [position[0], position[1] + 2.8, position[2]], 420);
         });
         const unsubGraze = eventBus.on('player:graze', () => {
             const position = useStore.getState().localPlayerState.position;
-            spawnEffect('graze', [position[0], position[1] + 5, position[2]], 600);
+            spawnEffect('graze', [position[0], position[1] + 2.8, position[2]], 420);
         });
 
         return () => {
@@ -91,18 +91,18 @@ const ComicEffectSprite: React.FC<{ effect: ComicEffect }> = ({ effect }) => {
             <div
                 className="comic-vfx"
                 style={{
-                    fontSize: `clamp(22px, 5vw, ${Math.round(config.size * 0.7)}px)`,
+                    fontSize: `clamp(18px, 4vw, ${Math.round(config.size * 0.52)}px)`,
                     color: config.color,
                     fontFamily: 'Fredoka One, system-ui, sans-serif',
                     fontWeight: 900,
                     lineHeight: 0.95,
                     whiteSpace: 'nowrap',
-                    padding: '0.1em 0.24em 0.14em',
+                    padding: '0.08em 0.18em 0.1em',
                     border: '2px solid #160D1B',
                     borderRadius: '0.16em 0.24em 0.12em 0.2em',
-                    background: 'rgba(255, 249, 234, 0.96)',
-                    boxShadow: '3px 3px 0 rgba(22,13,27,.82), inset 0 1px 0 rgba(255,255,255,.72)',
-                    textShadow: `-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 6px ${config.glowColor}`,
+                    background: 'rgba(255, 249, 234, 0.88)',
+                    boxShadow: '2px 2px 0 rgba(22,13,27,.72)',
+                    textShadow: `-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000`,
                     WebkitTextStroke: '1px #160D1B',
                     paintOrder: 'stroke fill',
                     letterSpacing: '0.035em',
@@ -119,7 +119,7 @@ const ComicEffectSprite: React.FC<{ effect: ComicEffect }> = ({ effect }) => {
                     top: '-20px',
                     left: '50%',
                     transform: 'translateX(-50%)',
-                    fontSize: '24px',
+                    fontSize: '16px',
                     animation: `comicVfxFade ${durationSec}s ease-out forwards`,
                 }}>
                     ✨⭐✨
@@ -151,21 +151,21 @@ function getEffectConfig(type: ComicEffect['type']) {
         case 'hit':
             return {
                 text: 'BAM!',
-                size: 80,
+                size: 58,
                 color: '#8B2323', // MATTE Dark Red
                 glowColor: '#8B4513' // MATTE Brown
             };
         case 'collect':
             return {
                 text: 'POW!',
-                size: 60,
+                size: 42,
                 color: '#DAA520', // MATTE Goldenrod
                 glowColor: '#8B4513' // MATTE Brown
             };
         case 'graze':
             return {
                 text: 'ШУХ!',
-                size: 55,
+                size: 40,
                 color: '#556B2F', // MATTE Olive
                 glowColor: '#8B4513' // MATTE Brown
             };
