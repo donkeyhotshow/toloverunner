@@ -103,8 +103,8 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
 
           // Keep detail broad and low contrast; no periodic rib, ring or dot grid.
           float closeDetail = 1.0 - smoothstep(14.0, 54.0, vViewDepth);
-          float mottling = sin(vAngle * 7.0 + sin(uv.y * 8.0) * 0.5) * cos(uv.y * 11.0);
-          baseColor = mix(baseColor, uColorFlesh * 1.08, smoothstep(0.25, 0.8, mottling) * closeDetail * 0.10);
+          float mottling = sin(vAngle * 3.0 + sin(uv.y * 3.0) * 0.25) * cos(uv.y * 4.0);
+          baseColor = mix(baseColor, uColorFlesh * 1.04, smoothstep(0.25, 0.8, mottling) * closeDetail * 0.035);
 
           float haze = smoothstep(112.0, 260.0, vViewDepth);
           gl_FragColor = vec4(baseColor, 1.0);
