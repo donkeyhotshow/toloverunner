@@ -61,6 +61,13 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
   await expect.poll(async () => (await state(page)).distance, { timeout: 90000, intervals: [100, 250, 500] }).toBeGreaterThan(86);
   await expect(page.getByTestId('runner-tutorial-hint')).toBeVisible({ timeout: 5000 });
   await expect(page.getByTestId('runner-tutorial-hint')).toHaveAttribute('data-action', /^(jump|slide|dodge)$/);
+  await expect(page.getByTestId('runner-tutorial-title')).toBeVisible();
+  await expect(page.getByTestId('runner-tutorial-instruction')).toBeVisible();
+  const tutorialCard = await page.getByTestId('runner-tutorial-hint').boundingBox();
+  expect(tutorialCard).not.toBeNull();
+  expect(tutorialCard!.x).toBeGreaterThanOrEqual(0);
+  expect(tutorialCard!.x + tutorialCard!.width).toBeLessThanOrEqual(390);
+  expect(tutorialCard!.width).toBeLessThanOrEqual(236);
 
   // CameraController completes its first chase-frame update asynchronously
   // after the PLAYING transition. The landmark must then be inside the view.
