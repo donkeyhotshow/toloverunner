@@ -91,23 +91,19 @@ const ComicEffectSprite: React.FC<{ effect: ComicEffect }> = ({ effect }) => {
             <div
                 className="comic-vfx"
                 style={{
-                    fontSize: `${config.size}px`,
+                    fontSize: `clamp(22px, 5vw, ${Math.round(config.size * 0.7)}px)`,
                     color: config.color,
                     fontFamily: 'Fredoka One, system-ui, sans-serif',
                     fontWeight: 900,
                     lineHeight: 0.95,
                     whiteSpace: 'nowrap',
-                    padding: '0.12em 0.3em 0.18em',
-                    border: '3px solid #160D1B',
+                    padding: '0.1em 0.24em 0.14em',
+                    border: '2px solid #160D1B',
                     borderRadius: '0.16em 0.24em 0.12em 0.2em',
                     background: 'rgba(255, 249, 234, 0.96)',
-                    boxShadow: '5px 5px 0 rgba(22,13,27,.88), inset 0 2px 0 rgba(255,255,255,.72)',
-                    textShadow: `-3px -3px 0 #000,  
-                                 3px -3px 0 #000,
-                                -3px  3px 0 #000,
-                                 3px  3px 0 #000,
-                                 0px 0px 10px ${config.glowColor}`,
-                    WebkitTextStroke: '1.5px #160D1B',
+                    boxShadow: '3px 3px 0 rgba(22,13,27,.82), inset 0 1px 0 rgba(255,255,255,.72)',
+                    textShadow: `-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 6px ${config.glowColor}`,
+                    WebkitTextStroke: '1px #160D1B',
                     paintOrder: 'stroke fill',
                     letterSpacing: '0.035em',
                     animation: `comicVfxPop ${durationSec}s cubic-bezier(0.175,0.885,0.32,1.275) forwards`,
@@ -123,7 +119,7 @@ const ComicEffectSprite: React.FC<{ effect: ComicEffect }> = ({ effect }) => {
                     top: '-20px',
                     left: '50%',
                     transform: 'translateX(-50%)',
-                    fontSize: '40px',
+                    fontSize: '24px',
                     animation: `comicVfxFade ${durationSec}s ease-out forwards`,
                 }}>
                     ✨⭐✨
