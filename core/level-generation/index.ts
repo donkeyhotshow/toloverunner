@@ -54,13 +54,8 @@ export type { DifficultyParams, DifficultyResult } from './DifficultyProgression
 export { PLAYER_PHYSICS, PhysicsPassabilityValidator } from './PhysicsPassability';
 export type { PassabilityResult, PassabilityIssue } from './PhysicsPassability';
 
-// Головний генератор
-export { LevelGenerator } from './LevelGenerator';
-export type { ChunkGenerationResult } from './LevelGenerator';
-
 import { LevelSeedManager } from './LevelSeedSystem';
 import { LevelDifficulty, SeededRNG } from './LevelSeedSystem';
-import { LevelGenerator } from './LevelGenerator';
 import { DifficultyProgression } from './DifficultyProgression';
 import { RouteMarker } from './RouteMarker';
 import { ObstacleSequenceGenerator } from './ObstacleSequences';
@@ -70,7 +65,6 @@ export default {
   LevelSeedManager,
   LevelDifficulty,
   SeededRNG,
-  LevelGenerator,
   DifficultyProgression,
   RouteMarker,
   ObstacleSequenceGenerator,

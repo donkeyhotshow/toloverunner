@@ -6,7 +6,6 @@ import { StateCreator } from 'zustand';
 import { GameState, NetworkSlice } from './storeTypes';
 import { SnapshotSystem } from '../infrastructure/network/SnapshotSystem';
 import { GhostSystem } from '../infrastructure/network/GhostSystem';
-import { TelemetryExporter } from '../infrastructure/network/TelemetryExporter';
 import { NetworkManager } from '../infrastructure/network/NetworkManager';
 import { NetworkMessageType, SnapshotPacket, NetworkPacket } from '../types';
 import { debugLog } from '../utils/debug';
@@ -15,7 +14,6 @@ export const createNetworkSlice: StateCreator<GameState, [], [], NetworkSlice> =
   const nm = NetworkManager.getInstance();
   const snapshotSystem = new SnapshotSystem();
   const ghostSystem = new GhostSystem();
-  void new TelemetryExporter(); // reserved for future telemetry export
 
   // Subscribe to network messages to update state
   nm.subscribe((packet: NetworkPacket) => {
