@@ -24,7 +24,7 @@ test('active mobile HUD keeps score, finish progress and pause control in separa
       page.getByTestId('dash-button').boundingBox(),
     ]);
     expect(tutorialBox && dashBox).toBeTruthy();
-    expect(tutorialBox!.right).toBeLessThan(dashBox!.x);
+    expect(tutorialBox!.x + tutorialBox!.width).toBeLessThan(dashBox!.x);
 
     const boxes = await Promise.all([
       page.getByTestId('score').boundingBox(),
