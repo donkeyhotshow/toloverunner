@@ -25,6 +25,7 @@ export const roadVertexShader = /* glsl */ `
 export const roadFragmentShader = /* glsl */ `
   uniform float uOffset;
   uniform float uLanes;
+  uniform float uDetail;
   uniform vec3 uColor1;
   uniform vec3 uColor2;
   uniform vec3 uAccent;
@@ -35,40 +36,41 @@ export const roadFragmentShader = /* glsl */ `
   varying float vViewDepth;
 
   void main() {
-    // A feature at stage coordinate q appears at z = distance - q, exactly
-    // like the coins and hazards. No seams or speed-dependent texture jumps.
     float track = uOffset - vWorldPos.z;
     float depthFade = smoothstep(2.0, 40.0, vViewDepth);
     float shoulder = smoothstep(0.31, 0.49, abs(vUv.x - 0.5));
     float panel = fract(track / 8.0);
     float panelShade = smoothstep(0.63, 0.67, panel) * (1.0 - smoothstep(0.95, 0.98, panel));
     vec3 ink = vec3(0.006, 0.005, 0.013);
-    // Darker, calmer substrate keeps hazards and pickups in the foreground.
+    // Dark, low-frequency substrate leaves visual priority to pickups and hazards.
     vec3 col = mix(uColor2, uColor1, 0.42 + panelShade * 0.16 + shoulder * 0.12) * 0.82;
     float membrane = 0.5 + 0.5 * cos(track * 1.45 + sin(vWorldPos.x * 2.7) * 1.1);
     col = mix(col, uColor2, membrane * 0.10);
-    // Fine fibers only beside the lanes; no false warnings or noisy center.
-    float fiberWave = abs(sin(vWorldPos.x * 21.0 + sin(track * 0.7) * 2.5));
-    float fibers = (1.0 - smoothstep(0.07, 0.23, fiberWave)) * (1.0 - smoothstep(10.0, 27.0, vViewDepth));
-    col = mix(col, uColor2 * 1.25, fibers * shoulder * 0.20);
-    // Removed repetitive halftone dots: retain only low-contrast tissue grain and lane guides.
-    // Repeating bio-organic floor engraving, anchored to world distance.
-    vec2 motif = vec2(vWorldPos.x * 1.15, track * 0.34);
-    vec2 cell = fract(motif + 0.5) - 0.5;
-    float arcRadius = length(vec2(cell.x * 0.72, cell.y));
-    float arcBand = 1.0 - smoothstep(0.018, 0.042, abs(arcRadius - 0.31));
-    float spine = 1.0 - smoothstep(0.012, 0.032, abs(cell.x));
-    float crossTick = 1.0 - smoothstep(0.012, 0.03, abs(cell.y));
-    float motifFade = (1.0 - smoothstep(18.0, 52.0, vViewDepth)) * (1.0 - shoulder * 0.72);
-    col = mix(col, ink, arcBand * motifFade * 0.11);
-    col = mix(col, uAccent, spine * crossTick * motifFade * 0.12);
-    // Irregular substrate just outside the running lines. The center stays
-    // quiet, so a gold pickup or a hazard shadow remains a readable signal.
-    float shoulderFlow = sin(track * .73 + abs(vWorldPos.x) * 2.0) * sin(track * .21 - vWorldPos.x * 4.0);
-    float capillary = abs(sin(track * .84 + abs(vWorldPos.x) * 7.0 + sin(track * .23)));
-    float edgeTissue = shoulder * (1.0 - smoothstep(15.0, 43.0, vViewDepth));
-    col = mix(col, uColor1 * .8, smoothstep(.1, .8, shoulderFlow) * edgeTissue * .28);
-    col = mix(col, uColor2 * 1.20, (1.0 - smoothstep(.025, .15, capillary)) * edgeTissue * .18);
+
+    // Fine organic engraving is desktop-only; mobile skips the high-frequency field.
+    if (uDetail > 0.5) {
+      float fiberWave = abs(sin(vWorldPos.x * 21.0 + sin(track * 0.7) * 2.5));
+      float fibers = (1.0 - smoothstep(0.07, 0.23, fiberWave)) * (1.0 - smoothstep(10.0, 27.0, vViewDepth));
+      col = mix(col, uColor2 * 1.25, fibers * shoulder * 0.20);
+
+      vec2 motif = vec2(vWorldPos.x * 1.15, track * 0.34);
+      vec2 cell = fract(motif + 0.5) - 0.5;
+      float arcRadius = length(vec2(cell.x * 0.72, cell.y));
+      float arcBand = 1.0 - smoothstep(0.018, 0.042, abs(arcRadius - 0.31));
+      float spine = 1.0 - smoothstep(0.012, 0.032, abs(cell.x));
+      float crossTick = 1.0 - smoothstep(0.012, 0.03, abs(cell.y));
+      float motifFade = (1.0 - smoothstep(18.0, 52.0, vViewDepth)) * (1.0 - shoulder * 0.72);
+      col = mix(col, ink, arcBand * motifFade * 0.11);
+      col = mix(col, uAccent, spine * crossTick * motifFade * 0.12);
+
+      float shoulderFlow = sin(track * .73 + abs(vWorldPos.x) * 2.0) * sin(track * .21 - vWorldPos.x * 4.0);
+      float capillary = abs(sin(track * .84 + abs(vWorldPos.x) * 7.0 + sin(track * .23)));
+      float edgeTissue = shoulder * (1.0 - smoothstep(15.0, 43.0, vViewDepth));
+      col = mix(col, uColor1 * .8, smoothstep(.1, .8, shoulderFlow) * edgeTissue * .28);
+      col = mix(col, uColor2 * 1.20, (1.0 - smoothstep(.025, .15, capillary)) * edgeTissue * .18);
+    }
+
+    // Lane guides remain visible, but are deliberately quieter on mobile.
     float lane = vUv.x * max(uLanes, 1.0);
     float lineDistance = abs(lane - floor(lane + 0.5));
     float aa = clamp(fwidth(lane), 0.006, 0.11);
@@ -83,7 +85,9 @@ export const roadFragmentShader = /* glsl */ `
     float laneInk = 1.0 - smoothstep(0.036, 0.052 + aa, lineDistance);
     float edgeInk = 1.0 - smoothstep(0.017, 0.043, min(vUv.x, 1.0 - vUv.x));
     col = mix(col, ink, max(laneInk * (0.44 + dash * 0.54), edgeInk * 0.96));
-    col = mix(col, uAccent, max(laneLight + softLine * dash * 0.085, edge * (0.50 + 0.28 * reflectors)) * (1.0 - 0.32 * depthFade));
+    float guideStrength = mix(0.62, 1.0, uDetail);
+    float guideLight = max(laneLight + softLine * dash * 0.085, edge * (0.50 + 0.28 * reflectors));
+    col = mix(col, uAccent, guideLight * guideStrength * (1.0 - 0.32 * depthFade));
     gl_FragColor = vec4(mix(col, uFogColor, smoothstep(25.0, 100.0, vViewDepth)), 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
