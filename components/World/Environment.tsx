@@ -1,4 +1,3 @@
-import { visualDelta } from '../../utils/visualTime';
 import React, { useEffect, useRef } from 'react';
 import { MicroPlankton } from '../Effects/MicroPlankton';
 import { useStore } from '../../store';
@@ -25,12 +24,8 @@ export const Environment: React.FC = () => {
   // Higher speed → slightly denser fog (hides far pop-in, sells velocity)
   const dynamicFogDensity = Math.max(0.0045, biomeData.fogDensity) + (speed - 30) * 0.0001;
 
-  const lightClock = useRef(0);
   const fogDensityRef = useRef(dynamicFogDensity);
   useFrame((state, delta) => {
-    if (!document.hidden) lightClock.current += visualDelta(delta);
-    const time = lightClock.current;
-
     // Keep fog density in the same continuous transition as the biome palette.
     // Mutating the existing FogExp2 avoids a React render on every frame.
     const targetFogDensity = Math.max(0.0045, biomeData.fogDensity) + (speed - 30) * 0.0001;
