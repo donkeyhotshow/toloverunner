@@ -328,7 +328,7 @@ export const VirusObstacles: React.FC<VirusObstaclesProps> = React.memo(({ objec
                     _dummy.updateMatrix();
 
                     const spikeIndex = totalSpikeCount + actualSpikeCountForThisVirus;
-                    if (spikeIndex < MAX_COUNT * 20) { // MAX_COUNT * 20 is the max capacity for spikes
+                    if (spikeIndex < MAX_COUNT * 16) { // Match the maximum 16-direction quality budget
                         validRefs.spikesRef.setMatrixAt(spikeIndex, _dummy.matrix);
                         actualSpikeCountForThisVirus++;
                     }
@@ -395,7 +395,7 @@ export const VirusObstacles: React.FC<VirusObstaclesProps> = React.memo(({ objec
             {/* Spikes */}
             <instancedMesh
                 ref={spikesRef}
-                args={[spikeGeo, spikeMaterialGreen, MAX_COUNT * 20]}
+                args={[spikeGeo, spikeMaterialGreen, MAX_COUNT * 16]}
             />
         </group>
     );
