@@ -7,7 +7,6 @@
 | # | Проблема | Решение | Файл |
 |---|----------|---------|------|
 | 1 | Две параллельные аудио системы | UnifiedAudioManager | `core/audio/UnifiedAudioManager.ts` |
-| 2 | Нет централизованного EnemyManager | EnemyPoolManager с object pooling | `core/enemies/EnemyPoolManager.ts` |
 | 3 | Нет gesture recognition | GestureManager | `core/ureManager.ts` |
 | 4 | Нет версионирования сохранений | SaveManager с миграциями | `core/persistence/SaveManager.ts` |
 | 5 | Нет локализации | I18nManager | `core/i18n/I18nManager.ts` |
@@ -66,58 +65,6 @@ const MyComponent = () => {
         </button>
     );
 };
-```
-
----
-
-## 2. Enemy Pool Manager
-
-### Проблема
-- Враги разбросаны по отдельным файлам
-- Нет object pooling
-- GC паузы при массовом спавне
-
-### Решение
-Централизованный `EnemyPoolManager` с:
-- Object pooling для всех типов врагов
-- LOD системой
-- Автоматическим кулингом
-- Зонами спавна
-
-### Использование
-
-```typescript
-import { enemyPool } from '../core';
-import * as THREE from 'three';
-
-// Спавн врага
-const enemy = enemyPool.spawn({
-    type: 'virus',
-    position: new THREE.Vector3(0, 0, 10),
-    behavior: 'drifting',
-    difficultyMultiplier: 1.5
-});
-
-// Деспавн
-enemyPool.despawn(enemy.id);
-
-// Обновление в игровом цикле
-enemyPool.setPlayerPosition(playerPosition);
-enemyPool.update(deltaTime);
-
-// Проверка коллизий
-const hitEnemy = enemyPool.checkCollision(playerPosition, 0.5);
-
-// Зоны спавна
-enemyPool.addSpawnZone({
-    center: new THREE.Vector3(0, 0, 50),
-    radius: 20,
-    allowedTypes: ['virus', 'slime'],
-    spawnRate: 2,
-    maxEnemies: 10,
-    difficultyMultiplier: 1.0,
-    isActive: true
-});
 ```
 
 ---
