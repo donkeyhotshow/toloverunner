@@ -178,7 +178,7 @@ export const ParticleSystem: React.FC = () => {
       if (shouldDisableParticles()) {
         if (meshRef.current && lastActiveCountRef.current > 0) {
           // Hide all particles if they were active
-          for (let i = 0; i < particleBudget; i++) {
+          for (let i = 0; i < COUNT; i++) {
             dummy.position.set(0, -999, 0);
             dummy.scale.setScalar(0);
             dummy.updateMatrix();
@@ -198,7 +198,7 @@ export const ParticleSystem: React.FC = () => {
         return;
       }
 
-      const particleBudget = perfManager.getQualitySettings().particleCount;
+      const particleBudget = Math.min(COUNT, perfManager.getQualitySettings().particleCount);
       const safeDt = safeDeltaTime(delta, SAFETY_CONFIG.MAX_DELTA_TIME, SAFETY_CONFIG.MIN_DELTA_TIME);
       const cameraPos = state.camera.position;
       const particleArr = particles.current;
@@ -210,7 +210,7 @@ export const ParticleSystem: React.FC = () => {
       const airResistance = Math.pow(0.96, safeDt * 60); // Frame-rate independent
       const gravityDelta = GRAVITY * safeDt;
 
-      for (let i = 0; i < COUNT; i++) {
+      for (let i = 0; i < particleBudget; i++) {
         const p = particleArr[i];
         if (!p) continue;
 
