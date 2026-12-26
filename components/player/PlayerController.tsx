@@ -42,29 +42,34 @@ function applyRunnerMaterialFlash(
   invincible: boolean,
   flashPhase: boolean,
 ): void {
+  const emissiveMaterial = material as THREE.Material & {
+    emissive?: THREE.Color;
+    emissiveIntensity?: number;
+  };
+  // Keep the runner opaque and depth-writing. Alpha flicker exposed the dark
+  // tunnel through the tail and caused unstable sorting during invincibility.
+  if (!emissiveMaterial.emissive || typeof emissiveMaterial.emissiveIntensity !== 'number') return;
+
   const data = material.userData as {
-    runnerBaseOpacity?: number;
-    runnerBaseTransparent?: boolean;
-    runnerBaseDepthWrite?: boolean;
+    runnerBaseEmissive?: THREE.Color;
+    runnerBaseEmissiveIntensity?: number;
     runnerFlashApplied?: boolean;
   };
+
   if (invincible) {
-    if (data.runnerBaseOpacity === undefined) data.runnerBaseOpacity = material.opacity;
-    if (data.runnerBaseTransparent === undefined) data.runnerBaseTransparent = material.transparent;
-    if (data.runnerBaseDepthWrite === undefined) data.runnerBaseDepthWrite = material.depthWrite;
     if (!data.runnerFlashApplied) {
-      material.transparent = true;
-      material.depthWrite = false;
+      data.runnerBaseEmissive = emissiveMaterial.emissive.clone();
+      data.runnerBaseEmissiveIntensity = emissiveMaterial.emissiveIntensity;
       data.runnerFlashApplied = true;
-      material.needsUpdate = true;
     }
-    material.opacity = flashPhase ? 0.32 : 0.88;
+    emissiveMaterial.emissive.set(flashPhase ? '#9CEBFF' : '#5AA6D6');
+    emissiveMaterial.emissiveIntensity = (data.runnerBaseEmissiveIntensity ?? 0.2) + (flashPhase ? 0.9 : 0.35);
   } else if (data.runnerFlashApplied) {
-    material.opacity = data.runnerBaseOpacity ?? 1;
-    material.transparent = data.runnerBaseTransparent ?? false;
-    material.depthWrite = data.runnerBaseDepthWrite ?? true;
+    if (data.runnerBaseEmissive) emissiveMaterial.emissive.copy(data.runnerBaseEmissive);
+    emissiveMaterial.emissiveIntensity = data.runnerBaseEmissiveIntensity ?? 0;
     data.runnerFlashApplied = false;
-    material.needsUpdate = true;
+    delete data.runnerBaseEmissive;
+    delete data.runnerBaseEmissiveIntensity;
   }
 }
 
