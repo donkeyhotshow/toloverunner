@@ -27,7 +27,6 @@ import { LocalLeaderboardRecorder } from '../System/LocalLeaderboardRecorder';
 import { ParticleSystem } from './ParticleSystem';
 import { ComicPopupSystem } from '../Effects/ComicPopupSystem';
 import ComicVFX from '../Effects/ComicVFX';
-import { CurvedWorldEffect } from '../Effects/CurvedWorldEffect';
 import { DNABackground } from './DNABackground';
 
 export const SceneController: React.FC = () => {
@@ -60,7 +59,6 @@ export const SceneController: React.FC = () => {
       {showWorld && <Suspense fallback={null}><CameraController key={`camera-${runKey}`} /></Suspense>}
       {showWorld && <Suspense fallback={null}><FinishDirector key={`finish-${runKey}`} /></Suspense>}
       {showWorld && <WorldLevelManager key={`world-${runKey}`} />}
-      {showWorld && <CurvedWorldEffect />}
       {showWorld && <Suspense fallback={null}><SlideKnockoutEffect key={`knockouts-${runKey}`} /></Suspense>}
       <Suspense fallback={null}><RemotePlayer /></Suspense>
     </>
