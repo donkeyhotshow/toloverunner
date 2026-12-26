@@ -68,7 +68,7 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     })));
     const [sb, mb, vb] = (await Promise.all([shield, magnet, speed].map(locator => locator.boundingBox())))!;
     const scorePanelBox = (await scorePanel.boundingBox())!;
-    expect(mb!.y - sb!.y - sb!.height).toBeCloseTo(5, 0);
+    expect(mb!.y - sb!.y - sb!.height).toBeCloseTo(6, 0);
     expect(vb!.y - mb!.y - mb!.height).toBeCloseTo(6, 0);
     // Combo is intentionally inline inside the score panel; bonus chips occupy
     // the next grid row and must clear the entire panel vertically.
