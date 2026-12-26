@@ -22,13 +22,8 @@ export const JumpPopup: React.FC = () => {
     if (!show || zenMode) return null;
 
     return (
-        <>
-            <div className="absolute left-[15%] top-[40%] pointer-events-none z-[75] animate-fly-fast rounded-md border-[3px] border-[#1B1020] bg-[#F7D44A] px-2 py-1 font-comic text-3xl font-black tracking-wide text-[#241426] shadow-[4px_4px_0_#1B1020] sm:text-5xl md:text-6xl">
-                СТРИБОК!
-            </div>
-            <div className="absolute right-[15%] top-[40%] pointer-events-none z-[75] animate-fly-fast rounded-md border-[3px] border-[#1B1020] bg-[#F7D44A] px-2 py-1 font-comic text-3xl font-black tracking-wide text-[#241426] shadow-[4px_4px_0_#1B1020] sm:text-5xl md:text-6xl">
-                СТРИБОК!
-            </div>
-        </>
+        <div className="absolute left-1/2 top-[15%] -translate-x-1/2 pointer-events-none z-[75] animate-fly-fast rounded-md border border-[#1B1020] bg-[#F7D44A]/95 px-3 py-1 font-comic text-sm font-black tracking-wide text-[#241426] shadow-[1px_2px_0_#1B1020] sm:text-base">
+            СТРИБОК!
+        </div>
     );
 };
