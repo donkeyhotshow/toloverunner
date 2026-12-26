@@ -320,7 +320,7 @@ export class ProceduralSystem {
 
                 const curve = CurveHelper.getCurveAt(z);
                 const x = curve.x + lane * LANE_WIDTH;
-                const baseY = hazard ? 0 : type === 'COIN' ? item.lessonGuide ? item.yOffset ?? 0.46 : 0.46 : item.yOffset ?? 0.5;
+                const baseY = hazard ? 0 : type === 'COIN' ? item.yOffset ?? 0.46 : item.yOffset ?? 0.5;
                 const y = curve.y + baseY;
                 const height = hazard?.height ?? item.height ?? 1;
                 const color = item.color;
