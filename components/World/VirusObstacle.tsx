@@ -121,7 +121,7 @@ export const VirusObstacles: React.FC<VirusObstaclesProps> = React.memo(({ objec
     const shadowMaterial = useMemo(() => new MeshBasicMaterial({
         color: '#000000',
         transparent: true,
-        opacity: 0.3,
+        opacity: 0.22,
         side: DoubleSide
     }), []);
 
@@ -361,11 +361,9 @@ export const VirusObstacles: React.FC<VirusObstaclesProps> = React.memo(({ objec
             <instancedMesh
                 ref={meshRef}
                 args={[virusGeo, virusMaterialGreen, MAX_COUNT]}
-                castShadow
-                receiveShadow
                 renderOrder={5}
             >
-                <InkOutline name="VirusBodyInk" pixels={2.3} />
+                <InkOutline name="VirusBodyInk" pixels={1.2} />
             </instancedMesh>
 
 
@@ -389,7 +387,6 @@ export const VirusObstacles: React.FC<VirusObstaclesProps> = React.memo(({ objec
             <instancedMesh
                 ref={spikesRef}
                 args={[spikeGeo, spikeMaterialGreen, MAX_COUNT * 20]}
-                castShadow
             />
         </group>
     );
