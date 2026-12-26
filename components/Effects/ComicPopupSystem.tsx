@@ -28,6 +28,7 @@ const FADE_START = 0.35; // life value below which fade begins (~0.35 * 0.5s = 0
 const LIFE_DECAY = 2.0;  // life units lost per second → total life ~0.5s
 
 export const ComicPopupSystem: React.FC = () => {
+    const isCoarsePointer = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
     const [popups, setPopups] = useState<Popup[]>([]);
     const nextId = useRef(0);
     const lastPopupTime = useRef(0);
@@ -36,6 +37,8 @@ export const ComicPopupSystem: React.FC = () => {
 
     // Listen for events
     useEffect(() => {
+        // World-anchored comic labels project over the runner on touch screens; keep mobile feedback in the HUD.
+        if (isCoarsePointer) return undefined;
         const spawn = (text: string, color: string, scale: number = 1.0) => {
             const now = Date.now();
             const playerPos = useStore.getState().localPlayerState.position;
@@ -89,7 +92,6 @@ export const ComicPopupSystem: React.FC = () => {
 
         const unsubs = [
             eventBus.on('game:start', () => spawn("РУШ!", "#FFFFFF", 1.2)),
-            eventBus.on('player:jump', () => spawn("СТРИБОК!", "#FFD700", 1.2)),
             eventBus.on('player:dash', () => spawn("РИВОК!", "#00FFFF", 1.5)),
             eventBus.on('player:graze', () => spawn("ЛЕДЬ НЕ!", "#FFFFFF", 1.5)),
             eventBus.on('player:collect', (data: { type?: string } | undefined) => {
@@ -117,9 +119,10 @@ export const ComicPopupSystem: React.FC = () => {
         ];
 
         return () => unsubs.forEach(unsub => unsub());
-    }, []);
+    }, [isCoarsePointer]);
 
     const removePopup = useCallback((id: number) => setPopups(list => list.filter(popup => popup.id !== id)), []);
+    if (isCoarsePointer) return null;
     return <group>{popups.map(popup => <FloatingPopup key={popup.id} popup={popup} remove={removePopup} />)}</group>;
 };
 
@@ -150,7 +153,7 @@ function FloatingPopup({ popup, remove }: { popup: Popup; remove: (id: number) =
 
     return <group ref={anchor} position={popup.position}>
         <Html center pointerEvents="none" zIndexRange={[30, 0]}>
-            <span ref={label} className="comic-world-popup" aria-hidden="true" style={{
+            <span ref={label} data-testid="comic-world-popup" className="comic-world-popup" aria-hidden="true" style={{
                 display: 'block', pointerEvents: 'none', whiteSpace: 'nowrap',
                 fontSize: `${Math.round(popup.scale * 19)}px`,
                 color: '#FFF9EA',

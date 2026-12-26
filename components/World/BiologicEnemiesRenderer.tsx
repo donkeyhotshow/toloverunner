@@ -406,19 +406,19 @@ export const BiologicEnemiesRenderer: React.FC<{
     return (
         <group>
             <instancedMesh ref={wormMeshRef} args={[wormBodyGeo, wormMat, MAX_COUNT]} frustumCulled={false}>
-                <InkOutline name="wormCellInk" pixels={2.3} inkColor="#241322" rimColor="#FFE8C8" rimPixels={2.8} rimName="wormCellRim" />
+                <InkOutline name="wormCellInk" pixels={1.15} inkColor="#241322" />
             </instancedMesh>
 
             <instancedMesh ref={bacteriaMeshRef} args={[bacteriaBodyGeo, bacteriaMat, MAX_COUNT]} frustumCulled={false}>
-                <InkOutline name="bacteriaCellInk" pixels={2.3} inkColor="#241322" rimColor="#FFE8C8" rimPixels={2.8} rimName="bacteriaCellRim" />
+                <InkOutline name="bacteriaCellInk" pixels={1.15} inkColor="#241322" />
             </instancedMesh>
 
             <instancedMesh ref={virusMeshRef} args={[virusGeo, virusMat, MAX_COUNT]} frustumCulled={false}>
-                <InkOutline name="virusCellInk" pixels={2.3} inkColor="#241322" rimColor="#FFE8C8" rimPixels={2.8} rimName="virusCellRim" />
+                <InkOutline name="virusCellInk" pixels={1.15} inkColor="#241322" />
             </instancedMesh>
 
             <instancedMesh ref={immuneMeshRef} args={[immuneCellGeo, immuneMat, MAX_COUNT]} frustumCulled={false}>
-                <InkOutline name="immuneCellInk" pixels={2.3} inkColor="#241322" rimColor="#FFE8C8" rimPixels={2.8} rimName="immuneCellRim" />
+                <InkOutline name="immuneCellInk" pixels={1.15} inkColor="#241322" />
             </instancedMesh>
 
             <instancedMesh ref={membraneMeshRef} args={[membraneGeo, membraneMat, MAX_COUNT]} frustumCulled={false} />

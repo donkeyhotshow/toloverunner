@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { Color } from 'three';
 import { roadVertexShader, roadFragmentShader } from './shaders/roadShaders';
 import { wallVertexShader, wallFragmentShader } from './shaders/wallShaders';
-import { ROAD_SURFACE_Y, getTrackLayout } from './trackLayout';
+import { ROAD_CURVATURE, ROAD_SURFACE_Y, getTrackLayout } from './trackLayout';
 
 interface BioInfiniteTrackProps {
   distanceRef: MutableRefObject<number>;
@@ -18,7 +18,7 @@ export const BioInfiniteTrack: React.FC<BioInfiniteTrackProps> = React.memo(
     const layout = getTrackLayout(width);
     const uniforms = useMemo(() => ({
       uOffset: { value: 0 },
-      uCurvature: { value: 0.00018 },
+      uCurvature: { value: ROAD_CURVATURE },
       uLanes: { value: laneCount },
       uColor1: { value: new Color('#572743') },
       uColor2: { value: new Color('#AA5571') },

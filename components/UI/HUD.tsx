@@ -19,7 +19,6 @@ import { VictoryScreen } from './HUD/VictoryScreen';
 import { ShopScreen } from './HUD/ShopScreen';
 import { MainMenuScreen } from './HUD/MainMenuScreen';
 import { ComicMoments } from './ComicHUD/ComicMoments';
-import { JumpPopup } from './HUD/JumpPopup';
 import './ComicHUD/comic-strip.css';
 import './ComicHUD/strip-score-meta.css';
 
@@ -80,7 +79,6 @@ export const HUD: React.FC = React.memo(() => {
                 {!zenMode && status === GameStatus.PLAYING && <ComicMoments />}
             </div>
 
-            {status === GameStatus.PLAYING && !zenMode && <JumpPopup />}
 
             {status === GameStatus.PLAYING && (
                 <div className="absolute inset-0 pointer-events-none" style={{ zIndex: UI_LAYERS.HUD }}>
