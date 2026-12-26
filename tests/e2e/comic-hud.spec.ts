@@ -82,6 +82,9 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     });
     await dash.tap();
     await expect(dash).toHaveAttribute('aria-disabled', 'true');
+    await expect(dash.locator('svg')).toBeVisible();
+    const dashBounds = await dash.boundingBox();
+    expect(dashBounds?.width ?? 0).toBeGreaterThanOrEqual(64);
     // The context panel is transient: read its text and geometry in one atomic step so a
     // slow frame between separate assertions cannot let it expire (flaky on software GL).
     let captured: { text: string; x: number; width: number } | null = null;
