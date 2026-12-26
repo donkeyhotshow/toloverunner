@@ -39,23 +39,12 @@ export const Environment: React.FC = () => {
     const sceneFog = state.scene.fog;
     if (sceneFog && 'density' in sceneFog) sceneFog.density = fogDensityRef.current;
 
-    if (ambientRef.current) {
-      const flicker = Math.sin(time * 8) * 0.04 + 0.96;
-      ambientRef.current.intensity = 2.8 * flicker;
-    }
-
     if (pointLightRef.current) {
       pointLightRef.current.position.copy(state.camera.position);
       pointLightRef.current.position.y += 1.5;
       pointLightRef.current.position.z -= 4;
-      const flicker = Math.cos(time * 6) * 0.08 + 0.92;
-      pointLightRef.current.intensity = 2.4 * flicker;
     }
 
-    if (keyLightRef.current) {
-      // Soft pulse on key so the road material catches light
-      keyLightRef.current.intensity = 2.2 + Math.sin(time * 1.5) * 0.15;
-    }
   });
 
   return (
