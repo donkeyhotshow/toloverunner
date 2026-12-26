@@ -75,6 +75,8 @@ export function ComicMoments() {
 
         const nextLine = (lines: readonly string[]) => lines[sequence.current % lines.length] ?? lines[0] ?? '';
         const show = (kind: Kind, text: string) => {
+            // Never render an empty speech bubble.
+            if (!text.trim()) return false;
             if (current && priority[kind] <= priority[current]) return false;
             current = kind;
             setItem({ key: ++sequence.current, kind, text });

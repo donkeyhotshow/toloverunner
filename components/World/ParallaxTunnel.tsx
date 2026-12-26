@@ -15,6 +15,7 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
   const tunnelRef = useRef<THREE.Mesh>(null);
   const visualTimeRef = useRef(0);
   const reducedMotion = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)'), []);
+  const tunnelHazeColor = useMemo(() => new THREE.Color(), []);
 
   const tunnelGeometry = useMemo(() => {
     // The tunnel wraps the track without encroaching on the lane geometry.
@@ -59,11 +60,12 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
           vAngle = uv.x * 6.28318;
           vec3 p = position;
           float q = (uDistance - p.z) / uPatternLength;
-          // Broad, non-periodic tissue undulation. Avoid full-width repeating
-          // folds: they read as hard concentric rings while the camera advances.
-          float broadWave = sin(q * 1.7 + sin(vAngle * 1.8) * 0.7 + uTime * 0.12) * 0.10;
-          float softWave = sin(q * 3.1 - vAngle * 1.3) * 0.045;
-          p.xy -= normalize(vec2(p.x, p.y - 5.0)) * (broadWave + softWave);
+          // Soft, world-anchored folds: broad enough to read as tissue, slow enough to avoid shimmer.
+          float phase = q * 5.2 + 0.18 * sin(vAngle * 2.0 + q * 1.4) + 0.08 * sin(vAngle * 4.0 - q * 1.1);
+          float fold = pow(0.5 + 0.5 * cos(phase * 6.28318), 2.0);
+          float secondaryFold = pow(0.5 + 0.5 * cos(phase * 2.1 - vAngle * 1.4), 3.0);
+          float wave = sin(q * 3.4 + sin(vAngle * 1.8)) * 0.055;
+          p.xy -= normalize(vec2(p.x, p.y - 5.0)) * (0.28 * fold + 0.10 * secondaryFold + wave);
           vec4 world = modelMatrix * vec4(p, 1.0);
           vec4 view = viewMatrix * world;
           vWorldPos = world.xyz;
@@ -90,29 +92,45 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
         varying float vViewDepth;
 
         void main() {
+          // Stable tissue shading tied to world distance; avoid high-frequency stipple and glints.
           vec2 uv = vec2(vUv.x, (uDistance - vWorldPos.z) / uPatternLength);
           float wallLight = 0.5 + 0.5 * sin(vAngle + 0.45);
           float radialLight = pow(max(0.0, cos(vAngle - 1.5708)), 5.0);
-          float broadTissue = 0.5 + 0.5 * sin(vAngle * 2.4 + sin(uv.y * 5.0) * 0.8);
-          float softVein = abs(sin(vAngle * 2.1 + uv.y * 3.4 + sin(uv.y * 1.7)));
-          vec3 baseColor = mix(uColorGroove, uColorFlesh, 0.30 + broadTissue * 0.30 + wallLight * 0.20);
-          baseColor = mix(baseColor, uColorDeep, (1.0 - wallLight) * 0.18);
-          baseColor = mix(baseColor, uColorDeep * 0.62, (1.0 - smoothstep(0.04, 0.12, softVein)) * 0.12);
-          baseColor += uColorHighlight * radialLight * 0.045;
-          baseColor += uColorHighlight * uPulse * radialLight * 0.10;
+          float foldPhase = uv.y * 5.2 + 0.18 * sin(vAngle * 2.0 + uv.y * 1.4);
+          float foldSignal = 0.5 + 0.5 * cos(foldPhase * 6.28318);
+          float foldHighlight = smoothstep(0.82, 0.96, foldSignal);
+          float foldShadow = smoothstep(0.48, 0.66, foldSignal) * (1.0 - smoothstep(0.82, 0.96, foldSignal));
+          float tissue = 0.5 + 0.5 * cos(vAngle * 2.8 - uv.y * 4.4 + sin(uv.y * 1.6));
+          float region = 0.5 + 0.5 * sin(uDistance * 0.006 - 0.5);
+          vec3 warmTissue = mix(uColorFlesh, uColorFlesh * vec3(1.12, 0.97, 1.04), region);
+          vec3 baseColor = mix(uColorGroove, warmTissue, tissue * 0.48 + wallLight * 0.34);
+          baseColor = mix(baseColor, uColorDeep, (1.0 - wallLight) * 0.22);
+          baseColor = mix(baseColor, uColorDeep * 0.72, foldShadow * 0.18);
 
-          // Keep detail broad and low contrast; no periodic rib, ring or dot grid.
-          float closeDetail = 1.0 - smoothstep(14.0, 54.0, vViewDepth);
-          float mottling = sin(vAngle * 7.0 + sin(uv.y * 8.0) * 0.5) * cos(uv.y * 11.0);
-          baseColor = mix(baseColor, uColorFlesh * 1.08, smoothstep(0.25, 0.8, mottling) * closeDetail * 0.10);
+          float pulse = 0.96 + 0.04 * sin(uTime * 0.8 - uv.y * 2.0);
+          float lightPool = radialLight * (0.035 + 0.035 * (0.5 + 0.5 * sin(uv.y * 2.2 - uDistance * 0.006)));
+          baseColor += uColorHighlight * (lightPool + foldHighlight * 0.045 * pulse + uPulse * radialLight * 0.07);
+
+          // Restrained veins and lobes provide depth without crawling pixel patterns.
+          float closeDetail = 1.0 - smoothstep(20.0, 76.0, vViewDepth);
+          float lobe = sin(vAngle * 5.0 + sin(uv.y * 6.0) * 0.45) * cos(uv.y * 14.0 + cos(vAngle * 2.0) * 0.4);
+          baseColor = mix(baseColor, uColorFlesh * 1.12, smoothstep(0.38, 0.82, lobe) * closeDetail * 0.16);
+          float vein = abs(sin(vAngle * 2.2 + uv.y * 4.8 + sin(uv.y * 2.6) * 0.4));
+          float veinLine = 1.0 - smoothstep(0.05, 0.15, vein);
+          baseColor = mix(baseColor, uColorDeep * 0.58, veinLine * closeDetail * 0.18);
 
           float haze = smoothstep(112.0, 260.0, vViewDepth);
+          float depthContrast = 1.0 - smoothstep(12.0, 118.0, vViewDepth);
+          baseColor *= 0.98 + depthContrast * 0.02;
+          // A restrained moving pulse is reserved for meaningful gameplay
+          // feedback; it never changes collision or world timing.
+          baseColor += uColorHighlight * uPulse * radialLight * 0.12;
           gl_FragColor = vec4(baseColor, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(uColorFog, 1.0)).rgb, haze);
         }
-      `
+      `,
     });
   }, []);
 
@@ -129,8 +147,11 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
     const sceneFog = state.scene.fog;
     const background = state.scene.background;
     const fogColor = sceneFog?.color ?? (background instanceof THREE.Color ? background : null);
-    if (fogColor && material.uniforms.uColorFog) {
-      (material.uniforms.uColorFog.value as THREE.Color).copy(fogColor);
+    const grooveColor = material.uniforms.uColorGroove?.value as THREE.Color | undefined;
+    if (fogColor && material.uniforms.uColorFog && grooveColor) {
+      // Keep the biome's global fog/background palette intact; blend only the tunnel's far haze.
+      tunnelHazeColor.copy(fogColor).lerp(grooveColor, 0.78);
+      (material.uniforms.uColorFog.value as THREE.Color).copy(tunnelHazeColor);
     }
   });
 
