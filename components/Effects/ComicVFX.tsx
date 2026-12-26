@@ -94,6 +94,7 @@ const ComicEffectSprite: React.FC<{ effect: ComicEffect }> = ({ effect }) => {
             }}
         >
             <div
+                data-testid="comic-vfx"
                 className="comic-vfx"
                 style={{
                     fontSize: `${config.size}px`,
