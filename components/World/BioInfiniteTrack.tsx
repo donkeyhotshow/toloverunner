@@ -16,6 +16,7 @@ interface BioInfiniteTrackProps {
 export const BioInfiniteTrack: React.FC<BioInfiniteTrackProps> = React.memo(
   ({ distanceRef, width, laneCount }) => {
     const layout = getTrackLayout(width);
+    const isCoarsePointer = useMemo(() => matchMedia('(pointer: coarse)').matches, []);
     const uniforms = useMemo(() => ({
       uOffset: { value: 0 },
       uCurvature: { value: ROAD_CURVATURE },
@@ -25,7 +26,9 @@ export const BioInfiniteTrack: React.FC<BioInfiniteTrackProps> = React.memo(
       uAccent: { value: new Color('#FFD09D') },
       uBioCyan: { value: new Color('#F39F9B') },
       uFogColor: { value: new Color('#31172B') },
-    }), [laneCount]);
+      // Mobile keeps lane guidance but skips fine floor engraving and fibers.
+      uDetail: { value: isCoarsePointer ? 0.0 : 1.0 },
+    }), [laneCount, isCoarsePointer]);
 
     useFrame(({ scene }) => {
       uniforms.uOffset.value = distanceRef.current;
