@@ -162,11 +162,14 @@
     left: auto;
     right: max(11px, env(safe-area-inset-right));
     bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
-    min-width: 44px;
-    padding-inline: 5px;
+    min-width: 66px;
+    min-height: 42px;
+    padding-inline: 7px;
+    gap: 5px;
   }
   .strip-dash-label { display: none; }
-  .strip-dash[data-ready="false"] > svg { display: none; }
+  /* Keep the lightning icon visible during cooldown so the seconds remain identifiable. */
+  .strip-dash[data-ready="false"] > svg { display: block; }
 }
 @media (prefers-reduced-motion: reduce) {
   .strip-quip, .strip-finish-tape, .strip-confetti { animation: none !important; }
