@@ -26,6 +26,23 @@ import { debugError } from '../../utils/debug';
 
 const _dummy = new Object3D();
 
+function createSpikeDirections(count: number): Vector3[] {
+    const goldenRatio = (1 + Math.sqrt(5)) / 2;
+    const directions: Vector3[] = [];
+    for (let index = 0; index < count; index++) {
+        const theta = 2 * Math.PI * index / goldenRatio;
+        const phi = Math.acos(1 - 2 * (index + 0.5) / count);
+        const z = Math.cos(phi);
+        if (z > 0.6) continue;
+        directions.push(new Vector3(
+            Math.cos(theta) * Math.sin(phi),
+            Math.sin(theta) * Math.sin(phi),
+            z,
+        ));
+    }
+    return directions;
+}
+
 interface VirusObstaclesProps {
     objectsRef: React.MutableRefObject<GameObject[]>;
     totalDistanceRef: React.MutableRefObject<number>;
@@ -48,6 +65,9 @@ export const VirusObstacles: React.FC<VirusObstaclesProps> = React.memo(({ objec
     // 📦 GEOMETRY POOL
     const geoPool = getGeometryPool();
     const settings = getPerformanceManager().getQualitySettings();
+    // Keep the virus silhouette readable while reducing per-frame instance work on phones.
+    const spikeBudget = settings.segmentsMultiplier >= 1.5 ? 16 : settings.segmentsMultiplier >= 1 ? 12 : 8;
+    const spikeDirections = useMemo(() => createSpikeDirections(spikeBudget), [spikeBudget]);
 
     // Standard virus face
     const faceGeo = useMemo(() => geoPool.getCylinderGeometry(
@@ -284,24 +304,13 @@ export const VirusObstacles: React.FC<VirusObstaclesProps> = React.memo(({ objec
                 validRefs.shadowsRef.setMatrixAt(count, _dummy.matrix);
 
                 // 🔺 Шипы вокруг вируса
-                const spikeCountPerVirus = 20;
-                const goldenRatio = (1 + Math.sqrt(5)) / 2;
                 let actualSpikeCountForThisVirus = 0;
                 const _spikeVec = spikeVecRef.current;
                 const _spikeEuler = spikeEulerRef.current;
 
-                for (let j = 0; j < spikeCountPerVirus; j++) {
-                    const theta = 2 * Math.PI * j / goldenRatio;
-                    const phi = Math.acos(1 - 2 * (j + 0.5) / spikeCountPerVirus);
-
-                    const sx = Math.cos(theta) * Math.sin(phi);
-                    const sy = Math.sin(theta) * Math.sin(phi);
-                    const sz = Math.cos(phi);
-
-                    if (sz > 0.6) continue;
-
+                for (let j = 0; j < spikeDirections.length; j++) {
                     const radius = s * 0.95;
-                    _spikeVec.set(sx, sy, sz);
+                    _spikeVec.copy(spikeDirections[j]!);
                     _spikeEuler.set(rotX, currentRotY, rotZ);
                     _spikeVec.applyEuler(_spikeEuler);
 
@@ -350,7 +359,7 @@ export const VirusObstacles: React.FC<VirusObstaclesProps> = React.memo(({ objec
 
         registerGameLoopCallback('renderUpdate', callback);
         return () => unregisterGameLoopCallback('renderUpdate', callback);
-    }, [objectsRef, totalDistanceRef, MAX_COUNT]);
+    }, [objectsRef, totalDistanceRef, MAX_COUNT, spikeDirections]);
 
     return (
         <group>
