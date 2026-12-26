@@ -22,7 +22,6 @@ import { ROAD_SURFACE_Y } from '../World/trackLayout';
 import { runnerOpeningPose } from './runnerOpening';
 import { visualDelta } from '../../utils/visualTime';
 import { powerupAuraOpacity } from '../World/powerupAura';
-import { InkOutline } from '../World/InkOutline';
 import { shouldRefreshRunnerMaterials } from '../../core/visual/runnerMaterialRefresh';
 
 interface PlayerControllerProps {
@@ -291,28 +290,23 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
         <mesh userData={{ powerupType: 'shield' }} position={[0, 0.1, 0]}>
           <sphereGeometry args={[0.66, 24, 18]} />
           <meshBasicMaterial color="#67dcff" transparent opacity={0.24} wireframe depthWrite={false} />
-          <InkOutline name="RunnerShieldAuraInk" pixels={2.3} />
         </mesh>
         <mesh userData={{ powerupType: 'magnet' }} rotation={[Math.PI / 2, 0, 0]} rotation-order="YXZ">
           <torusGeometry args={[0.78, 0.035, 8, 36]} />
           <meshBasicMaterial color="#d27aff" transparent opacity={0.78} depthWrite={false} />
-          <InkOutline name="RunnerMagnetAuraInk" pixels={2.3} />
         </mesh>
         <mesh userData={{ powerupType: 'magnet' }} rotation={[0.45, 0, Math.PI / 2]} rotation-order="YXZ">
           <torusGeometry args={[0.9, 0.025, 8, 36]} />
           <meshBasicMaterial color="#f2b2ff" transparent opacity={0.62} depthWrite={false} />
-          <InkOutline name="RunnerMagnetAuraSecondaryInk" pixels={2.3} />
         </mesh>
         {/* Two bracket arcs on either side of the body instead of a full ring. */}
         <mesh userData={{ powerupType: 'nitro' }} rotation={[0, 0, -0.62]}>
           <torusGeometry args={[0.88, 0.045, 8, 24, 1.24]} />
           <meshBasicMaterial color="#ffb52e" transparent opacity={0.84} depthWrite={false} />
-          <InkOutline name="RunnerNitroAuraInk" pixels={2.3} />
         </mesh>
         <mesh userData={{ powerupType: 'nitro' }} rotation={[0, 0, Math.PI - 0.62]}>
           <torusGeometry args={[0.88, 0.045, 8, 24, 1.24]} />
           <meshBasicMaterial color="#ffb52e" transparent opacity={0.84} depthWrite={false} />
-          <InkOutline name="RunnerNitroAuraInk2" pixels={2.3} />
         </mesh>
       </group>
 
