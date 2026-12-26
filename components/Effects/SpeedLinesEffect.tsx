@@ -8,6 +8,7 @@ import { useFrame } from '@react-three/fiber';
 import { useStore } from '../../store';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
 import { GameStatus } from '../../types';
+import { getPerformanceManager } from '../../infrastructure/performance/PerformanceManager';
 
 const CONFIG = { count: 50, activationSpeed: 15, dashOpacity: 0.9, speedOpacity: 0.4, fadeSpeed: 4, length: 8, width: 0.15, radius: 12, color: 0xF0FFFF, z: -5 } as const;
 
@@ -45,7 +46,11 @@ const SpeedLinesEffect: React.FC = () => {
 
   useEffect(() => {
     const callback = (delta: number) => {
-      if (!meshRef.current) return;
+      const mesh = meshRef.current;
+      if (!mesh) return;
+      const qualityParticles = getPerformanceManager().getQualitySettings().particleCount;
+      const activeCount = Math.min(CONFIG.count, Math.max(8, Math.round(qualityParticles / 3)));
+      mesh.count = activeCount;
       const state = useStore.getState();
       if (state.status !== GameStatus.PLAYING) target.current = 0;
       else if (state.isDashing) target.current = CONFIG.dashOpacity;
