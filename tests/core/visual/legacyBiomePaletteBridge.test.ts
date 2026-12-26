@@ -26,13 +26,16 @@ describe('legacy biome palette bridge', () => {
     }
   });
 
-  it('keeps scene fog close to the tunnel haze so the tunnel end never shows a red disc', () => {
+  it('preserves biome fog for the whole scene and blends only the tunnel haze', () => {
+    expect(BIOME_COLOR_TARGETS[BiomeType.FALLOPIAN_TUBE].fog).toBe(FALLOPIAN_TUBE_PALETTE.fog);
+    expect(BIOME_COLOR_TARGETS[BiomeType.VEIN_TUNNEL].fog).toBe(UTERINE_CHAMBER_PALETTE.fog);
+    expect(BIOME_COLOR_TARGETS[BiomeType.OVARY_CORRIDOR].fog).toBe(OVARIAN_LABYRINTH_PALETTE.fog);
+    expect(BIOME_COLOR_TARGETS[BiomeType.FALLOPIAN_EXPRESS].fog).toBe(BLOODSTREAM_RUSH_PALETTE.fog);
+
     const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
     const haze = rgb(TUNNEL_HAZE_HEX);
-    for (const [biome, target] of Object.entries(BIOME_COLOR_TARGETS)) {
-      const fog = rgb(target.fog);
-      expect(Math.max(...fog.map((c, i) => Math.abs(c - haze[i]!))), biome).toBeLessThanOrEqual(40);
-    }
-    expect(blendTowardTunnelHaze('#3D0000')).not.toBe('#3D0000');
+    const blendedHaze = rgb(blendTowardTunnelHaze('#3D0000'));
+    expect(blendedHaze).not.toEqual(rgb('#3D0000'));
+    expect(Math.max(...blendedHaze.map((c, i) => Math.abs(c - haze[i]!)))).toBeLessThanOrEqual(40);
   });
 });
