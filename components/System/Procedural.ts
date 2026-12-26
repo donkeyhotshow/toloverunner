@@ -8,7 +8,7 @@
 import { RUNNER_HAZARDS } from '../../core/physics/runnerHazards';
 import { BiomeType } from '../../types';
 import { LANE_WIDTH } from '../../constants';
-import { PATTERNS, PatternDef, PatternDifficulty, TYPE_MAP_KEYS, POWERUP_POOL, type PatternItem } from './PatternDefinitions';
+import { PATTERNS, PATTERN_ITEM_Y_OFFSETS, PatternDef, PatternDifficulty, TYPE_MAP_KEYS, POWERUP_POOL, type PatternItem } from './PatternDefinitions';
 import { LIVE_ROAD_CHUNKS } from './LevelSegmentChunks';
 import { CurveHelper } from '../../core/utils/CurveHelper';
 
@@ -55,7 +55,7 @@ class SimpleRNG {
 /** Resolve the authored vertical placement used by the live object buffer. */
 export function getPatternItemBaseY(type: string, item: Pick<PatternItem, 'yOffset'>, isHazard: boolean): number {
     if (isHazard) return 0;
-    return type === 'COIN' ? item.yOffset ?? 0.46 : item.yOffset ?? 0.5;
+    return type === 'COIN' ? item.yOffset ?? PATTERN_ITEM_Y_OFFSETS.COIN_DEFAULT : item.yOffset ?? PATTERN_ITEM_Y_OFFSETS.PICKUP_DEFAULT;
 }
 
 function colorToInt(hex: string | undefined): number {
