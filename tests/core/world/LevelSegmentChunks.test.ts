@@ -50,6 +50,20 @@ describe('LevelSegment catalogue feeds the live generator', () => {
     expect(runtimeTypeFor({ type: 'crystal', lane: 0, z: 1 })).toBe('GENE');
     expect(runtimeTypeFor({ type: ExtendedObstacleType.GLOBUS_VULGARIS, lane: 0, z: 1 })).toBe('GLOBUS_VULGARIS');
     expect(runtimeTypeFor({ type: ExtendedObstacleType.VIRUS_CORONA, lane: 0, z: 1 })).toBe('OBSTACLE_DODGE');
+
+    const verticalPickups = levelSegmentToPatternDef({
+      id: 'vertical-pickups',
+      difficulty: SegDifficulty.EASY,
+      name: 'vertical pickups',
+      idea: 'preserve authored pickup heights',
+      length: 20,
+      elements: [
+        { type: 'coin', lane: 0, z: 5, yLevel: VerticalLevel.HI },
+        { type: 'coin', lane: 1, z: 10, yLevel: VerticalLevel.LOW },
+        { type: 'coin', lane: -1, z: 15 },
+      ],
+    });
+    expect(verticalPickups?.items.map(item => item.yOffset)).toEqual([1.18, 0.38, undefined]);
   });
 
   it('rejects unsafe, invalid and unselectable segments', () => {
