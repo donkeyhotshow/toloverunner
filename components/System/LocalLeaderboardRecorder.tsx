@@ -25,6 +25,7 @@ export function LocalLeaderboardRecorder(): null {
       achievedAt: new Date().toISOString(),
       characterType: String(state.characterType ?? 'default'),
     });
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('tolove:leaderboard-updated'));
   }, [status, sessionStartTime]);
 
   return null;

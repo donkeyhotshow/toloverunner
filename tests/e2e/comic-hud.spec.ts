@@ -60,16 +60,16 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     await expect(scorePanel.getByTestId('score-multiplier')).toBeVisible();
     await expect(magnet).toBeVisible();
     await expect(speed).toBeVisible();
-    expect(await page.getByTestId('powerup-stack').evaluate(e => getComputedStyle(e).gap)).toBe('6px');
-    // Measure layout after the entrance transform completes; boundingBox includes
-    // active CSS transforms and otherwise reports a transient visual gap.
+    expect(await page.getByTestId('powerup-stack').evaluate(e => getComputedStyle(e).gap)).toBe('5px');
+    // Measure after entrance transforms complete. The stack's authored CSS gap is 5px,
+    // and the measured inter-item gaps must match that rendered layout.
     await Promise.all([shield, magnet, speed].map(locator => locator.evaluate(async element => {
         await Promise.all(element.getAnimations().map(animation => animation.finished.catch(() => undefined)));
     })));
     const [sb, mb, vb] = (await Promise.all([shield, magnet, speed].map(locator => locator.boundingBox())))!;
     const scorePanelBox = (await scorePanel.boundingBox())!;
-    expect(mb!.y - sb!.y - sb!.height).toBeCloseTo(6, 0);
-    expect(vb!.y - mb!.y - mb!.height).toBeCloseTo(6, 0);
+    expect(mb!.y - sb!.y - sb!.height).toBeCloseTo(5, 0);
+    expect(vb!.y - mb!.y - mb!.height).toBeCloseTo(5, 0);
     // Combo is intentionally inline inside the score panel; bonus chips occupy
     // the next grid row and must clear the entire panel vertically.
     expect(mb!.y).toBeGreaterThanOrEqual(scorePanelBox.y + scorePanelBox.height + 4);
@@ -128,6 +128,7 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
         store.getState().takeDamage();
     }));
     expect(result.content).toBe('Бац! −1 життя');
+    await expect(page.getByTestId('comic-vfx')).toHaveCount(0);
     expect(result.duration).toBe('0.78s');
     // The visual deadline is 0.78s; removal can wait for a busy main thread.
     expect(result.endsHidden).toBe(true);

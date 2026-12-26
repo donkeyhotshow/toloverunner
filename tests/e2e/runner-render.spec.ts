@@ -15,6 +15,7 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
     if (message.type() === 'error' && /WebGLProgram|shader error/i.test(message.text())) renderErrors.push(message.text());
   });
   await openRunner(page);
+  await expect(page.getByTestId('vintage-overlay')).toHaveCount(0);
   await startRun(page);
   await expect.poll(async () => (await state(page)).distance).toBeGreaterThan(0);
 
@@ -46,7 +47,24 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
       visible: egg.visible && Math.abs(projection.x) < 1 && Math.abs(projection.y) < 1 && projection.z < 1,
       virusCounts: ['jump', 'slide', 'dodge', 'weak'].map(kind => (scene.getObjectByName(`ComicVirus-${kind}`) as InstancedMesh | undefined)?.count ?? 0),
       cueCounts: ['jump', 'slide', 'dodge', 'weak'].map(kind => (scene.getObjectByName(`VirusRoadCue-${kind}`) as InstancedMesh | undefined)?.count ?? 0),
-      texture: Boolean((scene.getObjectByName('RunnerTissueTunnel') as Mesh<never, ShaderMaterial> | undefined)?.material?.fragmentShader.includes('stipple')),
+      tissueShaderDebug: (() => {
+        const tunnel = scene.getObjectByName('RunnerTissueTunnel') as Mesh | undefined;
+        const material = tunnel?.material;
+        const materials = Array.isArray(material) ? material : material ? [material] : [];
+        const shaders = materials.map(item => (item as ShaderMaterial).fragmentShader ?? '');
+        const shader = shaders.join('\\n');
+        // Ignore comments: the shader documents the removed stipple effect in prose.
+        const shaderCode = shader.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+        return {
+          found: Boolean(tunnel),
+          materialTypes: materials.map(item => item.type),
+          shaderLengths: shaders.map(item => item.length),
+          hasFoldPhase: shaderCode.includes('foldPhase'),
+          hasFoldHighlight: shaderCode.includes('foldHighlight'),
+          hasVeinLine: shaderCode.includes('veinLine'),
+          hasStipple: shaderCode.includes('stipple'),
+        };
+      })(),
     };
   });
   await expect.poll(async () => (await organicScene())?.virusCounts[0]).toBeGreaterThan(0);
@@ -64,7 +82,13 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
   const opening = (await organicScene())!;
   expect(opening.visible).toBe(true);
   expect(opening.cueCounts).toEqual(opening.virusCounts);
-  expect(opening.texture).toBe(true);
+  expect(opening.tissueShaderDebug).toMatchObject({
+    found: true,
+    hasFoldPhase: true,
+    hasFoldHighlight: true,
+    hasVeinLine: true,
+    hasStipple: false,
+  });
   expect(opening.eggCorona).toBe(true);
   expect(opening.scenery.every(batch => batch.count > 0 && batch.outsideRoad)).toBe(true);
   expect(opening.eggZ).toBeLessThan(-80);
@@ -126,6 +150,7 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
 
   await t.swipe(194, 443, 194, 330);
   await expect.poll(async () => (await model())?.height, { intervals: [25, 35, 60] }).toBeGreaterThan(.65);
+  await expect(page.getByText('СТРИБОК!')).toHaveCount(0);
   expect((await model())!.shadow).toBeCloseTo(standing!.shadow, 2);
   expect(await model()).toMatchObject({ facePointsForward: true, cameraBehindFace: true, faceVisible: false });
   await expect.poll(async () => (await state(page)).height).toBeLessThan(.01);

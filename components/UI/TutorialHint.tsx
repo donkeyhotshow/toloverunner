@@ -20,6 +20,7 @@ function matchesAction(action: TutorialAction, direction: SwipeDirection): boole
 /** One-shot, non-blocking first-hazard tutorial with direct swipe feedback. */
 export const TutorialHint: React.FC = () => {
   const status = useStore(state => state.status);
+  const isCoarsePointer = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
   const [action, setAction] = useState<TutorialAction | null>(null);
   const [success, setSuccess] = useState(false);
   const actionRef = useRef<TutorialAction | null>(null);
@@ -95,9 +96,10 @@ export const TutorialHint: React.FC = () => {
       style={{
         position: 'absolute',
         zIndex: 120,
-        left: '50%',
+        left: isCoarsePointer ? 'max(14px, env(safe-area-inset-left))' : 'auto',
+        right: isCoarsePointer ? 'auto' : 'max(14px, env(safe-area-inset-right))',
         bottom: 'max(22px, env(safe-area-inset-bottom))',
-        transform: 'translateX(-50%)',
+        transform: 'none',
         width: '52px',
         height: '52px',
         display: 'flex',

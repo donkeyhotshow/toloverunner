@@ -67,7 +67,6 @@ import { useCursorHide } from './hooks/useCursorHide'; // 🎨 Cursor hiding
 import { eventBus } from './utils/eventBus';
 import { DebugRecorder } from './infrastructure/debug/DebugRecorder';
 import { getGeometryPool } from './infrastructure/rendering/GeometryPool';
-import { accessibility } from './core/accessibility/AccessibilityManager';
 
 
 /**
@@ -86,6 +85,8 @@ const AppContent: React.FC = () => {
 
   const [ready, setReady] = useState(false);
   const [loadingComplete, setLoadingComplete] = useState(false);
+  // Heavy diagnostics are opt-in outside development to avoid production frame and memory overhead.
+  const debugToolsEnabled = import.meta.env.DEV || new URLSearchParams(window.location.search).get('debug') === '1';
 
   // Single source of truth for scene readiness (see IMPROVEMENTS_BACKLOG 1.2)
   useEffect(() => {
@@ -132,7 +133,6 @@ const AppContent: React.FC = () => {
     return () => {
       // Clean up managers to prevent memory leaks
       getGeometryPool().stop();
-      accessibility.dispose();
       clearDebugGlobals();
     };
   }, []);
@@ -152,7 +152,7 @@ const AppContent: React.FC = () => {
   // F3 Key listener for debug toggle
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'F3') {
+      if (debugToolsEnabled && e.key === 'F3') {
         e.preventDefault();
         toggleDebug();
         debugLog('Toggle Debug Panels:', !showDebug);
@@ -160,7 +160,7 @@ const AppContent: React.FC = () => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [toggleDebug, showDebug]);
+  }, [toggleDebug, showDebug, debugToolsEnabled]);
 
   // Render Game Scene for Menu, Playing, Paused, etc.
   const mobileRenderer = window.matchMedia('(pointer: coarse)').matches;
@@ -175,7 +175,7 @@ const AppContent: React.FC = () => {
 
   // Hide cursor during gameplay
   // IMPORTANT: Hook must be BEFORE conditional return (React Rules of Hooks)
-  const isAssetInspector = new URLSearchParams(window.location.search).get('room') === 'assets';
+  const isAssetInspector = debugToolsEnabled && new URLSearchParams(window.location.search).get('room') === 'assets';
   useCursorHide(showGameScene && !isAssetInspector);
 
   if (isAssetInspector) {
@@ -200,10 +200,10 @@ const AppContent: React.FC = () => {
 
           <UIStack>
             {/* UI Overlay */}
-                        {showDebug && !zenMode && <FPSCounter />}
+                        {debugToolsEnabled && showDebug && !zenMode && <FPSCounter />}
 
             {/* Debug overlay only if enabled via F3 or dev */}
-            {showDebug && <DebugOverlay enabled={showDebug} position="top-left" />}
+            {debugToolsEnabled && showDebug && <DebugOverlay enabled={showDebug} position="top-left" />}
 
             <VintageOverlay />
 
@@ -273,10 +273,10 @@ const AppContent: React.FC = () => {
               }}
             >
               {/* Render Debugger - respects F3 toggle */}
-              {showDebug && <RenderDebugger visible={true} />}
+              {debugToolsEnabled && showDebug && <RenderDebugger visible={true} />}
 
               {/* Black Box Recorder for automated debugging */}
-              <DebugRecorder />
+              {debugToolsEnabled && <DebugRecorder />}
 
               <RenderController />
 
@@ -287,7 +287,7 @@ const AppContent: React.FC = () => {
               {status === GameStatus.MENU && <ambientLight intensity={1.5} />}
               {status === GameStatus.MENU && <directionalLight position={[0, 10, 5]} intensity={2} />}
 
-              {/* Heavy post/curvature effects are disabled in the stable baseline. */}
+              {/* SceneController owns the active world effects and their lifecycle. */}
 
               {/* Comic popups remain lightweight and UI-only. */}
 
@@ -300,8 +300,6 @@ const AppContent: React.FC = () => {
                   <SceneController />
                 </Suspense>
               )}
-
-              {/* Post-processing is intentionally off in the stable baseline. */}
 
               {/* DynamicEvents mounts only when a run starts. */}
               {(status === GameStatus.PLAYING || status === GameStatus.COUNTDOWN) && (
@@ -318,7 +316,7 @@ const AppContent: React.FC = () => {
           {status === GameStatus.PLAYING && <TutorialHint key={sessionStartTime} />}
 
           {/* Asset Showcase Mode */}
-          {status === GameStatus.SHOWCASE && (
+          {debugToolsEnabled && status === GameStatus.SHOWCASE && (
             <Suspense fallback={null}>
               <Canvas
                 shadows
@@ -337,7 +335,7 @@ const AppContent: React.FC = () => {
           <BrowserStabilityController />
 
           {/* DEV VERSION indicator - only if showDebug is on */}
-          {showDebug && (
+          {debugToolsEnabled && showDebug && (
             <div
               style={{
                 position: 'absolute',

@@ -20,7 +20,7 @@ export async function state(page: Page) {
   return page.evaluate(() => {
     const s = (window as any).__TOLOVERUNNER_STORE__.getState();
     return { status: s.status, score: s.score, distance: s.distance, lane: s.localPlayerState.lane,
-      height: s.localPlayerState.position[1], sliding: s.localPlayerState.isSliding,
+      height: s.localPlayerState.position[1], jumping: s.localPlayerState.isJumping, grounded: s.localPlayerState.isGrounded, sliding: s.localPlayerState.isSliding,
       lives: s.lives, maxLives: s.maxLives, seed: s.seed, clock: s.gameClock };
   });
 }
