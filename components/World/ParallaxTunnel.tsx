@@ -50,7 +50,6 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
         uniform float uTime;
         uniform float uDistance;
         uniform float uPatternLength;
-        uniform float uDetail;
 
         varying vec2 vUv;
         varying float vAngle;
@@ -89,6 +88,7 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
         uniform vec3 uColorGroove;
         uniform vec3 uColorFog;
         uniform float uPatternLength;
+        uniform float uDetail;
 
         varying vec2 vUv;
         varying float vAngle;
