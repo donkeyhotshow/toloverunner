@@ -53,14 +53,16 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
         const materials = Array.isArray(material) ? material : material ? [material] : [];
         const shaders = materials.map(item => (item as ShaderMaterial).fragmentShader ?? '');
         const shader = shaders.join('\\n');
+        // Ignore comments: the shader documents the removed stipple effect in prose.
+        const shaderCode = shader.replace(/\\/\\*[\\s\\S]*?\\*\\/|\\/\\/.*$/gm, '');
         return {
           found: Boolean(tunnel),
           materialTypes: materials.map(item => item.type),
           shaderLengths: shaders.map(item => item.length),
-          hasFoldPhase: shader.includes('foldPhase'),
-          hasFoldHighlight: shader.includes('foldHighlight'),
-          hasVeinLine: shader.includes('veinLine'),
-          hasStipple: shader.includes('stipple'),
+          hasFoldPhase: shaderCode.includes('foldPhase'),
+          hasFoldHighlight: shaderCode.includes('foldHighlight'),
+          hasVeinLine: shaderCode.includes('veinLine'),
+          hasStipple: shaderCode.includes('stipple'),
         };
       })(),
     };
