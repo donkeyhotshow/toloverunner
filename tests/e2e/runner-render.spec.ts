@@ -49,7 +49,7 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
       cueCounts: ['jump', 'slide', 'dodge', 'weak'].map(kind => (scene.getObjectByName(`VirusRoadCue-${kind}`) as InstancedMesh | undefined)?.count ?? 0),
       tissueShading: (() => {
         const shader = (scene.getObjectByName('RunnerTissueTunnel') as Mesh<never, ShaderMaterial> | undefined)?.material?.fragmentShader ?? '';
-        return shader.includes('broadTissue') && shader.includes('softVein') && !shader.includes('stipple');
+        return shader.includes('foldPhase') && shader.includes('foldHighlight') && shader.includes('veinLine') && !shader.includes('stipple');
       })(),
     };
   });
