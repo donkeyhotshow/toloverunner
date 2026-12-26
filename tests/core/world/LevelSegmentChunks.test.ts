@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ExtendedObstacleType } from '../../../core/level-generation/LevelObjectTypes';
 import { LEVEL_PATTERNS, PatternDifficulty as SegDifficulty, VerticalLevel, type LevelSegment } from '../../../core/level-generation/LevelPatternLibrary';
-import { ProceduralSystem } from '../../../components/System/Procedural';
+import { getPatternItemBaseY, ProceduralSystem } from '../../../components/System/Procedural';
 import { PATTERN_ITEM_Y_OFFSETS, ROAD_CHUNKS, TYPE_MAP_KEYS } from '../../../components/System/PatternDefinitions';
 import { LIVE_ROAD_CHUNKS, SEGMENT_CHUNKS, levelSegmentToPatternDef, runtimeTypeFor } from '../../../components/System/LevelSegmentChunks';
 import { BiomeType } from '../../../types';
-import { getPatternItemBaseY } from '../../../components/System/Procedural';
 
 const HAZARDS = new Set(['OBSTACLE_JUMP', 'OBSTACLE_SLIDE', 'OBSTACLE_DODGE', 'BACTERIA_HAPPY', 'GLOBUS_VULGARIS', 'GLOBUS_IRRITATUS', 'VERMIS_ELECTRICUS', 'VERMIS_OSCILLANS']);
 const ESCAPABLE = new Set(['OBSTACLE_JUMP', 'OBSTACLE_SLIDE', 'BACTERIA_HAPPY', 'GLOBUS_VULGARIS', 'GLOBUS_IRRITATUS', 'VERMIS_ELECTRICUS', 'VERMIS_OSCILLANS']);
