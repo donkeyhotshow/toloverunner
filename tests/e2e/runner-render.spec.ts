@@ -15,6 +15,7 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
     if (message.type() === 'error' && /WebGLProgram|shader error/i.test(message.text())) renderErrors.push(message.text());
   });
   await openRunner(page);
+  await expect(page.getByTestId('vintage-overlay')).toHaveCount(0);
   await startRun(page);
   await expect.poll(async () => (await state(page)).distance).toBeGreaterThan(0);
 
@@ -126,6 +127,7 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
 
   await t.swipe(194, 443, 194, 330);
   await expect.poll(async () => (await model())?.height, { intervals: [25, 35, 60] }).toBeGreaterThan(.65);
+  await expect(page.getByText('СТРИБОК!')).toHaveCount(0);
   expect((await model())!.shadow).toBeCloseTo(standing!.shadow, 2);
   expect(await model()).toMatchObject({ facePointsForward: true, cameraBehindFace: true, faceVisible: false });
   await expect.poll(async () => (await state(page)).height).toBeLessThan(.01);
