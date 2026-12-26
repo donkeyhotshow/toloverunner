@@ -5,6 +5,7 @@ import { ProceduralSystem } from '../../../components/System/Procedural';
 import { ROAD_CHUNKS, TYPE_MAP_KEYS } from '../../../components/System/PatternDefinitions';
 import { LIVE_ROAD_CHUNKS, SEGMENT_CHUNKS, levelSegmentToPatternDef, runtimeTypeFor } from '../../../components/System/LevelSegmentChunks';
 import { BiomeType } from '../../../types';
+import { getPatternItemBaseY } from '../../../components/System/Procedural';
 
 const HAZARDS = new Set(['OBSTACLE_JUMP', 'OBSTACLE_SLIDE', 'OBSTACLE_DODGE', 'BACTERIA_HAPPY', 'GLOBUS_VULGARIS', 'GLOBUS_IRRITATUS', 'VERMIS_ELECTRICUS', 'VERMIS_OSCILLANS']);
 const ESCAPABLE = new Set(['OBSTACLE_JUMP', 'OBSTACLE_SLIDE', 'BACTERIA_HAPPY', 'GLOBUS_VULGARIS', 'GLOBUS_IRRITATUS', 'VERMIS_ELECTRICUS', 'VERMIS_OSCILLANS']);
@@ -64,6 +65,11 @@ describe('LevelSegment catalogue feeds the live generator', () => {
       ],
     });
     expect(verticalPickups?.items.map(item => item.yOffset)).toEqual([1.18, 0.38, undefined]);
+    expect(getPatternItemBaseY('COIN', { yOffset: 1.18 }, false)).toBe(1.18);
+    expect(getPatternItemBaseY('COIN', { yOffset: 0.38 }, false)).toBe(0.38);
+    expect(getPatternItemBaseY('COIN', {}, false)).toBe(0.46);
+    expect(getPatternItemBaseY('GENE', { yOffset: 1.18 }, false)).toBe(1.18);
+    expect(getPatternItemBaseY('OBSTACLE_JUMP', { yOffset: 1.18 }, true)).toBe(0);
   });
 
   it('rejects unsafe, invalid and unselectable segments', () => {
