@@ -222,20 +222,20 @@ export const BiologicEnemiesRenderer: React.FC<{
                     const baseY = isBossWorm ? 2.0 : isClassicWorm ? 1.5 : 1.15;
                     const baseZ = isBossWorm ? 12.0 : isClassicWorm ? 8.0 : 4.8;
                     const peek = PEEKING_WORM_TYPES.has(type) ? parasitePeek(worldZ, time, phase) : 1;
-                    const bodyPulse = 1 + Math.sin(time * 2.15 + phase) * 0.035;
+                    const bodyPulse = 1 + Math.sin(time * 1.25 + phase) * 0.018;
                     _dummy.scale.set(
                         baseX * (0.06 + peek * 0.94) * bodyPulse,
                         baseY * (0.72 + peek * 0.28) * bodyPulse,
                         baseZ * bodyPulse
                     );
                     _dummy.position.y = curve.y + (isBossWorm ? 1.0 : isClassicWorm ? 0.75 : 0.58)
-                        + Math.sin(time * 1.65 + phase) * 0.035;
-                    _dummy.rotation.x = Math.sin(time * 0.72 + phase) * 0.035;
+                        + Math.sin(time * 1.0 + phase) * 0.018;
+                    _dummy.rotation.x = Math.sin(time * 0.5 + phase) * 0.018;
                     _dummy.rotation.z = 0;
 
                     if (type === ObjectType.GLOBUS_ANGRY || type === ObjectType.GLOBUS_IRRITATUS) {
-                        _dummy.position.x += Math.sin(time * 10 + phase) * 0.1;
-                        _dummy.rotation.z = Math.sin(time * 5 + phase) * 0.07;
+                        _dummy.position.x += Math.sin(time * 3.0 + phase) * 0.035;
+                        _dummy.rotation.z = Math.sin(time * 2.2 + phase) * 0.03;
                     } else if (PEEKING_WORM_TYPES.has(type)) {
                         _dummy.rotation.z = (1 - peek) * Math.sin(time * 2.1 + phase) * 0.12;
                     }
