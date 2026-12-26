@@ -89,7 +89,6 @@ export const ComicPopupSystem: React.FC = () => {
 
         const unsubs = [
             eventBus.on('game:start', () => spawn("РУШ!", "#FFFFFF", 1.2)),
-            eventBus.on('player:jump', () => spawn("СТРИБОК!", "#FFD700", 1.2)),
             eventBus.on('player:dash', () => spawn("РИВОК!", "#00FFFF", 1.5)),
             eventBus.on('player:graze', () => spawn("ЛЕДЬ НЕ!", "#FFFFFF", 1.5)),
             eventBus.on('player:collect', (data: { type?: string } | undefined) => {
