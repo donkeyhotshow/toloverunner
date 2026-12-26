@@ -78,8 +78,8 @@ export const InstancedLevelObjects: React.FC<{
     const coinMat = useMemo(() => {
         const mat = new MeshToonMaterial({
             color: '#FFFFFF', vertexColors: true,
-            emissive: '#B8860B', // Dark Goldenrod shadow
-            emissiveIntensity: 0.34 // Higher value separation from the road
+            emissive: '#FFB52E', // Warm highlight separates gold from the plum road.
+            emissiveIntensity: 0.42
         });
         applyWorldBending(mat);
         return mat;
@@ -326,7 +326,7 @@ export const InstancedLevelObjects: React.FC<{
         <group>
             {/* Pickups */}
             <instancedMesh ref={coinMeshRef} args={[coinGeo, coinMat, MAX_COUNT / 2]} frustumCulled={false} renderOrder={8}>
-                <InkOutline name="CoinInk" pixels={2.3} />
+                <InkOutline name="CoinInk" pixels={1.3} />
             </instancedMesh>
             <instancedMesh ref={geneMeshRef} args={[geneGeo, geneMat, MAX_COUNT / 4]} frustumCulled={false} renderOrder={8}>
                 <InkOutline name="GeneInk" pixels={2.3} />
