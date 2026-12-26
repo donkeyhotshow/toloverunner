@@ -66,6 +66,7 @@ describe('LevelSegment catalogue feeds the live generator', () => {
     expect(verticalPickups?.items.map(item => item.yOffset)).toEqual([PATTERN_ITEM_Y_OFFSETS.HIGH, PATTERN_ITEM_Y_OFFSETS.LOW, undefined]);
     expect(getPatternItemBaseY('COIN', { yOffset: PATTERN_ITEM_Y_OFFSETS.HIGH }, false)).toBe(PATTERN_ITEM_Y_OFFSETS.HIGH);
     expect(getPatternItemBaseY('COIN', { yOffset: PATTERN_ITEM_Y_OFFSETS.LOW }, false)).toBe(PATTERN_ITEM_Y_OFFSETS.LOW);
+    expect(getPatternItemBaseY('COIN', { yOffset: 0.2 }, false)).toBe(0.35);
     expect(getPatternItemBaseY('COIN', {}, false)).toBe(PATTERN_ITEM_Y_OFFSETS.COIN_DEFAULT);
     expect(getPatternItemBaseY('GENE', { yOffset: PATTERN_ITEM_Y_OFFSETS.HIGH }, false)).toBe(PATTERN_ITEM_Y_OFFSETS.HIGH);
     expect(getPatternItemBaseY('OBSTACLE_JUMP', { yOffset: 1.18 }, true)).toBe(0);
