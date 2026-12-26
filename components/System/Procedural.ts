@@ -53,9 +53,12 @@ class SimpleRNG {
 }
 
 /** Resolve the authored vertical placement used by the live object buffer. */
+const MIN_COIN_BASE_Y = 0.35;
+
 export function getPatternItemBaseY(type: string, item: Pick<PatternItem, 'yOffset'>, isHazard: boolean): number {
     if (isHazard) return 0;
-    return type === 'COIN' ? item.yOffset ?? PATTERN_ITEM_Y_OFFSETS.COIN_DEFAULT : item.yOffset ?? PATTERN_ITEM_Y_OFFSETS.PICKUP_DEFAULT;
+    if (type === 'COIN') return Math.max(item.yOffset ?? PATTERN_ITEM_Y_OFFSETS.COIN_DEFAULT, MIN_COIN_BASE_Y);
+    return item.yOffset ?? PATTERN_ITEM_Y_OFFSETS.PICKUP_DEFAULT;
 }
 
 function colorToInt(hex: string | undefined): number {
