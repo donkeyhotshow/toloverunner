@@ -82,6 +82,8 @@ export function levelSegmentToPatternDef(segment: LevelSegment): PatternDef | nu
         type: runtimeTypeFor(el),
         lane: Math.round(el.lane),
         zOffset: el.z,
+        ...(el.yLevel === VerticalLevel.HI ? { yOffset: 1.18 } : {}),
+        ...(el.yLevel === VerticalLevel.LOW ? { yOffset: 0.38 } : {}),
     }));
     if (items.length === 0) return null;
 
