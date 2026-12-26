@@ -4,10 +4,10 @@ import { useFrame } from '@react-three/fiber';
 import { useStore } from '../../store';
 import { useBiomeTransition } from '../../hooks/useBiomeManager';
 
-const COUNT = 500;
+const COUNT = 180;
 const RANGE_Z = 150;
-const RANGE_X = 40;
-const RANGE_Y = 30;
+const RANGE_X = 28;
+const RANGE_Y = 16;
 
 interface Particle {
     x: number; y: number; z: number;
@@ -43,7 +43,7 @@ export const MicroPlankton: React.FC = () => {
     const material = useMemo(() => new MeshBasicMaterial({
         color: '#FFFFFF',
         transparent: true,
-        opacity: 0.4,
+        opacity: 0.18,
         blending: AdditiveBlending,
         depthWrite: false,
     }), []);
@@ -80,7 +80,7 @@ export const MicroPlankton: React.FC = () => {
             }
 
             dummy.position.set(p.x + offsetX, p.y + offsetY, p.z);
-            const stretch = 1.0 + speed / 20.0;
+            const stretch = 1.0 + speed / 45.0;
             dummy.scale.set(p.size, p.size, p.size * stretch);
             dummy.lookAt(p.x + offsetX, p.y + offsetY, p.z - 1);
             dummy.updateMatrix();
