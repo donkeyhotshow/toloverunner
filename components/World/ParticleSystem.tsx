@@ -30,7 +30,12 @@ const shouldDisableParticles = () => {
   return false;
 };
 
-const COUNT = Math.min(80, SAFETY_CONFIG.MAX_PARTICLES); // Increased to support 40+ burst count
+const COUNT = Math.min(80, SAFETY_CONFIG.MAX_PARTICLES); // Fixed pool capacity; active budget follows quality
+const getParticleBudget = () => {
+  if (shouldDisableParticles()) return 0;
+  return Math.min(COUNT, getPerformanceManager().getQualitySettings().particleCount);
+};
+
 const GRAVITY = -18;
 const HIT_BURST_MAX_PARTICLES = 8;
 
@@ -98,9 +103,10 @@ export const ParticleSystem: React.FC = () => {
       const [px, py, pz] = position || [0, 0, 0];
 
       const requestedCount = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 12;
-      const spawnLimit = Math.min(COUNT, type === 'hit' ? HIT_BURST_MAX_PARTICLES : requestedCount);
+      const particleBudget = getParticleBudget();
+      const spawnLimit = Math.min(particleBudget, type === 'hit' ? HIT_BURST_MAX_PARTICLES : requestedCount);
       let spawned = 0;
-      for (let i = 0; i < COUNT; i++) {
+      for (let i = 0; i < particleBudget; i++) {
         if (spawned >= spawnLimit) break;
         const p = particles.current[i];
         if (!p || p.active) continue;
@@ -129,10 +135,11 @@ export const ParticleSystem: React.FC = () => {
       const store = useStore.getState();
       const [px, py, pz] = store.localPlayerState.position;
       // Scale burst count with combo tier (x5=24, x10=36, x20=48…)
-      const burstCount = Math.min(24 + Math.floor(combo / 5) * 6, COUNT);
+      const particleBudget = getParticleBudget();
+      const burstCount = Math.min(24 + Math.floor(combo / 5) * 6, particleBudget);
 
       let spawned = 0;
-      for (let i = 0; i < COUNT; i++) {
+      for (let i = 0; i < particleBudget; i++) {
         if (spawned >= burstCount) break;
         const p = particles.current[i];
         if (!p || p.active) continue;
@@ -171,7 +178,7 @@ export const ParticleSystem: React.FC = () => {
       if (shouldDisableParticles()) {
         if (meshRef.current && lastActiveCountRef.current > 0) {
           // Hide all particles if they were active
-          for (let i = 0; i < COUNT; i++) {
+          for (let i = 0; i < particleBudget; i++) {
             dummy.position.set(0, -999, 0);
             dummy.scale.setScalar(0);
             dummy.updateMatrix();
@@ -191,6 +198,7 @@ export const ParticleSystem: React.FC = () => {
         return;
       }
 
+      const particleBudget = perfManager.getQualitySettings().particleCount;
       const safeDt = safeDeltaTime(delta, SAFETY_CONFIG.MAX_DELTA_TIME, SAFETY_CONFIG.MIN_DELTA_TIME);
       const cameraPos = state.camera.position;
       const particleArr = particles.current;
