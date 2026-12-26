@@ -21,7 +21,7 @@ export function bacteriaBreath(temperament: BacteriaTemperament, time: number, p
       return 1 + Math.sin(time * 1.15 + phase) * 0.035;
     case 'nervous': {
       const active = burst(time, phase, 0.9);
-      return 1 + Math.sin(time * 8.5 + phase) * 0.055 * active;
+      return 1 + Math.sin(time * 3.2 + phase) * 0.025 * active;
     }
     case 'confident':
       return 1 + Math.sin(time * 1.6 + phase) * 0.055;
@@ -37,7 +37,7 @@ export function bacteriaSway(temperament: BacteriaTemperament, time: number, pha
     case 'lazy':
       return Math.sin(time * 0.7 + phase) * 0.04;
     case 'nervous':
-      return Math.sin(time * 11 + phase) * 0.08 * burst(time, phase, 0.9);
+      return Math.sin(time * 3.6 + phase) * 0.035 * burst(time, phase, 0.9);
     case 'confident':
       return Math.sin(time * 0.85 + phase) * 0.035;
     case 'playful':
@@ -50,11 +50,11 @@ export function bacteriaLean(temperament: BacteriaTemperament, time: number, pha
     case 'lazy':
       return Math.sin(time * 0.55 + phase) * 0.025;
     case 'nervous':
-      return Math.sin(time * 13 + phase) * 0.06 * burst(time, phase, 0.9);
+      return Math.sin(time * 3.8 + phase) * 0.03 * burst(time, phase, 0.9);
     case 'confident':
       return Math.sin(time * 0.65 + phase) * 0.02;
     case 'playful':
-      return Math.sin(time * 2 + phase) * 0.08 * burst(time, phase, 0.65);
+      return Math.sin(time * 1.5 + phase) * 0.035 * burst(time, phase, 0.65);
   }
 }
 
