@@ -67,7 +67,6 @@ import { useCursorHide } from './hooks/useCursorHide'; // 🎨 Cursor hiding
 import { eventBus } from './utils/eventBus';
 import { DebugRecorder } from './infrastructure/debug/DebugRecorder';
 import { getGeometryPool } from './infrastructure/rendering/GeometryPool';
-import { accessibility } from './core/accessibility/AccessibilityManager';
 
 
 /**
@@ -132,7 +131,6 @@ const AppContent: React.FC = () => {
     return () => {
       // Clean up managers to prevent memory leaks
       getGeometryPool().stop();
-      accessibility.dispose();
       clearDebugGlobals();
     };
   }, []);

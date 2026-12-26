@@ -25,25 +25,6 @@ export {
     type PlayerPreferences
 } from './persistence/SaveManager';
 
-// I18n System
-export {
-    i18n,
-    t,
-    RTL_LANGUAGES,
-    LANGUAGE_NAMES,
-    type SupportedLanguage,
-    type TranslationKeys
-} from './i18n/I18nManager';
-
-// Accessibility System
-export {
-    accessibility,
-    COLORBLIND_MODE_NAMES,
-    DEFAULT_CONTROLS,
-    type ColorblindMode,
-    type AccessibilitySettings
-} from './accessibility/AccessibilityManager';
-
 // Gesture/Input System
 export {
     gestureManager,

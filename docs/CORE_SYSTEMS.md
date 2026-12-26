@@ -9,8 +9,6 @@
 | 1 | Две параллельные аудио системы | UnifiedAudioManager | `core/audio/UnifiedAudioManager.ts` |
 | 3 | Нет gesture recognition | GestureManager | `core/ureManager.ts` |
 | 4 | Нет версионирования сохранений | SaveManager с миграциями | `core/persistence/SaveManager.ts` |
-| 5 | Нет локализации | I18nManager | `core/i18n/I18nManager.ts` |
-| 6 | Нет accessibility | AccessibilityManager | `core/accessibility/AccessibilityManager.ts` |
 
 ---
 
@@ -154,7 +152,6 @@ saveManager.save({ genesCollected: 100 }, true);
 // Обновление частей
 saveManager.updateStats({ bestScore: 5000 });
 saveManager.updateUpgrades({ hasDoubleJump: true });
-saveManager.updatePreferences({ language: 'ru' });
 
 // Экспорт/импорт для бэкапа
 const backup = saveManager.export();
@@ -179,125 +176,6 @@ interface SaveData {
 
 ---
 
-## 5. I18n Manager
-
-### Проблема
-- Все тексты захардкожены
-- Нет поддержки RTL языков
-
-### Решение
-`I18nManager` с:
-- 10 языками (en, ru, es, de, fr, ja, ko, zh, ar, he)
-- RTL поддержкой
-- Форматированием чисел и дат
-
-### Использование
-
-```typescript
-import { i18n, t } from '../core';
-
-// Получение перевода
-const text = t('menu.play'); // "Play" или "Играть"
-
-// С параметрами
-const score = t('a11y.scoreDisplay', { score: 1000 });
-
-// Смена языка
-i18n.setLanguage('ru');
-
-// Проверка RTL
-if (i18n.isRTL()) {
-    // Применить RTL стили
-}
-
-// Форматирование
-i18n.formatNumber(1234567); // "1,234,567" или "1 234 567"
-i18n.formatTime(125); // "2:05"
-```
-
-### React Hook
-
-```typescript
-import { useI18n } from '../hooks/useCoreSystems';
-
-const MyComponent = () => {
-    const { t, language, setLanguage, isRTL } = useI18n();
-
-    return (
-        <div dir={isRTL ? 'rtl' : 'ltr'}>
-            <h1>{t('menu.play')}</h1>
-            <select value={language} onChange={e => setLanguage(e.target.value)}>
-                <option value="en">English</option>
-                <option value="ru">Русский</option>
-            </select>
-        </div>
-    );
-};
-```
-
----
-
-## 6. Accessibility Manager
-
-### Проблема
-- Нет поддержки screen readers
-- Нет настроек для дальтоников
-- Нет альтернативного управления
-
-### Решение
-`AccessibilityManager` с:
-- Screen reader анонсами
-- 5 режимами дальтонизма
-- Высокой контрастностью
-- Крупным текстом
-- Уменьшенной анимацией
-
-### Использование
-
-```typescript
-import { accessibility } from '../core';
-
-// Настройки
-accessibility.setColorblindMode('deuteranopia');
-accessibility.setReducedMotion(true);
-accessibility.setHighContrast(true);
-
-// Screen reader анонсы
-accessibility.announce('Game started!');
-accessibility.announceGameEvent('score', { score: 1000 });
-
-// ARIA атрибуты
-const attrs = accessibility.getAriaAttributes('jumpButton');
-// { 'aria-label': 'Jump button', 'role': 'button' }
-
-// Проверка клавиш
-if (accessibility.isActionKey('jump', event.code)) {
-    // Прыжок
-}
-```
-
-### React Hook
-
-```typescript
-import { useAccessibility } from '../hooks/useCoreSystems';
-
-const MyComponent = () => {
-    const { settings, updateSettings, announce, shouldReduceMotion } = useAccessibility();
-
-    return (
-        <motion.div
-            animate={shouldReduceMotion ? {} : { scale: [1, 1.1, 1] }}
-        >
-            <button onClick={() => updateSettings({ highContrast: true })}>
-                High Contrast
-            </button>
-        </motion.div>
-    );
-};
-```
-
----
-
 ## Компоненты UI
 
 ### AdaptiveMobileControls
@@ -313,26 +191,6 @@ import { AdaptiveMobileControls } from '../components/Input/AdaptiveMobileContro
     onDash={() => {}}
 />
 ```
-
-### AccessibilitySettings
-Панель настроек доступности.
-
-```tsx
-import { AccessibilitySettings } from '../components/UI/AccessibilitySettings';
-
-<AccessibilitySettings isOpen={true} onClose={() => {}} />
-```
-
-### LanguageSettings
-Панель выбора языка.
-
-```tsx
-import { LanguageSettings } from '../components/UI/LanguageSettings';
-
-<LanguageSettings isOpen={true} onClose={() => {}} />
-```
-
----
 
 ## Миграция с устаревших систем
 
