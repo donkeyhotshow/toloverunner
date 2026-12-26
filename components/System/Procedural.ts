@@ -8,7 +8,7 @@
 import { RUNNER_HAZARDS } from '../../core/physics/runnerHazards';
 import { BiomeType } from '../../types';
 import { LANE_WIDTH } from '../../constants';
-import { PATTERNS, PatternDef, PatternDifficulty, TYPE_MAP_KEYS, POWERUP_POOL } from './PatternDefinitions';
+import { PATTERNS, PatternDef, PatternDifficulty, TYPE_MAP_KEYS, POWERUP_POOL, type PatternItem } from './PatternDefinitions';
 import { LIVE_ROAD_CHUNKS } from './LevelSegmentChunks';
 import { CurveHelper } from '../../core/utils/CurveHelper';
 
@@ -50,6 +50,12 @@ class SimpleRNG {
         t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     }
+}
+
+/** Resolve the authored vertical placement used by the live object buffer. */
+export function getPatternItemBaseY(type: string, item: Pick<PatternItem, 'yOffset'>, isHazard: boolean): number {
+    if (isHazard) return 0;
+    return type === 'COIN' ? item.yOffset ?? 0.46 : item.yOffset ?? 0.5;
 }
 
 function colorToInt(hex: string | undefined): number {
@@ -320,7 +326,7 @@ export class ProceduralSystem {
 
                 const curve = CurveHelper.getCurveAt(z);
                 const x = curve.x + lane * LANE_WIDTH;
-                const baseY = hazard ? 0 : type === 'COIN' ? item.yOffset ?? 0.46 : item.yOffset ?? 0.5;
+                const baseY = getPatternItemBaseY(type, item, Boolean(hazard));
                 const y = curve.y + baseY;
                 const height = hazard?.height ?? item.height ?? 1;
                 const color = item.color;
