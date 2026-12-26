@@ -67,8 +67,8 @@ export type VirusStyle = keyof typeof VIRUS_STYLES;
 /** Art stays within the physics envelope even when an individual cell squishes. */
 export function hazardBreath(kind: VirusStyle, time: number, seed: number, reducedMotion: boolean) {
   if (reducedMotion) return 1;
-  const rate = { jump: 4.5, slide: 3.1, dodge: 1.55, weak: 7.2 }[kind];
-  const amount = { jump: .028, slide: .060, dodge: .042, weak: .14 }[kind];
+  const rate = { jump: 3.2, slide: 2.4, dodge: 1.2, weak: 2.0 }[kind];
+  const amount = { jump: .018, slide: .025, dodge: .022, weak: .035 }[kind];
   const wave = .5 + .5 * Math.cos(time * rate + seed);
   return 1 - amount * (kind === 'weak' ? wave ** 3 : wave);
 }
