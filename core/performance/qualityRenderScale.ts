@@ -16,10 +16,10 @@ export function getQualityPixelRatio(
   const safeDeviceRatio = Number.isFinite(devicePixelRatio) && devicePixelRatio > 0
     ? devicePixelRatio
     : 1;
-  const qualityIndex = Number.isInteger(quality) && quality >= 0 && quality < DESKTOP_PIXEL_RATIO_CAPS.length
+  const caps = isMobile ? MOBILE_PIXEL_RATIO_CAPS : DESKTOP_PIXEL_RATIO_CAPS;
+  const qualityIndex = Number.isInteger(quality) && quality >= 0 && quality < caps.length
     ? quality
     : 1;
-  const caps = isMobile ? MOBILE_PIXEL_RATIO_CAPS : DESKTOP_PIXEL_RATIO_CAPS;
   const qualityCap = caps[qualityIndex] ?? 1;
   const floor = isMobile ? 1 : 0.5;
 
