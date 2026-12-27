@@ -29,17 +29,19 @@ test('short landscape keeps the cover, shop and Zen pause usable', async ({ page
     await expect(page.getByTestId('dash-button')).toBeVisible();
 });
 
-test('tiny portrait keeps a long score legible and the defeat buttons reachable', async ({ page }) => {
+test('tiny portrait keeps the maximum score legible and the defeat buttons reachable', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 430 });
     await openRunner(page);
     await startRun(page);
-    await page.evaluate(() => {
-        // Inject a high score and a late hit while preserving the real HUD/result flow.
+    const maxScore = 9_999_999; // Keep in sync with GAMEPLAY_CONFIG.MAX_SCORE.
+    await page.evaluate((scoreLimit) => {
+        // Exercise the real score ceiling; larger values are intentionally clamped.
         const qa = window as unknown as QAWindow & { __TOLOVERUNNER_STORE__: { setState: (patch: object) => void } };
-        qa.__TOLOVERUNNER_STORE__.setState({ score: 123456789 });
-    });
+        qa.__TOLOVERUNNER_STORE__.setState({ score: scoreLimit });
+    }, maxScore);
     const score = page.getByTestId('score');
-    await expect(score).toHaveAttribute('aria-label', /123.456.789/);
+    await expect(score).toHaveAttribute('aria-label', /9\s*999\s*999/);
+    await expect(score).toHaveText(/10\s*млн/);
     const progress = page.getByRole('progressbar', { name: 'Дистанція до фінішу' });
     expect((await score.boundingBox())!.x + (await score.boundingBox())!.width).toBeLessThan((await progress.boundingBox())!.x);
     await page.evaluate(() => {

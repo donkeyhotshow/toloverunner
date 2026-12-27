@@ -34,8 +34,10 @@ const PEEKING_WORM_TYPES = new Set<ObjectType>([
 /** Low-poly capsid with a stable radial spike layout; built once, then instanced. */
 function createSpikedVirusGeometry(): BufferGeometry {
     const asNonIndexed = (source: BufferGeometry): BufferGeometry => {
+        // Some primitives are already non-indexed; calling toNonIndexed() on them logs a Three.js warning.
+        if (!source.index) return source;
         const geometry = source.toNonIndexed();
-        if (geometry !== source) source.dispose();
+        source.dispose();
         return geometry;
     };
     const parts: BufferGeometry[] = [asNonIndexed(new IcosahedronGeometry(0.78, 1))];
