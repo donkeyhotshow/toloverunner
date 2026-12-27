@@ -1,18 +1,29 @@
-# Visual audit pass — ScreenRecording Ultra (00:00–00:50)
+# Visual audit pass — ScreenRecording Ultra (pre–iPhone Safari)
 
 Branch: `fix/visual-audit-screenrec-ultra`  
-Scope: graphics only (no physics / hitboxes / economy / controls).
+Scope: graphics only (no physics / hitboxes / economy / UI layout).
 
-| Priority | Fix |
-|----------|-----|
-| P0 pickups | Distance-dependent InkOutline width + cull when too thin; pickup pixels 1.05–1.15; plum ink `#3A2438` |
-| P0 auras | Removed inverted-hull on magnet/nitro rings; lower opacity; slight camera-facing tilt |
-| P0 camera start | Startup orbit 0.50s → **0.65s** (position + quaternion) |
-| P1 jump framing | `chaseFraming` cameraLift / aimLift increased |
-| P1 shadow | Steeper `shadowOpacity(height)` falloff |
-| P1 fog | Scene/tunnel fog `#29182c` → `#3a253c`, fogNear 52 / far 265 |
-| P1 enemies | Outline ink `#3A2438` |
-| P2 décor | Vein/egg prop scale band widened toward 0.8–1.25 |
-| P2 coins | Higher gold emissiveIntensity (0.12 → 0.28) |
+## Final locked values
 
-NOT_RUN: real iPhone Safari GPU / Ultra preset device capture of this branch.
+| Parameter | Value | Notes |
+|-----------|-------|-------|
+| `fogColor` / scene background | `#3a253c` | Kept (softer plum horizon) |
+| `InkOutline` default `inkColor` | `#21122E` | Darker than fog for contrast on mobile |
+| Pickup outline pixels | Coin/Gene `1.05`, powerups `1.15` | Was `2.3` |
+| Outline distance falloff | `mix(0.52, 0.22, smoothstep(6, 48, -z))` | |
+| Outline near presence | `smoothstep(0.22, 0.55, width)` | Replaces hard `width < 0.35` cull |
+| Coin `emissiveIntensity` | `0.20` | Range 0.18–0.22; was 0.12 / briefly 0.28 |
+| Aura `depthWrite` | `false` on all powerup aura materials | |
+| Aura `renderOrder` | group `6`, meshes `7` | Above body, no depth fight with tail |
+| Camera startup blend | **0.65 s** (pos + quat) | After «НА СТАРТ!» |
+
+## Zero-GC notes (`useFrame`)
+
+- `InkOutline.useFrame`: only mutates existing `uSize` Vector2 uniforms; no `new THREE.*`.
+- Shell geometry shared from parent mesh; materials disposed in `useLayoutEffect` cleanup.
+- Aura materials are static JSX; no per-frame allocations.
+
+## NOT_RUN
+
+- Real iPhone Safari / GPU capture
+- Vercel production deploy (explicitly not requested)
