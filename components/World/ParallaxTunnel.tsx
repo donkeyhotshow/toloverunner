@@ -28,7 +28,9 @@ export const ParallaxTunnel: React.FC<{ distanceRef: MutableRefObject<number> }>
   const tunnelMaterial = useMemo(() => {
     return new THREE.ShaderMaterial({
       side: THREE.BackSide,
-      depthWrite: false,
+      // The fragment shader outputs alpha=1.0, so this is an opaque tunnel
+      // surface and must participate in depth writes for stable occlusion.
+      depthWrite: true,
       depthTest: true,
       uniforms: {
         uTime: { value: 0 },
