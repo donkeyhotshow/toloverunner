@@ -1,6 +1,5 @@
 import { devices, expect, test } from '@playwright/test';
 import type { GameState } from '../../store/storeTypes';
-import { GAMEPLAY_CONFIG } from '../../constants/gameplay';
 import { openRunner, startRun } from './support';
 
 type QAWindow = Window & { __TOLOVERUNNER_STORE__: { getState: () => GameState } };
@@ -34,11 +33,12 @@ test('tiny portrait keeps the maximum score legible and the defeat buttons reach
     await page.setViewportSize({ width: 320, height: 430 });
     await openRunner(page);
     await startRun(page);
-    await page.evaluate((maxScore) => {
+    const maxScore = 9_999_999; // Keep in sync with GAMEPLAY_CONFIG.MAX_SCORE.
+    await page.evaluate((scoreLimit) => {
         // Exercise the real score ceiling; larger values are intentionally clamped.
         const qa = window as unknown as QAWindow & { __TOLOVERUNNER_STORE__: { setState: (patch: object) => void } };
-        qa.__TOLOVERUNNER_STORE__.setState({ score: maxScore });
-    }, GAMEPLAY_CONFIG.MAX_SCORE);
+        qa.__TOLOVERUNNER_STORE__.setState({ score: scoreLimit });
+    }, maxScore);
     const score = page.getByTestId('score');
     await expect(score).toHaveAttribute('aria-label', /9\s*999\s*999/);
     await expect(score).toHaveText(/10\s*млн/);
