@@ -69,9 +69,11 @@ export const BackgroundTunnel: React.FC = React.memo(() => {
                 }
 
             `,
-            depthWrite: false, // Keep this to prevent Z-Fighting
+            // This shader always outputs alpha=1. Keep it in the opaque pass so it
+            // participates in depth sorting instead of the transparent queue.
+            depthWrite: true,
             depthTest: true,
-            transparent: true,
+            transparent: false,
         });
         return shaderMaterial;
     }, []);

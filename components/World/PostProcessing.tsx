@@ -28,7 +28,9 @@ export const PostProcessing: React.FC = (): React.ReactElement | null => {
 
   const isCoarsePointer = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
   const quality = getPerformanceManager().getCurrentQuality();
-  const multisampling = quality <= QualityLevel.LOW ? 2 : 4;
+  // Keep the inexpensive vignette on touch devices, but avoid MSAA and
+  // chromatic aberration there: both add GPU cost and CA softens small pickups.
+  const multisampling = isCoarsePointer || quality <= QualityLevel.LOW ? 0 : 4;
 
   useEffect(() => {
     const unsubHit = eventBus.on('player:hit', () => {
@@ -60,10 +62,10 @@ export const PostProcessing: React.FC = (): React.ReactElement | null => {
     }
   });
 
-  if (isCoarsePointer) return null;
-
   return <EffectComposer enableNormalPass={false} stencilBuffer={false} multisampling={multisampling}>
     <Vignette ref={vignetteRef as unknown as React.RefObject<typeof VignetteEffect>} offset={0.4} darkness={0.3} />
-    <ChromaticAberration ref={caRef as unknown as React.RefObject<typeof ChromaticAberrationEffect>} blendFunction={BlendFunction.NORMAL} offset={CA_OFFSET} radialModulation={false} modulationOffset={0} />
+    {!isCoarsePointer ? (
+      <ChromaticAberration ref={caRef as unknown as React.RefObject<typeof ChromaticAberrationEffect>} blendFunction={BlendFunction.NORMAL} offset={CA_OFFSET} radialModulation={false} modulationOffset={0} />
+    ) : <></>}
   </EffectComposer>;
 };

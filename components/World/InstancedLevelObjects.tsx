@@ -70,7 +70,7 @@ export const InstancedLevelObjects: React.FC<{
     const boostGeo = useMemo(() => createComicPickup('boost'), []);
     const magnetGeo = useMemo(() => createComicPickup('magnet'), []);
     const powerupRingGeo = useMemo(() => new TorusGeometry(0.72, 0.035, 8, 28), []);
-    const powerupRingMat = useMemo(() => new MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.94, depthWrite: false, toneMapped: false }), []);
+    const powerupRingMat = useMemo(() => new MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.76, depthWrite: false, toneMapped: true }), []);
     const ringColors = useMemo(() => ({ shield: new Color('#63dfff'), boost: new Color('#ff9a32'), magnet: new Color('#d27aff') }), []);
 
     // MATERIALS
@@ -79,7 +79,7 @@ export const InstancedLevelObjects: React.FC<{
         const mat = new MeshToonMaterial({
             color: '#FFFFFF', vertexColors: true,
             emissive: '#B8860B', // Dark Goldenrod shadow
-            emissiveIntensity: 0.34 // Higher value separation from the road
+            emissiveIntensity: 0.12 // Subtle separation without a self-lit coin surface
         });
         applyWorldBending(mat);
         return mat;
@@ -88,7 +88,7 @@ export const InstancedLevelObjects: React.FC<{
         const mat = new MeshToonMaterial({
             color: '#00CED1', // Dark Turquoise
             emissive: '#008B8B',
-            emissiveIntensity: 0.32
+            emissiveIntensity: 0.08
         });
         applyWorldBending(mat);
         return mat;
@@ -97,7 +97,7 @@ export const InstancedLevelObjects: React.FC<{
         const mat = new MeshToonMaterial({
             color: '#FFFFFF', vertexColors: true,
             emissive: '#00008B',
-            emissiveIntensity: 0.34
+            emissiveIntensity: 0.10
         });
         applyWorldBending(mat);
         return mat;
@@ -106,7 +106,7 @@ export const InstancedLevelObjects: React.FC<{
         const mat = new MeshToonMaterial({
             color: '#FFFFFF', vertexColors: true,
             emissive: '#8B0000',
-            emissiveIntensity: 0.32
+            emissiveIntensity: 0.10
         });
         applyWorldBending(mat);
         return mat;
@@ -115,7 +115,7 @@ export const InstancedLevelObjects: React.FC<{
         const mat = new MeshToonMaterial({
             color: '#FFFFFF', vertexColors: true,
             emissive: '#4B0082',
-            emissiveIntensity: 0.32
+            emissiveIntensity: 0.10
         });
         applyWorldBending(mat);
         return mat;
