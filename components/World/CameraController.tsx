@@ -205,7 +205,7 @@ const CameraController: React.FC = () => {
 
       // Start in the chase position, not inside the character at the origin.
       if (!cameraInitialized.current) {
-        // Preserve the portrait opening pose, then orbit into chase framing over 0.5 s.
+        // Preserve the portrait opening pose, then orbit into chase framing over ~0.65 s.
         startupStartPosition.current.copy(camera.position);
         startupStartQuaternion.current.copy(camera.quaternion);
         currentPos.current.copy(camera.position);
@@ -214,8 +214,8 @@ const CameraController: React.FC = () => {
         cameraInitialized.current = true;
       }
       if (startupTransitionActive.current) {
-        startupTransitionElapsed.current = Math.min(0.5, startupTransitionElapsed.current + delta);
-        const t = startupTransitionElapsed.current / 0.5;
+        startupTransitionElapsed.current = Math.min(0.65, startupTransitionElapsed.current + delta);
+        const t = startupTransitionElapsed.current / 0.65;
         const eased = t * t * (3 - 2 * t);
         currentPos.current.lerpVectors(startupStartPosition.current, targetPos.current, eased);
         if (t >= 1) startupTransitionActive.current = false;
@@ -268,7 +268,7 @@ const CameraController: React.FC = () => {
       camera.lookAt(lookAtTarget.current);
       if (startupTransitionActive.current) {
         startupTargetQuaternion.current.copy(camera.quaternion);
-        const t = startupTransitionElapsed.current / 0.5;
+        const t = startupTransitionElapsed.current / 0.65;
         const eased = t * t * (3 - 2 * t);
         camera.quaternion.copy(startupStartQuaternion.current).slerp(startupTargetQuaternion.current, eased);
       }
