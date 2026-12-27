@@ -64,8 +64,8 @@ export const PostProcessing: React.FC = (): React.ReactElement | null => {
 
   return <EffectComposer enableNormalPass={false} stencilBuffer={false} multisampling={multisampling}>
     <Vignette ref={vignetteRef as unknown as React.RefObject<typeof VignetteEffect>} offset={0.4} darkness={0.3} />
-    {!isCoarsePointer && (
+    {!isCoarsePointer ? (
       <ChromaticAberration ref={caRef as unknown as React.RefObject<typeof ChromaticAberrationEffect>} blendFunction={BlendFunction.NORMAL} offset={CA_OFFSET} radialModulation={false} modulationOffset={0} />
-    )}
+    ) : <></>}
   </EffectComposer>;
 };
