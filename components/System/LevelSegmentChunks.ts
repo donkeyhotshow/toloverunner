@@ -16,7 +16,7 @@ import {
     type PatternElement,
 } from '../../core/level-generation/LevelPatternLibrary';
 import { segmentHasSafeRoute } from '../../core/level-generation/patternReachability';
-import { PatternDifficulty, ROAD_CHUNKS, type PatternDef, type PatternItem } from './PatternDefinitions';
+import { PatternDifficulty, PATTERN_ITEM_Y_OFFSETS, ROAD_CHUNKS, type PatternDef, type PatternItem } from './PatternDefinitions';
 
 type RuntimeType = PatternItem['type'];
 
@@ -82,6 +82,8 @@ export function levelSegmentToPatternDef(segment: LevelSegment): PatternDef | nu
         type: runtimeTypeFor(el),
         lane: Math.round(el.lane),
         zOffset: el.z,
+        ...(el.yLevel === VerticalLevel.HI ? { yOffset: PATTERN_ITEM_Y_OFFSETS.HIGH } : {}),
+        ...(el.yLevel === VerticalLevel.LOW ? { yOffset: PATTERN_ITEM_Y_OFFSETS.LOW } : {}),
     }));
     if (items.length === 0) return null;
 

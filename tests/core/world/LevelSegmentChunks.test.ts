@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ExtendedObstacleType } from '../../../core/level-generation/LevelObjectTypes';
 import { LEVEL_PATTERNS, PatternDifficulty as SegDifficulty, VerticalLevel, type LevelSegment } from '../../../core/level-generation/LevelPatternLibrary';
-import { ProceduralSystem } from '../../../components/System/Procedural';
-import { ROAD_CHUNKS, TYPE_MAP_KEYS } from '../../../components/System/PatternDefinitions';
+import { getPatternItemBaseY, ProceduralSystem } from '../../../components/System/Procedural';
+import { PATTERN_ITEM_Y_OFFSETS, ROAD_CHUNKS, TYPE_MAP_KEYS } from '../../../components/System/PatternDefinitions';
 import { LIVE_ROAD_CHUNKS, SEGMENT_CHUNKS, levelSegmentToPatternDef, runtimeTypeFor } from '../../../components/System/LevelSegmentChunks';
 import { BiomeType } from '../../../types';
 
@@ -50,6 +50,26 @@ describe('LevelSegment catalogue feeds the live generator', () => {
     expect(runtimeTypeFor({ type: 'crystal', lane: 0, z: 1 })).toBe('GENE');
     expect(runtimeTypeFor({ type: ExtendedObstacleType.GLOBUS_VULGARIS, lane: 0, z: 1 })).toBe('GLOBUS_VULGARIS');
     expect(runtimeTypeFor({ type: ExtendedObstacleType.VIRUS_CORONA, lane: 0, z: 1 })).toBe('OBSTACLE_DODGE');
+
+    const verticalPickups = levelSegmentToPatternDef({
+      id: 'vertical-pickups',
+      difficulty: SegDifficulty.EASY,
+      name: 'vertical pickups',
+      idea: 'preserve authored pickup heights',
+      length: 20,
+      elements: [
+        { type: 'coin', lane: 0, z: 5, yLevel: VerticalLevel.HI },
+        { type: 'coin', lane: 1, z: 10, yLevel: VerticalLevel.LOW },
+        { type: 'coin', lane: -1, z: 15 },
+      ],
+    });
+    expect(verticalPickups?.items.map(item => item.yOffset)).toEqual([PATTERN_ITEM_Y_OFFSETS.HIGH, PATTERN_ITEM_Y_OFFSETS.LOW, undefined]);
+    expect(getPatternItemBaseY('COIN', { yOffset: PATTERN_ITEM_Y_OFFSETS.HIGH }, false)).toBe(PATTERN_ITEM_Y_OFFSETS.HIGH);
+    expect(getPatternItemBaseY('COIN', { yOffset: PATTERN_ITEM_Y_OFFSETS.LOW }, false)).toBe(PATTERN_ITEM_Y_OFFSETS.LOW);
+    expect(getPatternItemBaseY('COIN', { yOffset: 0.2 }, false)).toBe(0.35);
+    expect(getPatternItemBaseY('COIN', {}, false)).toBe(PATTERN_ITEM_Y_OFFSETS.COIN_DEFAULT);
+    expect(getPatternItemBaseY('GENE', { yOffset: PATTERN_ITEM_Y_OFFSETS.HIGH }, false)).toBe(PATTERN_ITEM_Y_OFFSETS.HIGH);
+    expect(getPatternItemBaseY('OBSTACLE_JUMP', { yOffset: 1.18 }, true)).toBe(0);
   });
 
   it('rejects unsafe, invalid and unselectable segments', () => {
