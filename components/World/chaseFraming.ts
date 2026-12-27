@@ -4,8 +4,8 @@ export function chaseFraming(x: number, y: number, sliding: boolean, reduced: bo
   const air = Math.min(4, Math.max(0, Number.isFinite(y) ? y : 0));
   return {
     cameraX: lane * (reduced ? .32 : .55),
-    cameraLift: air * (reduced ? .18 : .39),
+    cameraLift: air * (reduced ? .22 : .52),
     aimX: lane * (reduced ? .43 : .70),
-    aimLift: air * (reduced ? .16 : .32) - (sliding && !reduced ? .10 : 0),
+    aimLift: air * (reduced ? .18 : .40) - (sliding && !reduced ? .10 : 0),
   };
 }

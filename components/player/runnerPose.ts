@@ -18,5 +18,6 @@ export function runnerScaleY(phase: RunnerPhase, slide: boolean, dash: boolean, 
 }
 
 export function shadowOpacity(height: number) {
-  return 0.81 / (1 + 1.18 * Math.max(0, height));
+  // Stronger height falloff so the contact blotch does not stay ink-black mid-jump.
+  return 0.72 / (1 + 1.85 * Math.max(0, height));
 }
