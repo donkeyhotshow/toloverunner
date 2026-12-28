@@ -4,7 +4,7 @@ import { chaseFraming } from '../../../components/World/chaseFraming';
 describe('runner chase framing', () => {
     it('matches the centered start and tracks both outside lanes', () => {
         expect(chaseFraming(0, 0, false, false)).toEqual({ cameraX: 0, cameraLift: 0, aimX: 0, aimLift: 0 });
-        expect(chaseFraming(-2, 2, false, false)).toEqual({ cameraX: -1.1, cameraLift: .78, aimX: -1.4, aimLift: .64 });
+        expect(chaseFraming(-2, 2, false, false)).toEqual({ cameraX: -1.1, cameraLift: 1.04, aimX: -1.4, aimLift: .8 });
         expect(chaseFraming(2, 0, true, false)).toEqual({ cameraX: 1.1, cameraLift: 0, aimX: 1.4, aimLift: -.1 });
     });
 
