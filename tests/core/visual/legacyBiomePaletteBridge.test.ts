@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BiomeType } from '../../../types';
-import { BIOME_COLOR_TARGETS, TUNNEL_HAZE_HEX, blendTowardTunnelHaze } from '../../../core/visual/legacyBiomePaletteBridge';
+import { BIOME_COLOR_TARGETS, LEGACY_BIOME_PALETTE_MAP, TUNNEL_HAZE_HEX, blendTowardTunnelHaze } from '../../../core/visual/legacyBiomePaletteBridge';
+import { BIOME_CONFIG } from '../../../constants';
 import {
   FALLOPIAN_TUBE_PALETTE,
   UTERINE_CHAMBER_PALETTE,
@@ -9,14 +10,35 @@ import {
 } from '../../../src/biomes/palette';
 
 describe('legacy biome palette bridge', () => {
-  it('maps restored palettes to existing live biomes without adding a second progression system', () => {
-    expect(BIOME_COLOR_TARGETS[BiomeType.FALLOPIAN_TUBE].primary).toBe(FALLOPIAN_TUBE_PALETTE.primary);
-    expect(BIOME_COLOR_TARGETS[BiomeType.VEIN_TUNNEL].primary).toBe(UTERINE_CHAMBER_PALETTE.primary);
-    expect(BIOME_COLOR_TARGETS[BiomeType.OVARY_CORRIDOR].primary).toBe(OVARIAN_LABYRINTH_PALETTE.primary);
-    expect(BIOME_COLOR_TARGETS[BiomeType.FALLOPIAN_EXPRESS].primary).toBe(BLOODSTREAM_RUSH_PALETTE.primary);
+  it('keeps the four intentional visual mappings explicit', () => {
+    expect(LEGACY_BIOME_PALETTE_MAP).toEqual({
+      [BiomeType.FALLOPIAN_TUBE]: FALLOPIAN_TUBE_PALETTE,
+      [BiomeType.VEIN_TUNNEL]: UTERINE_CHAMBER_PALETTE,
+      [BiomeType.OVARY_CORRIDOR]: OVARIAN_LABYRINTH_PALETTE,
+      [BiomeType.FALLOPIAN_EXPRESS]: BLOODSTREAM_RUSH_PALETTE,
+    });
+  });
+
+  it('retains legacy colors for live biomes without a catalogue palette mapping', () => {
+    const unmapped = [
+      BiomeType.BIO_JUNGLE,
+      BiomeType.EGG_ZONE,
+      BiomeType.SPERM_DUCT,
+      BiomeType.IMMUNE_SYSTEM,
+    ];
+    for (const biome of unmapped) {
+      const legacy = BIOME_CONFIG[biome];
+      const target = BIOME_COLOR_TARGETS[biome];
+      expect(LEGACY_BIOME_PALETTE_MAP[biome]).toBeUndefined();
+      expect(target.primary).toBe(legacy.color);
+      expect(target.secondary).toBe(legacy.roadColor);
+      expect(target.accent).toBe(legacy.accentColor);
+      expect(target.fog).toBe(legacy.fogColor ?? legacy.color);
+    }
   });
 
   it('provides complete color targets for every live biome', () => {
+    expect(Object.keys(BIOME_COLOR_TARGETS).sort()).toEqual(Object.values(BiomeType).sort());
     for (const target of Object.values(BIOME_COLOR_TARGETS)) {
       expect(target.primary).toMatch(/^#[0-9A-F]{6}$/i);
       expect(target.secondary).toMatch(/^#[0-9A-F]{6}$/i);
@@ -26,7 +48,7 @@ describe('legacy biome palette bridge', () => {
     }
   });
 
-  it('preserves biome fog for the whole scene and blends only the tunnel haze', () => {
+  it('preserves catalogue fog colors and blends only the tunnel haze', () => {
     expect(BIOME_COLOR_TARGETS[BiomeType.FALLOPIAN_TUBE].fog).toBe(FALLOPIAN_TUBE_PALETTE.fog);
     expect(BIOME_COLOR_TARGETS[BiomeType.VEIN_TUNNEL].fog).toBe(UTERINE_CHAMBER_PALETTE.fog);
     expect(BIOME_COLOR_TARGETS[BiomeType.OVARY_CORRIDOR].fog).toBe(OVARIAN_LABYRINTH_PALETTE.fog);

@@ -33,16 +33,23 @@ export interface BiomeColorTarget {
   light: string;
 }
 
-const LEGACY_PALETTE_BY_BIOME: Partial<Record<BiomeType, BiomePalette>> = {
+/**
+ * Deliberate visual-only bridge from the four restored catalogue palettes to the
+ * existing eight-biome runtime. Unlisted legacy biomes retain their legacy colors.
+ *
+ * Do not extend this map as part of a gameplay migration: spawn rules, progression,
+ * and object-density semantics require separate compatibility work and tests.
+ */
+export const LEGACY_BIOME_PALETTE_MAP: Partial<Record<BiomeType, BiomePalette>> = {
   [BiomeType.FALLOPIAN_TUBE]: FALLOPIAN_TUBE_PALETTE,
   [BiomeType.VEIN_TUNNEL]: UTERINE_CHAMBER_PALETTE,
   [BiomeType.OVARY_CORRIDOR]: OVARIAN_LABYRINTH_PALETTE,
   [BiomeType.FALLOPIAN_EXPRESS]: BLOODSTREAM_RUSH_PALETTE,
-} as const;
+};
 
 export const BIOME_COLOR_TARGETS = Object.fromEntries(
   Object.entries(BIOME_CONFIG).map(([key, config]) => {
-    const palette = LEGACY_PALETTE_BY_BIOME[key as BiomeType];
+    const palette = LEGACY_BIOME_PALETTE_MAP[key as BiomeType];
     return [key, palette ? {
       primary: palette.primary,
       secondary: palette.background,
