@@ -9,7 +9,6 @@ import { bacteriaBreath, bacteriaLean, bacteriaSway, virusAttackMorph, type Bact
 import { bacteriaInteractionOffset, parasitePeek } from '../../core/visual/biologicalEncounters';
 import { BIOLOGIC_ENEMY_COLORS } from './organicCourse';
 
-// Enemy greens stay distinct from the cooler slide-gate palette.
 const weakBacterium = new Color(BIOLOGIC_ENEMY_COLORS.weakBacterium);
 const bacteriaLowColor = new Color(BIOLOGIC_ENEMY_COLORS.bacteriaLow);
 const bacteriaMidColor = new Color(BIOLOGIC_ENEMY_COLORS.bacteriaMid);
@@ -31,10 +30,8 @@ const PEEKING_WORM_TYPES = new Set<ObjectType>([
     ObjectType.VERMIS_OSCILLANS,
 ]);
 
-/** Low-poly capsid with a stable radial spike layout; built once, then instanced. */
 function createSpikedVirusGeometry(): BufferGeometry {
     const asNonIndexed = (source: BufferGeometry): BufferGeometry => {
-        // Some primitives are already non-indexed; calling toNonIndexed() on them logs a Three.js warning.
         if (!source.index) return source;
         const geometry = source.toNonIndexed();
         source.dispose();
@@ -93,7 +90,6 @@ export const BiologicEnemiesRenderer: React.FC<{
     const bacteriaBumpRef = useRef(new Map<string, number>());
     const activeBacteriaRef = useRef<GameObject[]>([]);
 
-    // Geometries
     const geoPool = getGeometryPool();
     const settings = getPerformanceManager().getQualitySettings();
     const segmentsMultiplier = settings.segmentsMultiplier;
@@ -122,7 +118,6 @@ export const BiologicEnemiesRenderer: React.FC<{
         Math.max(8, Math.round(8 * segmentsMultiplier))
     ), [geoPool, segmentsMultiplier]);
 
-    // Matte comic colors; instance colors distinguish enemy archetypes.
     const wormMat = useMemo(() => {
         const mat = new MeshToonMaterial({ color: '#ffffff' });
         applyWorldBending(mat); return mat;
@@ -173,8 +168,6 @@ export const BiologicEnemiesRenderer: React.FC<{
 
             let wormCount = 0, bacteriaCount = 0, virusCount = 0, immuneCount = 0, membraneCount = 0;
 
-            // Pair nearby bacteria in the same lane. Tiny render offsets only;
-            // gameplay positions and collision bounds remain authoritative.
             const bacteriaBumps = bacteriaBumpRef.current;
             const activeBacteria = activeBacteriaRef.current;
             bacteriaBumps.clear();
@@ -251,8 +244,6 @@ export const BiologicEnemiesRenderer: React.FC<{
                     wormMeshRef.current?.setColorAt(wormIndex, wormColor);
                     wormMeshRef.current?.setMatrixAt(wormIndex, _dummy.matrix);
 
-                    // Face details are separate instanced meshes, so they add no
-                    // per-enemy draw calls and keep the collision geometry unchanged.
                     const eyeIdx = (wormCount - 1) * 2;
                     const faceX = _dummy.position.x;
                     const faceY = _dummy.position.y + 0.3;
@@ -329,8 +320,6 @@ export const BiologicEnemiesRenderer: React.FC<{
                     }
 
                     const morph = virusAttackMorph(worldZ, time, phase);
-                    // Attack morph scales the complete capsid uniformly. Opposing
-                    // per-axis factors flattened the near-field virus at close range.
                     _dummy.scale.multiplyScalar(1 + morph * 0.12);
                     _dummy.rotation.set(time * 2 + morph * 0.08, time * 2.5, morph * 0.06);
                     _dummy.updateMatrix();
@@ -390,7 +379,6 @@ export const BiologicEnemiesRenderer: React.FC<{
                 membraneMeshRef.current.count = membraneCount;
                 if (membraneCount > 0) scheduleMatrixUpdate(membraneMeshRef.current);
             }
-
             if (eyeMeshRef.current) {
                 eyeMeshRef.current.count = wormCount * 2;
                 if (wormCount > 0) scheduleMatrixUpdate(eyeMeshRef.current);
@@ -408,25 +396,22 @@ export const BiologicEnemiesRenderer: React.FC<{
     return (
         <group>
             <instancedMesh ref={wormMeshRef} args={[wormBodyGeo, wormMat, MAX_COUNT]} frustumCulled={false}>
-                <InkOutline name="wormCellInk" pixels={1.15} inkColor="#241322" />
+                <InkOutline name="wormCellInk" pixels={1.15} inkColor="#21122E" />
             </instancedMesh>
-
             <instancedMesh ref={bacteriaMeshRef} args={[bacteriaBodyGeo, bacteriaMat, MAX_COUNT]} frustumCulled={false}>
-                <InkOutline name="bacteriaCellInk" pixels={1.15} inkColor="#241322" />
+                <InkOutline name="bacteriaCellInk" pixels={1.15} inkColor="#21122E" />
             </instancedMesh>
-
             <instancedMesh ref={virusMeshRef} args={[virusGeo, virusMat, MAX_COUNT]} frustumCulled={false}>
-                <InkOutline name="virusCellInk" pixels={1.15} inkColor="#241322" />
+                <InkOutline name="virusCellInk" pixels={1.15} inkColor="#21122E" />
             </instancedMesh>
-
             <instancedMesh ref={immuneMeshRef} args={[immuneCellGeo, immuneMat, MAX_COUNT]} frustumCulled={false}>
-                <InkOutline name="immuneCellInk" pixels={1.15} inkColor="#241322" />
+                <InkOutline name="immuneCellInk" pixels={1.15} inkColor="#21122E" />
             </instancedMesh>
-
             <instancedMesh ref={membraneMeshRef} args={[membraneGeo, membraneMat, MAX_COUNT]} frustumCulled={false} />
-
             <instancedMesh ref={eyeMeshRef} args={[eyeGeo, faceMat, MAX_COUNT * 2]} frustumCulled={false} />
             <instancedMesh ref={pupilMeshRef} args={[pupilGeo, pupilMat, MAX_COUNT * 2]} frustumCulled={false} />
         </group>
     );
 });
+
+BiologicEnemiesRenderer.displayName = 'BiologicEnemiesRenderer';

@@ -36,7 +36,6 @@ export const BiomeDecorRenderer: React.FC<BiomeDecorProps> = React.memo(({ biome
     const veinRef = useRef<InstancedMesh>(null);
     const eggRef = useRef<InstancedMesh>(null);
 
-    // 1. BIO_JUNGLE: Microvilli / Cilia (палитра биома)
     const jungleGeo = useMemo(() => getGeometryPool().getCylinderGeometry(0.08, 0.02, 4, 4), []);
 
     const jungleMat = useMemo(() => {
@@ -50,7 +49,6 @@ export const BiomeDecorRenderer: React.FC<BiomeDecorProps> = React.memo(({ biome
         return mat;
     }, []);
 
-    // 2. VEIN: Red Blood Cells (палитра биома)
     const veinGeo = useMemo(() => getGeometryPool().getTorusGeometry(1.2, 0.4, 8, 12), []);
     const veinMat = useMemo(() => {
         const cfg = BIOME_CONFIG.VEIN_TUNNEL;
@@ -59,7 +57,6 @@ export const BiomeDecorRenderer: React.FC<BiomeDecorProps> = React.memo(({ biome
         return mat;
     }, []);
 
-    // 3. EGG: Incubator Orbs (палитра биома)
     const eggGeo = useMemo(() => getGeometryPool().getSphereGeometry(1.2, 12, 12), []);
     const eggMat = useMemo(() => {
         const cfg = BIOME_CONFIG.EGG_ZONE;
@@ -96,8 +93,6 @@ export const BiomeDecorRenderer: React.FC<BiomeDecorProps> = React.memo(({ biome
             const adrenaline = 1.0 + (speed - 30) / 70;
             const pX = state.localPlayerState.position[0];
 
-            // Reveal newly selected biome decoration over time instead of replacing
-            // the roadside set in a single frame.
             biomeRevealRef.current = Math.min(1, biomeRevealRef.current + Math.min(Math.max(delta, 0), 0.05) / 1.6);
 
             frameSkipRef.current++;
@@ -122,7 +117,6 @@ export const BiomeDecorRenderer: React.FC<BiomeDecorProps> = React.memo(({ biome
             const startN = Math.floor((totalDist - 20) / spacing);
             const endN = Math.floor((totalDist + decorBudget.drawDistance) / spacing);
 
-            // Deterministic hash keeps each object fixed as chunks move past the camera.
             const hash = (a: number, b: number) => {
                 const t = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
                 return t - Math.floor(t);
@@ -147,7 +141,6 @@ export const BiomeDecorRenderer: React.FC<BiomeDecorProps> = React.memo(({ biome
                     const decorZ = visualZ + (rowRand * 1.5);
                     const decorCurve = CurveHelper.getCurveAt(decorZ);
 
-                    // 🌬️ BIOLOGIC WIND: Sway away from player as they pass
                     const zDist = Math.abs(decorZ);
                     const decorX = decorCurve.x + side * xOffset;
                     const xDist = decorX - pX;
@@ -156,7 +149,6 @@ export const BiomeDecorRenderer: React.FC<BiomeDecorProps> = React.memo(({ biome
 
                     _dummy.position.set(decorX + windSway, decorCurve.y, decorZ);
 
-                    // 💓 ADRENALINE PULSE
                     const phase = (n * 10 + k) % 5;
                     const breathe = 1.0 + Math.sin(time * 3 * adrenaline + phase) * 0.05;
 
@@ -174,16 +166,14 @@ export const BiomeDecorRenderer: React.FC<BiomeDecorProps> = React.memo(({ biome
                     else if (biome === BiomeType.VEIN_TUNNEL) {
                         _dummy.position.y = decorCurve.y + 3.0 + Math.sin(n * 0.5 + k) * 1.5;
                         _dummy.rotation.set(n * 0.3 + k + Math.sin(time * 1.5 * adrenaline + phase) * 0.1, rowRand * 6.28, rand * 6.28 + windSway * 0.3);
-                        _dummy.scale.setScalar((0.7 + rowRand * 0.4) * breathe * (1.0 + windImpact * 0.2));
+                        _dummy.scale.setScalar((0.8 + rowRand * 0.45) * breathe * (1.0 + windImpact * 0.2));
                     }
                     else if (biome === BiomeType.EGG_ZONE) {
                         _dummy.position.y = decorCurve.y + 1.0;
                         _dummy.rotation.set(0, rowRand * 6.28 + Math.sin(time * 1.0 * adrenaline + phase) * 0.1, 0 + windSway * 0.3);
-                        _dummy.scale.setScalar((0.9 + rowRand * 0.35) * breathe * (1.0 + windImpact * 0.2));
+                        _dummy.scale.setScalar((0.85 + rowRand * 0.40) * breathe * (1.0 + windImpact * 0.2));
                     }
 
-                    // Fade distant props in before they reach the visible foreground.
-                    // The second factor blends the new biome's decor in over 1.6 s.
                     const depthFade = getDecorDepthFade(decorZ, decorBudget.drawDistance);
                     _dummy.scale.multiplyScalar(depthFade * biomeRevealRef.current);
                     _dummy.updateMatrix();

@@ -29,7 +29,16 @@ const VERTEX = `
     vec4 clip = projectionMatrix * view;
     vec4 clipNormal = projectionMatrix * modelViewMatrix * n;
     vec2 screenNormal = clipNormal.xy * uSize;
-    float width = uPixels * mix(1.0, 0.43, smoothstep(12.0, 72.0, -view.z));
+    // Distance falloff + soft near-cull so thin pickups never flash as black blobs.
+    float distFade = mix(0.52, 0.30, smoothstep(6.0, 48.0, -view.z));
+    float width = uPixels * distFade;
+    // Smoothstep taper instead of a hard discard (avoids outline pop on approach).
+    float presence = smoothstep(0.18, 0.42, width);
+    width = max(width * presence, 0.0);
+    if (presence < 0.02) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      return;
+    }
     vec2 direction = screenNormal / max(length(screenNormal), 0.0001);
     clip.xy += direction * (2.0 * width / uSize) * clip.w;
     gl_Position = clip;
@@ -51,7 +60,7 @@ function createShell(pixels: number, fragmentShader: string, uniforms: Record<st
 // An inverted shell, extruded in screen space. Draw only the back faces:
 // the original surface hides everything but the outline. Instance buffers
 // are shared rather than reuploading geometry or copying per-instance matrices.
-export function InkOutline({ pixels = 2, name = 'InkOutline', inkColor = '#2B1F2D', rimColor, rimPixels = 2.2, rimName = 'InkRim' }: InkOutlineProps) {
+export function InkOutline({ pixels = 2, name = 'InkOutline', inkColor = '#21122E', rimColor, rimPixels = 2.2, rimName = 'InkRim' }: InkOutlineProps) {
   const anchor = useRef<Group>(null);
   const shellRef = useRef<Mesh | null>(null);
   const rimRef = useRef<Mesh | null>(null);

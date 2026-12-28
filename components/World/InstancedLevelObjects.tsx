@@ -39,11 +39,8 @@ export const InstancedLevelObjects: React.FC<{
     const MAX_COUNT = SAFETY_CONFIG.MAX_OBJECTS;
     const pm = getPerformanceManager();
 
-    // Smart culling: use frustum culling for performance
-    // Only disable for very high quality mode where we want everything visible
     const _USE_FRUSTUM_CULLING = pm.getCurrentQuality() !== QualityLevel.ULTRA;
 
-    // PERF: Pre-allocated objects to avoid GC pressure
     const _dummy = useMemo(() => new Object3D(), []);
     const pickupLifecycle = useMemo(() => Array.from({ length: MAX_COUNT }, (_, index) => ({
         id: '',
@@ -63,7 +60,6 @@ export const InstancedLevelObjects: React.FC<{
         return unsubscribe;
     }, [pickupLifecycle]);
 
-    // GEOMETRIES
     const coinGeo = useMemo(() => createComicPickup('coin'), []);
     const geneGeo = useMemo(() => createGenePickup(), []);
     const shieldGeo = useMemo(() => createComicPickup('shield'), []);
@@ -73,20 +69,18 @@ export const InstancedLevelObjects: React.FC<{
     const powerupRingMat = useMemo(() => new MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.76, depthWrite: false, toneMapped: true }), []);
     const ringColors = useMemo(() => ({ shield: new Color('#63dfff'), boost: new Color('#ff9a32'), magnet: new Color('#d27aff') }), []);
 
-    // MATERIALS
-    // MATERIALS (Matte Cartoon Style)
     const coinMat = useMemo(() => {
         const mat = new MeshToonMaterial({
             color: '#FFFFFF', vertexColors: true,
-            emissive: '#B8860B', // Dark Goldenrod shadow
-            emissiveIntensity: 0.12 // Subtle separation without a self-lit coin surface
+            emissive: '#B8860B',
+            emissiveIntensity: 0.20 // Readable gold on #3a253c fog without flattening volume
         });
         applyWorldBending(mat);
         return mat;
     }, []);
     const geneMat = useMemo(() => {
         const mat = new MeshToonMaterial({
-            color: '#00CED1', // Dark Turquoise
+            color: '#00CED1',
             emissive: '#008B8B',
             emissiveIntensity: 0.08
         });
@@ -121,9 +115,6 @@ export const InstancedLevelObjects: React.FC<{
         return mat;
     }, []);
 
-    // Instanced meshes are updated by the shared game-loop callback, not by React.
-    // Make that contract explicit so pooled power-ups cannot inherit a stale hidden
-    // flag or skip the first matrix/material upload on iOS/WebGL.
     useEffect(() => {
         [coinMeshRef, geneMeshRef, shieldMeshRef, boostMeshRef, magnetMeshRef, powerupRingRef].forEach(ref => {
             const mesh = ref.current;
@@ -143,7 +134,6 @@ export const InstancedLevelObjects: React.FC<{
     }, [coinGeo, geneGeo, shieldGeo, boostGeo, magnetGeo, powerupRingGeo, coinMat, geneMat, shieldMat, boostMat, magnetMat, powerupRingMat]);
 
     useEffect(() => {
-        // PERF: Cache for curve calculations
         const curveCache = new Map<number, { x: number; rotY: number }>();
 
         const callback = (_delta: number, time: number) => {
@@ -155,7 +145,6 @@ export const InstancedLevelObjects: React.FC<{
                 ? 15 + Math.max(0, Math.min(SHOP_BALANCE.maxMagnetLevel, gameState.magnetLevel)) * SHOP_BALANCE.magnetRadiusPerLevel + gameState.endlessUpgrades.geneMagnet * 1.5
                 : 0;
 
-            // PERF: Dynamic culling based on quality settings
             const quality = pm.getCurrentQuality();
             let cullBehind = 50;
             let cullAhead = -158;
@@ -173,15 +162,11 @@ export const InstancedLevelObjects: React.FC<{
 
             let coinCount = 0, geneCount = 0, shieldCount = 0, boostCount = 0, magnetCount = 0, ringCount = 0;
 
-            // PERF: Clear curve cache each frame
             curveCache.clear();
 
             for (let i = 0; i < pickups.length; i++) {
                 const obj = pickups[i];
                 const slotIndex = i % MAX_COUNT;
-                // The packed pickup list shifts down when earlier pickups are released, so the
-                // lifecycle slot must follow the object id, not its array index. Swap the slot that
-                // already holds this id into place (no allocation) so mid-collect animations survive.
                 if (obj && obj.active) alignLifecycleSlot(pickupLifecycle, slotIndex, obj.id);
                 const lifecycle = pickupLifecycle[slotIndex]!;
                 if (!obj || !obj.active) {
@@ -196,7 +181,6 @@ export const InstancedLevelObjects: React.FC<{
                     resetPickupAnimation(lifecycle.state);
                     lifecycle.state.phase = 'TRACK_IDLE';
                 }
-                // `collecting` remains the only collection signal. Magnet proximity is visual-only.
                 const magnetActiveForPickup = magnetRadius > 0 && playerPosition !== undefined;
                 let insideMagnetRadius = false;
                 if (magnetActiveForPickup) {
@@ -209,16 +193,12 @@ export const InstancedLevelObjects: React.FC<{
                 if (gameState.status === GameStatus.PLAYING && obj.collecting && obj.collecting > 0) {
                     beginPickupCollect(lifecycle.state);
                 } else if (lifecycle.state.phase === 'MAGNET_PULL' && !insideMagnetRadius) {
-                    // End the visual pull when the magnet is disabled or the object exits its radius.
-                    // This branch cannot restart the pull in the same frame.
                     endMagnetPull(lifecycle.state);
                 } else if (insideMagnetRadius && lifecycle.state.phase === 'TRACK_IDLE') {
                     beginMagnetPull(lifecycle.state);
                 }
                 advancePickupAnimation(lifecycle.state, _delta);
                 writePickupAnimation(lifecycle.state, time, lifecycle.output);
-                // A completed collection leaves the packed pool immediately; do not
-                // submit a zero-scale instance that can linger in the player's depth.
                 if (lifecycle.output.phase === 'POOLED') continue;
                 const worldZ = obj.position[2] + totalDist;
                 if (worldZ > CULL_BEHIND || worldZ < CULL_AHEAD) continue;
@@ -234,14 +214,11 @@ export const InstancedLevelObjects: React.FC<{
 
                 if (obj.type === ObjectType.COIN) {
                     if (coinCount >= MAX_COUNT / 2) continue;
-                    // Keep the medallion readable up close without masking enemy silhouettes in depth.
                     _dummy.rotation.y = lifecycle.output.spin + obj.position[2] * .075;
                     _dummy.rotation.x = Math.sin(phase * 0.5) * 0.055;
                     _dummy.rotation.z = .08;
                     _dummy.position.y += Math.sin(lifecycle.state.elapsed * 3.1 + lifecycle.state.seed + obj.position[2] * .24) * .072;
-                    // Visual-only perspective + lateral edge cap; collision radius and pickup collection remain unchanged.
                     const coinSize = coinPerspectiveScale(worldZ, obj.position[0]);
-                    // Keep the coin's face readable while applying a restrained vertical squash/stretch.
                     _dummy.scale.set(coinSize * pulse, coinSize * pulse * (0.82 + lifecycle.output.squash * 0.18), coinSize * pulse);
                     _dummy.updateMatrix();
                     coinMeshRef.current?.setMatrixAt(coinCount++, _dummy.matrix);
@@ -250,8 +227,6 @@ export const InstancedLevelObjects: React.FC<{
                     _dummy.rotation.x = .11;
                     _dummy.rotation.y = lifecycle.output.spin + lifecycle.state.seed;
                     _dummy.rotation.z = Math.sin(phase * 0.6) * 0.08;
-                    // The double-helix silhouette reads oversized at close mobile perspective.
-                    // Scale only the rendered instance; gameplay radius and pickup logic are untouched.
                     _dummy.scale.setScalar(0.72 * pulse);
                     _dummy.updateMatrix();
                     geneMeshRef.current?.setMatrixAt(geneCount++, _dummy.matrix);
@@ -290,7 +265,6 @@ export const InstancedLevelObjects: React.FC<{
                 }
             }
 
-            // Clear lifecycle slots for objects removed from the packed pickup list by the pool.
             for (let i = pickups.length; i < pickupLifecycle.length; i++) {
                 const lifecycle = pickupLifecycle[i]!;
                 if (lifecycle.id) {
@@ -309,7 +283,6 @@ export const InstancedLevelObjects: React.FC<{
                 if (powerupRingRef.current.instanceColor) powerupRingRef.current.instanceColor.needsUpdate = true;
             }
 
-            // PERF: Batch matrix updates without allocating a temporary array in the hot path.
             if (coinMeshRef.current) scheduleMatrixUpdate(coinMeshRef.current);
             if (geneMeshRef.current) scheduleMatrixUpdate(geneMeshRef.current);
             if (shieldMeshRef.current) scheduleMatrixUpdate(shieldMeshRef.current);
@@ -324,21 +297,20 @@ export const InstancedLevelObjects: React.FC<{
 
     return (
         <group>
-            {/* Pickups */}
             <instancedMesh ref={coinMeshRef} args={[coinGeo, coinMat, MAX_COUNT / 2]} frustumCulled={false} renderOrder={8}>
-                <InkOutline name="CoinInk" pixels={2.3} />
+                <InkOutline name="CoinInk" pixels={1.05} inkColor="#21122E" />
             </instancedMesh>
             <instancedMesh ref={geneMeshRef} args={[geneGeo, geneMat, MAX_COUNT / 4]} frustumCulled={false} renderOrder={8}>
-                <InkOutline name="GeneInk" pixels={2.3} />
+                <InkOutline name="GeneInk" pixels={1.05} inkColor="#21122E" />
             </instancedMesh>
             <instancedMesh ref={shieldMeshRef} args={[shieldGeo, shieldMat, MAX_COUNT / 8]} frustumCulled={false} renderOrder={8}>
-                <InkOutline name="ShieldInk" pixels={2.3} />
+                <InkOutline name="ShieldInk" pixels={1.15} inkColor="#21122E" />
             </instancedMesh>
             <instancedMesh ref={boostMeshRef} args={[boostGeo, boostMat, MAX_COUNT / 8]} frustumCulled={false} renderOrder={8}>
-                <InkOutline name="BoostInk" pixels={2.3} />
+                <InkOutline name="BoostInk" pixels={1.15} inkColor="#21122E" />
             </instancedMesh>
             <instancedMesh ref={magnetMeshRef} args={[magnetGeo, magnetMat, MAX_COUNT / 8]} frustumCulled={false} renderOrder={8}>
-                <InkOutline name="MagnetInk" pixels={2.3} />
+                <InkOutline name="MagnetInk" pixels={1.15} inkColor="#21122E" />
             </instancedMesh>
             <instancedMesh ref={powerupRingRef} args={[powerupRingGeo, powerupRingMat, MAX_COUNT / 2]} frustumCulled={false} renderOrder={9} />
         </group>

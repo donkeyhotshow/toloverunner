@@ -22,7 +22,6 @@ import { ROAD_SURFACE_Y } from '../World/trackLayout';
 import { runnerOpeningPose } from './runnerOpening';
 import { visualDelta } from '../../utils/visualTime';
 import { powerupAuraOpacity } from '../World/powerupAura';
-import { InkOutline } from '../World/InkOutline';
 import { shouldRefreshRunnerMaterials } from '../../core/visual/runnerMaterialRefresh';
 
 interface PlayerControllerProps {
@@ -164,8 +163,6 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
         if (node.name === 'RunnerHead') hasRunnerHead = true;
         if (node.name === 'RunnerTail') hasRunnerTail = true;
       });
-      // ToonSperm is Suspense-mounted. Do not mark the cache ready until both
-      // primary meshes exist; this also handles a delayed asset mount safely.
       if (hasRunnerHead && hasRunnerTail) {
         runnerMaterialsReadyRef.current = true;
         materialFlashKeyRef.current = nextMaterialFlashKey;
@@ -192,13 +189,9 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
         } else {
           updatePowerupAuraMaterial(materials, remaining, state.gameClock, Boolean(reduceMotion));
         }
-        // Keep power-up rings in a stable, face-readable plane. Rotation around
-        // the local Y axis made the torus periodically turn edge-on like a blade.
-        // The aura still breathes through opacity; orientation remains fixed.
       }
     }
     if (status === GameStatus.COUNTDOWN) {
-      // Keep physics and the opening animation separate. Paused/hidden tabs do not eat the face reveal.
       groupRef.current?.position.set(0, 0, 0);
       if (!headingRef.current || document.hidden) return;
       const pose = runnerOpeningPose(openingElapsed.current, Boolean(reduceMotion));
@@ -283,41 +276,31 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
         <shaderMaterial {...SHADOW_SHADER} uniforms={shadowUniforms.current} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
       </mesh>
       <group ref={costumeRef} name="RunnerComicPose">
-      {/* Centered on the body (head centre), not on the feet, so rings/arcs hug the runner.
-          Magnet rings use rotation order YXZ so the per-frame spin turns them around the world
-          vertical with a fixed tilt; with XYZ the spin tipped the ring edge-on (a vertical bar). */}
-      <group ref={powerupAuraRef} name="RunnerPowerupAuras" position={[0, 0.62, 0]} visible={false}>
-        {/* Radius 0.66 lifted 0.1: bottom sits ~0.04 above the road so the dome never sinks into the floor. */}
-        <mesh userData={{ powerupType: 'shield' }} position={[0, 0.1, 0]}>
+      <group ref={powerupAuraRef} name="RunnerPowerupAuras" position={[0, 0.62, 0]} visible={false} renderOrder={6}>
+        {/* Transparent auras: depthWrite false + renderOrder above body so rings do not slice the runner. */}
+        <mesh userData={{ powerupType: 'shield' }} position={[0, 0.1, 0]} renderOrder={7}>
           <sphereGeometry args={[0.66, 24, 18]} />
-          <meshBasicMaterial color="#67dcff" transparent opacity={0.24} wireframe depthWrite={false} />
-          <InkOutline name="RunnerShieldAuraInk" pixels={2.3} />
+          <meshBasicMaterial color="#67dcff" transparent opacity={0.20} depthWrite={false} depthTest={true} />
         </mesh>
-        <mesh userData={{ powerupType: 'magnet' }} rotation={[Math.PI / 2, 0, 0]} rotation-order="YXZ">
-          <torusGeometry args={[0.78, 0.035, 8, 36]} />
-          <meshBasicMaterial color="#d27aff" transparent opacity={0.78} depthWrite={false} />
-          <InkOutline name="RunnerMagnetAuraInk" pixels={2.3} />
+        <mesh userData={{ powerupType: 'magnet' }} rotation={[0.72, 0, 0]} rotation-order="YXZ" renderOrder={7}>
+          <torusGeometry args={[0.78, 0.04, 8, 36]} />
+          <meshBasicMaterial color="#d27aff" transparent opacity={0.42} depthWrite={false} />
         </mesh>
-        <mesh userData={{ powerupType: 'magnet' }} rotation={[0.45, 0, Math.PI / 2]} rotation-order="YXZ">
-          <torusGeometry args={[0.9, 0.025, 8, 36]} />
-          <meshBasicMaterial color="#f2b2ff" transparent opacity={0.62} depthWrite={false} />
-          <InkOutline name="RunnerMagnetAuraSecondaryInk" pixels={2.3} />
+        <mesh userData={{ powerupType: 'magnet' }} rotation={[0.55, 0.35, Math.PI / 2]} rotation-order="YXZ" renderOrder={7}>
+          <torusGeometry args={[0.9, 0.028, 8, 36]} />
+          <meshBasicMaterial color="#f2b2ff" transparent opacity={0.32} depthWrite={false} />
         </mesh>
-        {/* Two bracket arcs on either side of the body instead of a full ring. */}
-        <mesh userData={{ powerupType: 'nitro' }} rotation={[0, 0, -0.62]}>
+        <mesh userData={{ powerupType: 'nitro' }} rotation={[0.25, 0, -0.62]} renderOrder={7}>
           <torusGeometry args={[0.88, 0.045, 8, 24, 1.24]} />
-          <meshBasicMaterial color="#ffb52e" transparent opacity={0.84} depthWrite={false} />
-          <InkOutline name="RunnerNitroAuraInk" pixels={2.3} />
+          <meshBasicMaterial color="#ffb52e" transparent opacity={0.55} depthWrite={false} />
         </mesh>
-        <mesh userData={{ powerupType: 'nitro' }} rotation={[0, 0, Math.PI - 0.62]}>
+        <mesh userData={{ powerupType: 'nitro' }} rotation={[0.25, 0, Math.PI - 0.62]} renderOrder={7}>
           <torusGeometry args={[0.88, 0.045, 8, 24, 1.24]} />
-          <meshBasicMaterial color="#ffb52e" transparent opacity={0.84} depthWrite={false} />
-          <InkOutline name="RunnerNitroAuraInk2" pixels={2.3} />
+          <meshBasicMaterial color="#ffb52e" transparent opacity={0.55} depthWrite={false} />
         </mesh>
       </group>
 
         <group ref={headingRef} name="RunnerHeading" rotation-y={counting ? Math.PI : 0}>
-      {/* Keep the opening controller mounted while the character's async assets load. */}
       <Suspense fallback={null}>
         <ToonSperm
           speed={speed}
