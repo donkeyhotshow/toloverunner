@@ -4,13 +4,14 @@
  * Comic-inspired vignette and short chromatic impulses on hit/dash.
  * Effect intensities are refs and mutated in useFrame to avoid React renders.
  */
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { EffectComposer, Vignette, ChromaticAberration } from '@react-three/postprocessing';
 import { BlendFunction } from 'postprocessing';
 import { useFrame } from '@react-three/fiber';
 import { Vector2 } from 'three';
 import { useStore } from '../../store';
-import { getPerformanceManager, QualityLevel } from '../../infrastructure/performance/PerformanceManager';
+import { getPerformanceManager } from '../../infrastructure/performance/PerformanceManager';
+import { getComposerSamples } from '../../core/performance/qualityRenderScale';
 import type { VignetteEffect, ChromaticAberrationEffect } from 'postprocessing';
 import { eventBus } from '../../utils/eventBus';
 
@@ -27,10 +28,16 @@ export const PostProcessing: React.FC = (): React.ReactElement | null => {
   useEffect(() => { speedRef.current = speed; }, [speed]);
 
   const isCoarsePointer = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
-  const quality = getPerformanceManager().getCurrentQuality();
-  // Keep the inexpensive vignette on touch devices, but avoid MSAA and
-  // chromatic aberration there: both add GPU cost and CA softens small pickups.
-  const multisampling = isCoarsePointer || quality <= QualityLevel.LOW ? 0 : 4;
+  const [quality, setQuality] = useState(() => getPerformanceManager().getCurrentQuality());
+  useEffect(() => {
+    const sync = () => setQuality(getPerformanceManager().getCurrentQuality());
+    window.addEventListener('tolove:quality-changed', sync);
+    return () => window.removeEventListener('tolove:quality-changed', sync);
+  }, []);
+  // Chromatic aberration stays off on touch devices (it softens small pickups).
+  // MSAA follows the adaptive quality tier everywhere: the composer owns the scene
+  // buffers, so this is the only anti-aliasing that reaches the picture.
+  const multisampling = getComposerSamples(quality);
 
   useEffect(() => {
     const unsubHit = eventBus.on('player:hit', () => {
