@@ -23,6 +23,8 @@ import { chaseFraming } from './chaseFraming';
 import { visualDelta } from '../../utils/visualTime';
 import { calculateCameraFov, cameraViewportAspect, composeCameraRoll, laneRollTarget } from './cameraLensRig';
 
+const STARTUP_TRANSITION_DURATION = 0.65;
+
 const CAMERA_CONFIG = {
 
   BASE_DISTANCE: RUNNER_CHASE.z,
@@ -214,8 +216,8 @@ const CameraController: React.FC = () => {
         cameraInitialized.current = true;
       }
       if (startupTransitionActive.current) {
-        startupTransitionElapsed.current = Math.min(0.65, startupTransitionElapsed.current + delta);
-        const t = startupTransitionElapsed.current / 0.65;
+        startupTransitionElapsed.current = Math.min(STARTUP_TRANSITION_DURATION, startupTransitionElapsed.current + delta);
+        const t = startupTransitionElapsed.current / STARTUP_TRANSITION_DURATION;
         const eased = t * t * (3 - 2 * t);
         currentPos.current.lerpVectors(startupStartPosition.current, targetPos.current, eased);
         if (t >= 1) startupTransitionActive.current = false;
@@ -268,7 +270,7 @@ const CameraController: React.FC = () => {
       camera.lookAt(lookAtTarget.current);
       if (startupTransitionActive.current) {
         startupTargetQuaternion.current.copy(camera.quaternion);
-        const t = startupTransitionElapsed.current / 0.65;
+        const t = startupTransitionElapsed.current / STARTUP_TRANSITION_DURATION;
         const eased = t * t * (3 - 2 * t);
         camera.quaternion.copy(startupStartQuaternion.current).slerp(startupTargetQuaternion.current, eased);
       }
