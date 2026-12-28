@@ -44,3 +44,24 @@ Blindly applying catalogue probabilities or density would create a second, compe
 ## Explicit non-goals
 
 This change does not alter biome order, transition cadence, procedural generation, spawn rates, object density, decorations, music, collision, or production deployment. Physical-device visual QA remains separate from automated tests.
+
+## Spawn-rule compatibility audit
+
+The current generator has a narrower authored type vocabulary than the general `ObjectType` enum. `PatternItem.type` is constrained to `keyof TYPE_MAP_KEYS`; the live generator then converts those keys to numeric buffer IDs. The catalogue's strings therefore cannot be cast directly to runtime types.
+
+| Catalogue rule ID | Candidate live representation | Compatibility status |
+|---|---|---|
+| `coin` | `COIN` in `PatternItem` / `TYPE_MAP_KEYS` | Direct semantic match; spacing and safe-course checks must still own final placement. |
+| `gene_pickup` | `GENE` in `PatternItem` / `TYPE_MAP_KEYS` | Plausible candidate: the existing level-segment adapter maps its `crystal` pickup to `GENE`. Confirm catalogue intent before adopting. |
+| `obstacle` | Authored hazard pattern, not one runtime enum value | Not a direct mapping. Generic `OBSTACLE` items are deterministically expanded into jump, weak-bacteria, slide, or dodge hazards in `ProceduralSystem`. A catalogue rule must express hazard intent/weight without bypassing this policy. |
+| `virus` | No current `PatternItem` / `TYPE_MAP_KEYS` entry | Unsupported in the current pattern-buffer pipeline. Although `ObjectType` contains virus variants and render paths exist, wiring one requires generation, buffer encoding, collision, and renderer parity—not a string alias. |
+
+### Required decisions before implementation
+
+- Define whether `probability` is a chance per candidate pattern, per distance interval, or per spawn opportunity. The current catalogue contract does not define the sampling denominator.
+- Define the units and scope of `minSpacing`: per object type, per rule, per lane, or globally. Existing safety logic has independent minimum wave gaps and coin/hazard clearance.
+- Define how `objectDensity` affects authored pattern frequency. Do not multiply raw probabilities by density: probabilities can exceed 1 and spacing constraints can be violated. Prefer a bounded pattern-selection weight or a measured target density with deterministic tests.
+- Preserve seeded reproducibility, intro lessons, safe-lane guarantees, the 38 m minimum wave gap, coin spacing, and final-approach cleanup.
+- Treat virus support as a separate feature until the complete runtime path is proven. Do not silently substitute a virus for a generic obstacle.
+
+This audit is a proposal boundary, not an implementation decision. The candidate `gene_pickup` mapping still requires product-semantic confirmation; the other unsupported semantics must be designed rather than guessed.
