@@ -4,7 +4,10 @@ import { finishEggApproachProgress, horizonEggScale } from '../../../components/
 describe('finish egg horizon beacon', () => {
   it('grows from a distant landmark to full size across the final approach', () => {
     expect(horizonEggScale(3000)).toBeCloseTo(0.6);
+    expect(horizonEggScale(2000)).toBeGreaterThan(0.6);
     expect(horizonEggScale(1625)).toBeCloseTo(0.8);
+    expect(horizonEggScale(1000)).toBeGreaterThan(horizonEggScale(1625));
+    expect(horizonEggScale(500)).toBeGreaterThan(horizonEggScale(1000));
     expect(horizonEggScale(250)).toBeCloseTo(1);
   });
 

@@ -18,20 +18,27 @@ interface InkOutlineProps {
 const VERTEX = `
   uniform vec2 uSize;
   uniform float uPixels;
+  uniform float uRadius;
   void main() {
     vec4 point = vec4(position, 1.0);
     vec4 n = vec4(normal, 0.0);
+    float instanceScale = 1.0;
     #ifdef USE_INSTANCING
       point = instanceMatrix * point;
       n = instanceMatrix * n;
+      instanceScale = max(length(instanceMatrix[0].xyz), max(length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)));
     #endif
     vec4 view = modelViewMatrix * point;
     vec4 clip = projectionMatrix * view;
     vec4 clipNormal = projectionMatrix * modelViewMatrix * n;
     vec2 screenNormal = clipNormal.xy * uSize;
     // Distance falloff + soft near-cull so thin pickups never flash as black blobs.
-    float distFade = mix(0.52, 0.30, smoothstep(6.0, 48.0, -view.z));
-    float width = uPixels * distFade;
+    float distFade = mix(0.62, 0.38, smoothstep(6.0, 48.0, -view.z));
+    float modelScale = max(length(modelViewMatrix[0].xyz), max(length(modelViewMatrix[1].xyz), length(modelViewMatrix[2].xyz)));
+    float projectedRadius = uRadius * modelScale * instanceScale * projectionMatrix[1][1] * uSize.y
+      / max(2.0 * -view.z, 0.001);
+    float sizeFade = smoothstep(2.5, 6.5, projectedRadius);
+    float width = uPixels * distFade * sizeFade;
     // Smoothstep taper instead of a hard discard (avoids outline pop on approach).
     float presence = smoothstep(0.18, 0.42, width);
     width = max(width * presence, 0.0);
@@ -51,7 +58,7 @@ function createShell(pixels: number, fragmentShader: string, uniforms: Record<st
     depthTest: true,
     depthWrite: false,
     toneMapped: false,
-    uniforms: { uSize: { value: new Vector2(1, 1) }, uPixels: { value: pixels }, ...uniforms },
+    uniforms: { uSize: { value: new Vector2(1, 1) }, uPixels: { value: pixels }, uRadius: { value: 1 }, ...uniforms },
     vertexShader: VERTEX,
     fragmentShader,
   });
@@ -86,6 +93,10 @@ export function InkOutline({ pixels = 2, name = 'InkOutline', inkColor = '#21122
     const group = anchor.current;
     const source = group?.parent;
     if (!group || !(source instanceof Mesh)) return;
+    if (!source.geometry.boundingSphere) source.geometry.computeBoundingSphere();
+    const sourceRadius = source.geometry.boundingSphere?.radius ?? 1;
+    material.uniforms.uRadius.value = sourceRadius;
+    if (rimMaterial) rimMaterial.uniforms.uRadius.value = sourceRadius;
 
     const build = (shellMaterial: ShaderMaterial, shellName: string, renderOrder: number) => {
       const shell = source instanceof InstancedMesh

@@ -23,7 +23,7 @@ import { chaseFraming } from './chaseFraming';
 import { visualDelta } from '../../utils/visualTime';
 import { calculateCameraFov, cameraViewportAspect, composeCameraRoll, laneRollTarget } from './cameraLensRig';
 
-const STARTUP_TRANSITION_DURATION = 0.65;
+const STARTUP_TRANSITION_DURATION = 0.45;
 
 const CAMERA_CONFIG = {
 
@@ -207,7 +207,7 @@ const CameraController: React.FC = () => {
 
       // Start in the chase position, not inside the character at the origin.
       if (!cameraInitialized.current) {
-        // Preserve the portrait opening pose, then orbit into chase framing over ~0.65 s.
+        // Preserve the portrait opening pose, then orbit into chase framing over ~0.45 s.
         startupStartPosition.current.copy(camera.position);
         startupStartQuaternion.current.copy(camera.quaternion);
         currentPos.current.copy(camera.position);
