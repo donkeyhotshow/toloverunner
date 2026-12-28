@@ -25,3 +25,14 @@ export function getQualityPixelRatio(
 
   return Math.min(qualityCap, Math.max(floor, safeDeviceRatio));
 }
+
+/**
+ * MSAA samples for the post-processing composer. The scene is rendered into the
+ * composer's own buffers, so the canvas `antialias` flag does not smooth it:
+ * without samples here every edge is a pixel staircase (very visible on a 3x
+ * phone screen rendered at 1x). LOW is the adaptive manager's emergency tier and
+ * stays unsmoothed; every other tier, touch devices included, gets 4x.
+ */
+export function getComposerSamples(quality: number): 0 | 4 {
+  return Number.isInteger(quality) && quality >= 1 ? 4 : 0;
+}

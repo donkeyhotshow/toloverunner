@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getQualityPixelRatio } from '../../../core/performance/qualityRenderScale';
+import { getComposerSamples, getQualityPixelRatio } from '../../../core/performance/qualityRenderScale';
 
 describe('getQualityPixelRatio', () => {
   it('caps desktop render resolution by quality profile', () => {
@@ -27,5 +27,19 @@ describe('getQualityPixelRatio', () => {
   it('uses a safe fallback for invalid device pixel ratios', () => {
     expect(getQualityPixelRatio(2, Number.NaN, false)).toBe(1);
     expect(getQualityPixelRatio(2, Number.POSITIVE_INFINITY, false)).toBe(1);
+  });
+});
+
+describe('getComposerSamples', () => {
+  it('smooths every tier except the LOW emergency tier', () => {
+    expect(getComposerSamples(0)).toBe(0);
+    expect(getComposerSamples(1)).toBe(4);
+    expect(getComposerSamples(2)).toBe(4);
+    expect(getComposerSamples(3)).toBe(4);
+  });
+
+  it('falls back to no MSAA for invalid quality values', () => {
+    expect(getComposerSamples(Number.NaN)).toBe(0);
+    expect(getComposerSamples(-1)).toBe(0);
   });
 });
