@@ -99,7 +99,7 @@ const AppContent: React.FC = () => {
     let mounted = true;
 
     const t = requestAnimationFrame(() => {
-      if (!mounted) return;
+      if (!mounted) return; // Guard unmount before the first animation frame.
       init();
       setReady(true);
       stabilityManager.resetStabilityScore();
@@ -151,11 +151,12 @@ const AppContent: React.FC = () => {
     status === GameStatus.VICTORY ||
     status === GameStatus.GAME_OVER;
 
+  // IMPORTANT: Keep this hook above every conditional return (React Rules of Hooks).
   const isAssetInspector = debugToolsEnabled && new URLSearchParams(window.location.search).get('room') === 'assets';
   useCursorHide(showGameScene && !isAssetInspector);
 
   if (isAssetInspector) {
-    return <Suspense fallback={<div className="fixed inset-0 grid place-items-center bg-[#3a253c] text-white">Завантаження 3D Inspector…</div>}><LazyAssetInspectorRoom /></Suspense>;
+    return <Suspense fallback={<div className="fixed inset-0 grid place-items-center bg-[#29182c] text-white">Завантаження 3D Inspector…</div>}><LazyAssetInspectorRoom /></Suspense>;
   }
 
   if (!ready || !loadingComplete) {
@@ -202,6 +203,7 @@ const AppContent: React.FC = () => {
                 width: '100%',
                 height: '100%',
                 zIndex: 1,
+                // Keep canvas stacking below HUD and modal layers.
                 isolation: 'isolate',
               }}
               frameloop={status === GameStatus.MENU || status === GameStatus.PAUSED || status === GameStatus.SHOP ? "demand" : "always"}
