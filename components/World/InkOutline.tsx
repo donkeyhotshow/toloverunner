@@ -95,8 +95,8 @@ export function InkOutline({ pixels = 2, name = 'InkOutline', inkColor = '#21122
     if (!group || !(source instanceof Mesh)) return;
     if (!source.geometry.boundingSphere) source.geometry.computeBoundingSphere();
     const sourceRadius = source.geometry.boundingSphere?.radius ?? 1;
-    material.uniforms.uRadius.value = sourceRadius;
-    if (rimMaterial) rimMaterial.uniforms.uRadius.value = sourceRadius;
+    material.uniforms.uRadius!.value = sourceRadius;
+    if (rimMaterial) rimMaterial.uniforms.uRadius!.value = sourceRadius;
 
     const build = (shellMaterial: ShaderMaterial, shellName: string, renderOrder: number) => {
       const shell = source instanceof InstancedMesh
