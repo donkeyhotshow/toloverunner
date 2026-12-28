@@ -30,10 +30,10 @@ const VERTEX = `
     vec4 clipNormal = projectionMatrix * modelViewMatrix * n;
     vec2 screenNormal = clipNormal.xy * uSize;
     // Distance falloff + soft near-cull so thin pickups never flash as black blobs.
-    float distFade = mix(0.52, 0.22, smoothstep(6.0, 48.0, -view.z));
+    float distFade = mix(0.52, 0.30, smoothstep(6.0, 48.0, -view.z));
     float width = uPixels * distFade;
     // Smoothstep taper instead of a hard discard (avoids outline pop on approach).
-    float presence = smoothstep(0.22, 0.55, width);
+    float presence = smoothstep(0.18, 0.42, width);
     width = max(width * presence, 0.0);
     if (presence < 0.02) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
