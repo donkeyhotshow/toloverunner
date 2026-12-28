@@ -3,13 +3,13 @@
  */
 import { useRef, useMemo, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Vector2, type Group } from 'three';
+import { PerspectiveCamera, Vector2, Vector3, type Group } from 'three';
 import { visualDelta } from '../../utils/visualTime';
 import { WIN_DISTANCE } from '../../constants';
 import { GameStatus } from '../../types';
 import { useStore } from '../../store';
 import { InkOutline } from './InkOutline';
-import { distantEggZ, EGG_HEIGHT, EGG_HORIZON_SCALE, finishEggApproachProgress, horizonEggScale } from './organicCourse';
+import { distantEggZ, EGG_HEIGHT, EGG_HORIZON_SCALE, finishEggApproachProgress, horizonEggScale, screenSpaceEggScale } from './organicCourse';
 import { EGG_MOUTH_Y, EGG_MOUTH_Z } from './finishChoreography';
 
 const profile = [
@@ -32,7 +32,9 @@ export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<numbe
     const motion = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)'), []);
     const corona = useRef<Group>(null);
     const matrix = useRef<Group>(null);
-    useFrame((_, dt) => {
+    const eggWorldPosition = useRef(new Vector3());
+    const cameraWorldPosition = useRef(new Vector3());
+    useFrame(({ camera, size }, dt) => {
         const landmark = group.current;
         const { status } = useStore.getState();
         if (!landmark || document.hidden) return;
@@ -52,10 +54,17 @@ export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<numbe
         const remainingDistance = Math.max(0, WIN_DISTANCE - distanceRef.current);
         const approach = finishEggApproachProgress(remainingDistance);
         const beaconScale = horizonEggScale(remainingDistance, WIN_DISTANCE);
+        landmark.getWorldPosition(eggWorldPosition.current);
+        camera.getWorldPosition(cameraWorldPosition.current);
+        const cameraDistance = cameraWorldPosition.current.distanceTo(eggWorldPosition.current);
+        const verticalFov = camera instanceof PerspectiveCamera ? camera.fov : 50;
+        const minimumScreenScale = screenSpaceEggScale(cameraDistance, size.height, verticalFov);
+        const distantScale = Math.max(beaconScale, minimumScreenScale);
+        const approachScale = Math.max(1.1, minimumScreenScale);
         const bob = Math.sin(t.current * 1.45) * 0.21 * (1 - approach);
         landmark.position.z = distantEggZ(distanceRef.current) + ( -42 - distantEggZ(distanceRef.current)) * approach;
         landmark.position.y = EGG_HEIGHT + (3.8 - EGG_HEIGHT) * approach + bob;
-        landmark.scale.setScalar(beaconScale + (1.1 - beaconScale) * approach + Math.sin(t.current * 2.1) * .006);
+        landmark.scale.setScalar(distantScale + (approachScale - distantScale) * approach + Math.sin(t.current * 2.1) * .006);
     });
 
     return (
