@@ -1,6 +1,6 @@
 #!/bin/bash
 
-echo "🚀 ToLOVERunner v2.4.0 - Быстрый запуск"
+echo "🚀 ToLOVERunner v2.4.1 - Быстрый запуск"
 echo "====================================="
 echo ""
 

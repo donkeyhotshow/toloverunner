@@ -243,6 +243,12 @@
 .run-menu-stats > div { padding: 5px 7px; background: #fff8e7; border: 1.5px solid #51394b; border-radius: 5px; }
 .run-menu-stats dt { font-size: 10px; line-height: 1.1; font-weight: 850; }
 .run-menu-stats dd { font-weight: 950; font-size: clamp(19px, 4.5vw, 25px); margin: 0; overflow-wrap: anywhere; }
+.run-menu-stats a[x-apple-data-detectors] {
+  color: inherit !important;
+  font: inherit !important;
+  text-decoration: none !important;
+  cursor: inherit;
+}
 
 .run-menu-leaderboard {
   min-width: 0; padding: 8px 9px; border: 1.5px solid #51394b;

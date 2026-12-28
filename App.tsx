@@ -6,6 +6,7 @@
  */
 
 import React, { useEffect, useState, Suspense } from 'react';
+import { APP_VERSION } from './constants';
 import { debugLog } from './utils/debug';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -88,7 +89,7 @@ const AppContent: React.FC = () => {
         Sentry.init({
           dsn: import.meta.env.VITE_SENTRY_DSN,
           environment: import.meta.env.VITE_ENV || 'production',
-          release: import.meta.env.VITE_APP_VERSION || '2.4.0',
+          release: APP_VERSION,
           tracesSampleRate: 0.1,
         });
       }).catch((err) => {
@@ -295,7 +296,7 @@ const AppContent: React.FC = () => {
                 zIndex: 9999,
               }}
             >
-              v2.4.0 | Status: {status}
+              v{APP_VERSION} | Status: {status}
             </div>
           )}
         </div>

@@ -42,7 +42,7 @@ export const LOW_JUMP_MULTIPLIER = 2.5;
 export const STORAGE_KEY = 'toloverunner_v2';
 
 /** App version from package.json at build time, otherwise fallback */
-export const APP_VERSION = (import.meta as unknown as { env?: { VITE_APP_VERSION?: string } }).env?.VITE_APP_VERSION ?? '2.4.0';
+export const APP_VERSION = (import.meta as unknown as { env?: { VITE_APP_VERSION?: string } }).env?.VITE_APP_VERSION ?? '2.4.1';
 
 import { GRAVITY_Y as _G, JUMP_FORCE_Y as _J, DOUBLE_JUMP_FORCE as _DJ } from './physicsConfig';
 

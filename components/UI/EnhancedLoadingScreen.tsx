@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Zap } from 'lucide-react';
+import { APP_VERSION } from '../../constants';
 
 interface EnhancedLoadingScreenProps {
     onComplete?: () => void;
@@ -133,7 +134,7 @@ export const EnhancedLoadingScreen: React.FC<EnhancedLoadingScreenProps> = ({ on
                     </div>
 
                     <div className="absolute bottom-8 text-gray-800 text-[10px] font-black tracking-[0.5em] uppercase">
-                        v2.4.0
+                        v{APP_VERSION}
                     </div>
                 </motion.div>
             )}
