@@ -186,7 +186,7 @@ const AppContent: React.FC = () => {
               shadows={false}
               dpr={mobileRenderer ? 1 : [1, 1.5]}
               gl={{
-                antialias: !mobileRenderer,
+                antialias: true,
                 alpha: false,
                 stencil: false,
                 depth: true,

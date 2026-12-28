@@ -284,11 +284,11 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
         </mesh>
         <mesh userData={{ powerupType: 'magnet' }} rotation={[0.72, 0, 0]} rotation-order="YXZ" renderOrder={7}>
           <torusGeometry args={[0.78, 0.04, 8, 36]} />
-          <meshBasicMaterial color="#d27aff" transparent opacity={0.42} depthWrite={false} />
+          <meshBasicMaterial color="#d27aff" transparent opacity={0.38} depthWrite={false} alphaToCoverage />
         </mesh>
         <mesh userData={{ powerupType: 'magnet' }} rotation={[0.55, 0.35, Math.PI / 2]} rotation-order="YXZ" renderOrder={7}>
           <torusGeometry args={[0.9, 0.028, 8, 36]} />
-          <meshBasicMaterial color="#f2b2ff" transparent opacity={0.32} depthWrite={false} />
+          <meshBasicMaterial color="#f2b2ff" transparent opacity={0.28} depthWrite={false} alphaToCoverage />
         </mesh>
         <mesh userData={{ powerupType: 'nitro' }} rotation={[0.25, 0, -0.62]} renderOrder={7}>
           <torusGeometry args={[0.88, 0.045, 8, 24, 1.24]} />
