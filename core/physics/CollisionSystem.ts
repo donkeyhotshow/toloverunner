@@ -22,6 +22,21 @@ const MEMBRANE_TYPE_SET = new Set<string>([...MembraneTypes]);
 /** Y above which player bounces off worm (trampoline zone) instead of taking a hit */
 const TRAMPOLINE_MIN_Y = 0.3;
 
+// CCD is synchronous and non-reentrant. Reuse per-substep results and pickup
+// membership storage; only the public result returned to the caller is allocated.
+const CCD_SCRATCH_RESULTS: CollisionResult[] = Array.from(
+    { length: 32 },
+    () => ({
+        hit: false,
+        graze: false,
+        object: null,
+        jumpedOverObject: null,
+        trampolineObject: null,
+        pickupObjects: []
+    })
+);
+const CCD_PICKUP_SET = new Set<GameObject>();
+
 export interface CollisionResult {
     hit: boolean;
     graze: boolean;
@@ -36,7 +51,6 @@ export interface CollisionResult {
 
 export class CollisionSystem {
     // 🎯 REFINED HITBOXES - Per-type and config-driven
-    private static readonly shared = new CollisionSystem();
     private static readonly PLAYER_RADIUS = COLLISION_CONFIG.PLAYER_RADIUS;
     private static readonly OBSTACLE_RADIUS = COLLISION_CONFIG.OBSTACLE_RADIUS;
     private static readonly PICKUP_RADIUS = COLLISION_CONFIG.PICKUP_RADIUS;
@@ -54,6 +68,7 @@ export class CollisionSystem {
     private static readonly CCD_VELOCITY_THRESHOLD = 10;
     // Adaptive: steps = ceil(travelDistance / (playerRadius * 0.5)), capped here
     private static readonly MAX_RAY_STEPS = 32;
+    private static readonly shared = new CollisionSystem();
 
     /**
      * Raycast CCD для швидких об'єктів
@@ -142,14 +157,15 @@ export class CollisionSystem {
 
         const system = CollisionSystem.shared;
         const combined: CollisionResult = { hit: false, graze: false, object: null };
-        const pickups = new Set<GameObject>();
+        CCD_PICKUP_SET.clear();
         for (let i = 1; i <= steps; i++) {
             // Sample XY at the middle of the same interval swept on Z, not its end.
             const t = (i - 0.5) / steps;
-            const hit = system.checkSimple(
+            const hit = system.checkSimpleInto(
                 prevPlayerX + dx * t, prevPlayerY + dy * t, objects,
                 previousDistance + dz * i / steps, previousDistance + dz * (i - 1) / steps,
-                isDashing, isSliding, playerVelocityY
+                isDashing, isSliding, playerVelocityY,
+                CCD_SCRATCH_RESULTS[i - 1]!
             );
             combined.graze ||= hit.graze;
             combined.hit ||= hit.hit;
@@ -160,10 +176,19 @@ export class CollisionSystem {
             }
             combined.trampolineObject ??= hit.trampolineObject;
             combined.jumpedOverObject ??= hit.jumpedOverObject;
-            hit.pickupObjects?.forEach(item => pickups.add(item));
+            const hitPickups = hit.pickupObjects;
+            if (hitPickups) {
+                for (let pickupIndex = 0; pickupIndex < hitPickups.length; pickupIndex += 1) {
+                    CCD_PICKUP_SET.add(hitPickups[pickupIndex]!);
+                }
+            }
         }
         if (combined.obstacleObject) combined.object = combined.obstacleObject;
-        if (pickups.size) combined.pickupObjects = [...pickups];
+        if (CCD_PICKUP_SET.size > 0) {
+            const pickupObjects: GameObject[] = [];
+            for (const pickup of CCD_PICKUP_SET) pickupObjects.push(pickup);
+            combined.pickupObjects = pickupObjects;
+        }
         return combined;
     }
 
@@ -184,11 +209,38 @@ export class CollisionSystem {
         isSliding: boolean = false,
         playerVelocityY: number = 0
     ): CollisionResult {
-        const result = { hit: false, graze: false, object: null, jumpedOverObject: null, trampolineObject: null } as CollisionResult;
+        const result: CollisionResult = {
+            hit: false,
+            graze: false,
+            object: null,
+            jumpedOverObject: null,
+            trampolineObject: null
+        };
+        return this.checkSimpleInto(
+            playerX, playerY, objects, currentDistance, previousDistance,
+            isDashing, isSliding, playerVelocityY, result
+        );
+    }
+
+    private checkSimpleInto(
+        playerX: number,
+        playerY: number,
+        objects: GameObject[],
+        currentDistance: number,
+        previousDistance: number,
+        isDashing: boolean,
+        isSliding: boolean,
+        playerVelocityY: number,
+        result: CollisionResult
+    ): CollisionResult {
         result.hit = false;
         result.graze = false;
         result.object = null;
         result.jumpedOverObject = null;
+        result.trampolineObject = null;
+        result.obstacleObject = null;
+        result.wallContact = undefined;
+        if (result.pickupObjects) result.pickupObjects.length = 0;
 
         const count = objects.length;
         if (count === 0) return result;
