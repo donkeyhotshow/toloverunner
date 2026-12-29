@@ -9,6 +9,7 @@ import { GhostSystem } from '../infrastructure/network/GhostSystem';
 import { NetworkManager } from '../infrastructure/network/NetworkManager';
 import { NetworkMessageType, SnapshotPacket, NetworkPacket } from '../types';
 import { debugLog } from '../utils/debug';
+import { MULTIPLAYER_ENABLED } from './multiplayerFeature';
 
 export const createNetworkSlice: StateCreator<GameState, [], [], NetworkSlice> = (set, get) => {
   const nm = NetworkManager.getInstance();
@@ -62,6 +63,7 @@ export const createNetworkSlice: StateCreator<GameState, [], [], NetworkSlice> =
     },
 
     createRoom: () => {
+      if (!MULTIPLAYER_ENABLED) return;
       debugLog('[Network] Creating room...');
       set({ isMultiplayer: true, isHost: true, connectionStatus: 'connecting' });
       const wsUrl = (import.meta as unknown as { env?: { VITE_WS_URL?: string } }).env?.VITE_WS_URL ?? 'ws://localhost:8080';
@@ -69,6 +71,7 @@ export const createNetworkSlice: StateCreator<GameState, [], [], NetworkSlice> =
     },
 
     joinRoom: (roomCode: string) => {
+      if (!MULTIPLAYER_ENABLED) return;
       debugLog(`[Network] Joining room ${roomCode}...`);
       set({ isMultiplayer: true, isHost: false, roomCode, connectionStatus: 'connecting' });
       const wsUrl = (import.meta as unknown as { env?: { VITE_WS_URL?: string } }).env?.VITE_WS_URL ?? 'ws://localhost:8080';
