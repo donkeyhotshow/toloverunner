@@ -10,6 +10,7 @@ test.use({
 
 test('mobile HUD keeps score, route and pause in separate reserved columns', async ({ page }) => {
   for (const viewport of [
+    { width: 320, height: 568 },
     { width: 320, height: 650 },
     { width: 375, height: 667 },
     { width: 390, height: 844 },

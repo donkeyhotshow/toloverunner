@@ -7,7 +7,7 @@ test('active mobile HUD keeps score, finish progress and pause control in separa
   await openRunner(page);
   await startRun(page);
 
-  for (const viewport of [{ width: 320, height: 650 }, { width: 390, height: 844 }]) {
+  for (const viewport of [{ width: 320, height: 568 }, { width: 320, height: 650 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
     await expect(page.getByTestId('hud')).toHaveAttribute('data-status', 'PLAYING');
     await expect(page.getByTestId('score')).toBeVisible();

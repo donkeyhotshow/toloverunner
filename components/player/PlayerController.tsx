@@ -280,7 +280,7 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
         {/* Transparent auras: depthWrite false + renderOrder above body so rings do not slice the runner. */}
         <mesh userData={{ powerupType: 'shield' }} position={[0, 0.1, 0]} renderOrder={7}>
           <sphereGeometry args={[0.66, 24, 18]} />
-          <meshBasicMaterial color="#67dcff" transparent opacity={0.20} depthWrite={false} depthTest={true} onBeforeCompile={applyShieldFresnel} customProgramCacheKey={shieldFresnelProgramKey} />
+          <meshBasicMaterial color="#8aeaff" transparent opacity={0.27} depthWrite={false} depthTest={true} onBeforeCompile={applyShieldFresnel} customProgramCacheKey={shieldFresnelProgramKey} />
         </mesh>
         <mesh userData={{ powerupType: 'magnet' }} rotation={[0.72, 0, 0]} rotation-order="YXZ" renderOrder={7}>
           <torusGeometry args={[0.78, 0.04, 8, 36]} />
