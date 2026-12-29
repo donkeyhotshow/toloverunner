@@ -36,6 +36,7 @@ export interface CollisionResult {
 
 export class CollisionSystem {
     // 🎯 REFINED HITBOXES - Per-type and config-driven
+    private static readonly shared = new CollisionSystem();
     private static readonly PLAYER_RADIUS = COLLISION_CONFIG.PLAYER_RADIUS;
     private static readonly OBSTACLE_RADIUS = COLLISION_CONFIG.OBSTACLE_RADIUS;
     private static readonly PICKUP_RADIUS = COLLISION_CONFIG.PICKUP_RADIUS;
@@ -123,7 +124,7 @@ export class CollisionSystem {
 
         if (!useCCD) {
             // Low speed — simple single-point check is sufficient
-            const system = SHARED_COLLISION_SYSTEM;
+            const system = CollisionSystem.shared;
             return system.checkSimple(playerX, playerY, objects, currentDistance, previousDistance, isDashing, isSliding, playerVelocityY);
         }
 
@@ -139,7 +140,7 @@ export class CollisionSystem {
             CollisionSystem.MAX_RAY_STEPS
         );
 
-        const system = SHARED_COLLISION_SYSTEM;
+        const system = CollisionSystem.shared;
         const combined: CollisionResult = { hit: false, graze: false, object: null };
         const pickups = new Set<GameObject>();
         for (let i = 1; i <= steps; i++) {
@@ -375,6 +376,3 @@ export class CollisionSystem {
         return result;
     }
 }
-
-// CollisionSystem is stateless; reuse one instance across fixed-step checks.
-const SHARED_COLLISION_SYSTEM = new CollisionSystem();
