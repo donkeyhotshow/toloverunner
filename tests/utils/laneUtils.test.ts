@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LANE_WIDTH, STARTING_LANES } from '../constants';
-import { laneToX, validateLane, validateLaneX, xToLane, MIN_LANE_INDEX, MAX_LANE_INDEX } from './laneUtils';
+import { LANE_WIDTH, STARTING_LANES } from '../../constants';
+import { laneToX, validateLane, validateLaneX, xToLane, MIN_LANE_INDEX, MAX_LANE_INDEX } from '../../utils/laneUtils';
 
 describe('three-lane road geometry', () => {
   it('keeps movement limits consistent with the rendered road width', () => {
