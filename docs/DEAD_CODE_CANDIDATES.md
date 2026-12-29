@@ -16,3 +16,15 @@
 ## Удалено позже (0 ссылок по имени файла в коде/тестах/конфигах, tsc/ESLint/vitest 406/build ок)
 
 `components/UI/{GrazeFeedback}.tsx`, `HUD/{ComboDisplay,JumpPopup,PerfectTimingIndicator}.tsx`, `core/effects/MobileParticleSystem.ts`, `core/assets/TextureOptimizer.ts`, `utils/{deviceDetect,eventListenerManager,memoryManager,performanceOptimizer,textureAtlas,worldStyle}.ts`. Тесты `CurveHelper.test.ts` и `laneUtils.test.ts` перенесены в `tests/` (раньше не запускались).
+
+## Stabilization backlog status (2026-12-29)
+
+| Item | Status |
+|------|--------|
+| Stray `*.test.*` / `*.spec.*` outside `tests/` | Cleared on main after #148; CI guard added on hygiene branch |
+| Shader `customProgramCacheKey` with `onBeforeCompile` | Unit guard + `WorldBendingShader` sets key when enabled |
+| Real iPhone Safari / FPS / thermal (V6–V8, MSAA on MEDIUM, coin chips) | **NOT_RUN** — requires user device capture; Chromium CI is not a substitute |
+| Branch protection on `main` (admin enforce, no bypass) | **BLOCKED_BY_PROXY** if GitHub UI cannot be configured from this agent |
+| Draft #145 biome visual matrix E2E | Owner diagnosis only (see `docs/PR145_BIOME_MATRIX_DIAGNOSIS.md`); branch not edited by hygiene work |
+| Dead-code asset/module deletion groups | **Blocked** pending explicit per-group owner confirmation |
+| `stash@{0}` drop | **Blocked** pending explicit owner confirmation that content is on main |
