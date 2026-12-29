@@ -21,7 +21,7 @@ import { advanceRunnerAnimationState, createRunnerAnimationState, triggerRunnerB
 import { ROAD_SURFACE_Y } from '../World/trackLayout';
 import { runnerOpeningPose } from './runnerOpening';
 import { visualDelta } from '../../utils/visualTime';
-import { powerupAuraOpacity } from '../World/powerupAura';
+import { applyShieldFresnel, powerupAuraOpacity, shieldFresnelProgramKey } from '../World/powerupAura';
 import { shouldRefreshRunnerMaterials } from '../../core/visual/runnerMaterialRefresh';
 
 interface PlayerControllerProps {
@@ -280,15 +280,15 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
         {/* Transparent auras: depthWrite false + renderOrder above body so rings do not slice the runner. */}
         <mesh userData={{ powerupType: 'shield' }} position={[0, 0.1, 0]} renderOrder={7}>
           <sphereGeometry args={[0.66, 24, 18]} />
-          <meshBasicMaterial color="#67dcff" transparent opacity={0.20} depthWrite={false} depthTest={true} />
+          <meshBasicMaterial color="#67dcff" transparent opacity={0.20} depthWrite={false} depthTest={true} onBeforeCompile={applyShieldFresnel} customProgramCacheKey={shieldFresnelProgramKey} />
         </mesh>
         <mesh userData={{ powerupType: 'magnet' }} rotation={[0.72, 0, 0]} rotation-order="YXZ" renderOrder={7}>
           <torusGeometry args={[0.78, 0.04, 8, 36]} />
-          <meshBasicMaterial color="#d27aff" transparent opacity={0.38} depthWrite={false} alphaToCoverage />
+          <meshBasicMaterial color="#d27aff" transparent opacity={0.38} depthWrite={false} />
         </mesh>
         <mesh userData={{ powerupType: 'magnet' }} rotation={[0.55, 0.35, Math.PI / 2]} rotation-order="YXZ" renderOrder={7}>
           <torusGeometry args={[0.9, 0.028, 8, 36]} />
-          <meshBasicMaterial color="#f2b2ff" transparent opacity={0.28} depthWrite={false} alphaToCoverage />
+          <meshBasicMaterial color="#f2b2ff" transparent opacity={0.28} depthWrite={false} />
         </mesh>
         <mesh userData={{ powerupType: 'nitro' }} rotation={[0.25, 0, -0.62]} renderOrder={7}>
           <torusGeometry args={[0.88, 0.045, 8, 24, 1.24]} />
