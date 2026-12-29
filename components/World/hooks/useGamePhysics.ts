@@ -26,6 +26,11 @@ import { useCombatSystem } from '../../Gameplay/Combat/useCombatSystem';
 
 export const useGamePhysics = () => {
     const physicsEngine = useMemo(() => new PhysicsEngine(), []);
+    const touchedPickups = useMemo(() => new Set<GameObject>(), []);
+    const touchedObstacles = useMemo(() => new Set<GameObject>(), []);
+    const fatalWalls = useMemo(() => new Set<GameObject>(), []);
+    const slideKnockouts = useMemo(() => new Set<GameObject>(), []);
+    const touchedObjects = useMemo(() => [] as GameObject[], []);
     const combat = useCombatSystem(); // ⚔️ Combat System v2.4.0
     /** Tracks whether a dangerous enemy was already close last frame (prevents spamming player:fear). */
     const fearWasCloseRef = useRef(false);
@@ -96,10 +101,11 @@ export const useGamePhysics = () => {
         playerPhysics.targetLane = validateLane(pState.lane || 0);
 
         const stabilizer = getPhysicsStabilizer();
-        const touchedPickups = new Set<GameObject>();
-        const touchedObstacles = new Set<GameObject>();
-        let fatalWalls: Set<GameObject> | undefined;
-        let slideKnockouts: Set<GameObject> | undefined;
+        touchedPickups.clear();
+        touchedObstacles.clear();
+        fatalWalls.clear();
+        slideKnockouts.clear();
+        touchedObjects.length = 0;
 
         const safeDelta = safeDeltaTime(delta, SAFETY_CONFIG.MAX_DELTA_TIME, 0.001);
         if (safeDelta > 0.001) {
@@ -169,9 +175,9 @@ export const useGamePhysics = () => {
                 const obstacle = collision?.obstacleObject;
                 if (obstacle && !touchedObstacles.has(obstacle)) {
                     touchedObstacles.add(obstacle);
-                    if (collision.wallContact === 'front') (fatalWalls ??= new Set()).add(obstacle);
+                    if (collision.wallContact === 'front') fatalWalls.add(obstacle);
                     if (canKnockOutWithSlide(obstacle.type, p.isSliding, p.isGrounded)) {
-                        (slideKnockouts ??= new Set()).add(obstacle);
+                        slideKnockouts.add(obstacle);
                     }
                 }
                 if (collision?.graze && !collision.obstacleObject) store.graze();
@@ -330,7 +336,11 @@ export const useGamePhysics = () => {
         fearWasCloseRef.current = enemyIsClose;
 
         // Handle Collisions
-        for (const obj of [...touchedPickups, ...touchedObstacles]) {
+        for (const obj of touchedPickups) touchedObjects.push(obj);
+        for (const obj of touchedObstacles) {
+            if (!touchedPickups.has(obj)) touchedObjects.push(obj);
+        }
+        for (const obj of touchedObjects) {
             if (useStore.getState().lives <= 0) break;
             if (!obj.active || obj.collecting) continue;
             const isObstacleType = touchedObstacles.has(obj);

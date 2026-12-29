@@ -160,3 +160,15 @@ it('retains a pickup and a hazard that overlap in one CCD step in either item or
     expect(hit.pickupObjects?.map(x => x.id)).toEqual(['coin']);
   }
 });
+
+
+it('keeps returned CCD pickup results independent across subsequent calls', () => {
+  const firstCoin: GameObject = { id: 'first-coin', type: ObjectType.COIN, position: [0, 0, -2], active: true };
+  const secondCoin: GameObject = { id: 'second-coin', type: ObjectType.COIN, position: [0, 0, -2], active: true };
+
+  const first = CollisionSystem.checkWithCCD(0, 0, 0, 0, 30, [firstCoin], 2, 0);
+  const second = CollisionSystem.checkWithCCD(0, 0, 0, 0, 30, [secondCoin], 2, 0);
+
+  expect(first.pickupObjects?.map(item => item.id)).toEqual(['first-coin']);
+  expect(second.pickupObjects?.map(item => item.id)).toEqual(['second-coin']);
+});
