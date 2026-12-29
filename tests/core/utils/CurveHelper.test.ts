@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CurveHelper } from './CurveHelper';
+import { CurveHelper } from '../../../core/utils/CurveHelper';
 
 describe('CurveHelper', () => {
     it('returns a stable shape with finite curve values', () => {
