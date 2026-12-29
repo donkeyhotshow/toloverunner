@@ -1,3 +1,6 @@
+> **LEGACY DESIGN DOCUMENT — NOT THE CURRENT RUNTIME SPEC.**  
+> The `EnemyFactory` described below is not present in the current `main` runtime. The examples, 15-type count, spawn weights, and implementation status are historical and must not be used to infer which enemies are currently spawned. For the current source inventory and verification limits, see [WORLD_ASSET_INVENTORY.md](WORLD_ASSET_INVENTORY.md) and [BIOME_CATALOGUE_INTEGRATION.md](BIOME_CATALOGUE_INTEGRATION.md).
+
 # 🦠 Enemy System Documentation
 
 ## Обзор системы врагов
