@@ -25,7 +25,7 @@ test('captures all eight live biome render states', async ({ page }, info) => {
   const initial = await page.evaluate(() => {
     const store = (window as any).__TOLOVERUNNER_STORE__;
     const state = store.getState();
-    store.setState({ status: 'PAUSED', speed: 30 });
+    store.setState({ status: 'COUNTDOWN', speed: 30 });
     return state.biome as string;
   });
 
