@@ -26,7 +26,7 @@ export const COIN_EDGE_FULL = 1.55;
  * Minimum multiplier applied at the lateral edge so coins stay readable
  * but no longer dominate the frame.
  */
-export const COIN_EDGE_MIN_FACTOR = 0.72;
+export const COIN_EDGE_MIN_FACTOR = 0.64;
 
 function finiteOr(value: number, fallback: number): number {
   return Number.isFinite(value) ? value : fallback;

@@ -21,10 +21,13 @@ describe('organic comic course', () => {
 
   it('caps only the visual footprint of hazards as they approach the camera', () => {
     expect(hazardVisualScale(-150)).toBe(1);
-    expect(hazardVisualScale(-24)).toBe(1);
+    expect(hazardVisualScale(-24)).toBeCloseTo(1, 2);
     expect(hazardVisualScale(-8)).toBeLessThan(1);
-    expect(hazardVisualScale(0)).toBeCloseTo(0.86);
-    expect(hazardVisualScale(Number.NaN)).toBeCloseTo(0.86);
+    expect(hazardVisualScale(-8)).toBeLessThan(hazardVisualScale(-24));
+    // Stronger near taper at the camera plane (visual only).
+    expect(hazardVisualScale(0)).toBeCloseTo(0.86 * 0.78, 2);
+    expect(hazardVisualScale(0)).toBeLessThan(0.86);
+    expect(hazardVisualScale(Number.NaN)).toBeCloseTo(0.86 * 0.78, 2);
   });
 
   it('builds finite meshes with four ink color layers', () => {
