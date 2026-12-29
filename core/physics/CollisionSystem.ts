@@ -123,7 +123,7 @@ export class CollisionSystem {
 
         if (!useCCD) {
             // Low speed — simple single-point check is sufficient
-            const system = new CollisionSystem();
+            const system = SHARED_COLLISION_SYSTEM;
             return system.checkSimple(playerX, playerY, objects, currentDistance, previousDistance, isDashing, isSliding, playerVelocityY);
         }
 
@@ -139,7 +139,7 @@ export class CollisionSystem {
             CollisionSystem.MAX_RAY_STEPS
         );
 
-        const system = new CollisionSystem();
+        const system = SHARED_COLLISION_SYSTEM;
         const combined: CollisionResult = { hit: false, graze: false, object: null };
         const pickups = new Set<GameObject>();
         for (let i = 1; i <= steps; i++) {
@@ -375,3 +375,6 @@ export class CollisionSystem {
         return result;
     }
 }
+
+// CollisionSystem is stateless; reuse one instance across fixed-step checks.
+const SHARED_COLLISION_SYSTEM = new CollisionSystem();
