@@ -15,6 +15,36 @@ export function horizonEggScale(remainingDistance: number, totalDistance = 3000)
   return 0.6 + eased * 0.4;
 }
 
+/** Minimum visible vertical size for the distant finish landmark, in CSS pixels. */
+export const EGG_MIN_SCREEN_HEIGHT_PX = 42;
+export const EGG_MAX_SCREEN_SCALE = 1.65;
+const EGG_VISUAL_RADIUS = 3.3;
+
+/**
+ * Return the minimum world scale needed to keep the egg readable in a perspective
+ * camera. Inputs are CSS pixels and camera-space distance; callers blend this
+ * floor with the distance-driven art scale. A finite cap prevents small viewports
+ * or extreme camera states from making the landmark dominate the scene.
+ */
+export function screenSpaceEggScale(
+  cameraDistance: number,
+  viewportHeight: number,
+  verticalFovDegrees: number,
+  minScreenHeight = EGG_MIN_SCREEN_HEIGHT_PX,
+): number {
+  if (
+    !Number.isFinite(cameraDistance) || cameraDistance <= 0 ||
+    !Number.isFinite(viewportHeight) || viewportHeight <= 0 ||
+    !Number.isFinite(verticalFovDegrees) || verticalFovDegrees <= 0 || verticalFovDegrees >= 180 ||
+    !Number.isFinite(minScreenHeight) || minScreenHeight <= 0
+  ) return 0;
+
+  const halfFovRadians = verticalFovDegrees * Math.PI / 360;
+  const requiredScale = minScreenHeight * cameraDistance * Math.tan(halfFovRadians)
+    / (EGG_VISUAL_RADIUS * viewportHeight);
+  return Math.min(EGG_MAX_SCREEN_SCALE, Math.max(0, requiredScale));
+}
+
 /** Smoothly collapse the horizon gap during the final 250 m. */
 export function finishEggApproachProgress(remainingDistance: number): number {
   const t = Math.max(0, Math.min(1, (250 - remainingDistance) / 250));

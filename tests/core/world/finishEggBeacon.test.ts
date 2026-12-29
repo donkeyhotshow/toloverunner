@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { finishEggApproachProgress, horizonEggScale } from '../../../components/World/organicCourse';
+import { EGG_MAX_SCREEN_SCALE, EGG_MIN_SCREEN_HEIGHT_PX, finishEggApproachProgress, horizonEggScale, screenSpaceEggScale } from '../../../components/World/organicCourse';
 
 describe('finish egg horizon beacon', () => {
   it('grows from a distant landmark to full size across the final approach', () => {
@@ -9,6 +9,20 @@ describe('finish egg horizon beacon', () => {
     expect(horizonEggScale(1000)).toBeGreaterThan(horizonEggScale(1625));
     expect(horizonEggScale(500)).toBeGreaterThan(horizonEggScale(1000));
     expect(horizonEggScale(250)).toBeCloseTo(1);
+  });
+
+  it('raises the beacon scale when its projected size would fall below the screen-space floor', () => {
+    const scale = screenSpaceEggScale(108, 844, 60);
+    const projectedHeight = 3.3 * scale * 844 / (108 * Math.tan(Math.PI / 6));
+    expect(projectedHeight).toBeCloseTo(EGG_MIN_SCREEN_HEIGHT_PX, 5);
+    expect(screenSpaceEggScale(108, 568, 60)).toBeGreaterThan(scale);
+  });
+
+  it('caps screen-space scaling and safely ignores invalid camera dimensions', () => {
+    expect(screenSpaceEggScale(10000, 320, 75)).toBe(EGG_MAX_SCREEN_SCALE);
+    expect(screenSpaceEggScale(0, 844, 60)).toBe(0);
+    expect(screenSpaceEggScale(100, 0, 60)).toBe(0);
+    expect(screenSpaceEggScale(100, 844, 180)).toBe(0);
   });
 
   it('keeps the last 15 m visually continuous into the final scene', () => {
