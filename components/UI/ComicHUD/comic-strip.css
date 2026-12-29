@@ -661,9 +661,9 @@
   display: block;
   color: #6a3e28;
   font-family: var(--runner-reading-font);
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 900;
-  letter-spacing: .16em;
+  letter-spacing: .12em;
   line-height: 1;
 }
 
