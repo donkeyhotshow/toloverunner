@@ -67,7 +67,8 @@ export default defineConfig(({ mode }) => {
               : entry),
             warnings: [],
           })],
-          globPatterns: ['**/*.{js,css,html,ico,svg,woff2}', 'textures/*.{webp,png}'],
+          // public/textures/muscle_*.png (~2 MB) has no runtime consumer, so it is not precached.
+          globPatterns: ['**/*.{js,css,html,ico,svg,woff2}'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5MB limit for large textures
           runtimeCaching: [
             {

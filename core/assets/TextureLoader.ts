@@ -32,17 +32,12 @@ export enum TextureType {
   ENEMY_VIRUS_YELLOW = 'enemy_virus_yellow',
   ENEMY_VIRUS_RED = 'enemy_virus_red',
   ENEMY_BACTERIA = 'enemy_bacteria',
-
-  // Окружение
-  TRACK_BASE = 'track_base',
-  TRACK_DETAIL = 'track_detail',
-  BACKGROUND_DNA = 'background_dna',
 }
 
 /**
  * Маппинг типов текстур на пути к файлам
  */
-const TEXTURE_PATHS: Record<TextureType, string> = {
+export const TEXTURE_PATHS: Record<TextureType, string> = {
   // Шрифты
   [TextureType.FONT_COMIC]: '/assets/fonts/font_comic.png',
   [TextureType.FONT_BOLD]: '/assets/fonts/font_bold.png',
@@ -63,11 +58,6 @@ const TEXTURE_PATHS: Record<TextureType, string> = {
   [TextureType.ENEMY_VIRUS_YELLOW]: '/assets/enemies/virus_yellow.png',
   [TextureType.ENEMY_VIRUS_RED]: '/assets/enemies/virus_red.png',
   [TextureType.ENEMY_BACTERIA]: '/assets/enemies/bacteria_1.png',
-
-  // Окружение
-  [TextureType.TRACK_BASE]: '/assets/track_base.png',
-  [TextureType.TRACK_DETAIL]: '/assets/track_detail.png',
-  [TextureType.BACKGROUND_DNA]: '/assets/background_dna.png',
 };
 
 /**
