@@ -31,6 +31,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Guard — no unit/e2e tests outside tests/
+        run: |
+          set -euo pipefail
+          mapfile -t strays < <(find . -type f \( -name '*.test.*' -o -name '*.spec.*' \) \
+            ! -path './.git/*' ! -path './node_modules/*' ! -path './dist/*' ! -path './tests/*' || true)
+          if ((${#strays[@]} > 0)); then
+            echo "Test files must live under tests/ (vitest include / Playwright testDir)."
+            printf '%s\n' "${strays[@]}"
+            exit 1
+          fi
+          echo "OK: no stray *.test.* / *.spec.* outside tests/"
+
       - name: TypeScript type check
         run: npm run type-check
 
@@ -121,5 +133,5 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build
+      - name: Production build
         run: npm run build:prod
