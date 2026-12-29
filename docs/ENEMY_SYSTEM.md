@@ -1,5 +1,8 @@
 # 🦠 Enemy System Documentation
 
+> **Статус (аудит 2026-12-29): описанная здесь система НЕ подключена к рантайму.** `core/enemies/EnemyTypes.ts` и `ProceduralGeometry.ts` не импортируются ни игровым кодом, ни тестами; `core/enemies/EnemyFactory.ts` в репозитории отсутствует. Живая генерация использует `TYPE_MAP_KEYS` (`components/System/PatternDefinitions.ts`) → `ID_TO_TYPE_MAP` (`useChunkSystem.ts`) → `BiologicEnemiesRenderer` / `NewObstaclesRenderer`; охват проверяет `tests/core/world/LiveHazardCoverage.test.ts`. Файлы оставлены как задел под Bioverse (`docs/BIOVERSE_IMPLEMENTATION_PLAN.md`), а не удалены.
+
+
 ## Обзор системы врагов
 
 Система врагов ToLoveRunner реализует **15 уникальных типов** с процедурной генерацией геометрии и Comic Book визуальным стилем.
