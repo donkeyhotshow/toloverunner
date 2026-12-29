@@ -1,102 +1,81 @@
-
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
 
 // Global Curve Configuration
-// 🔥 STRAIGHT TRACK to prevent misalignment/blocking
+// Straight track is intentional until curved-track gameplay is enabled.
 export const CURVE_AMP = 0;
 export const CURVE_FREQ = 0;
 
 /**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- * 
- * CurveHelper - синхронізація кривизни для всіх об'єктів
- * Централизованное кэширование для оптимизации производительности
+ * CurveHelper - synchronized curvature for world objects.
+ * Returned result objects are pooled and must be consumed immediately.
  */
 
-// Централизованный кэш для всех вызовов
-const CURVE_CACHE = new Map<number, { x: number, y: number, rotY: number }>();
-const CACHE_STEP = 2; // Кэшируем с шагом 2 единицы
-const MAX_CACHE_SIZE = 1000; // Максимальный размер кэша
+type CurveSample = { x: number; y: number; rotY: number };
 
-// Pool for result objects to avoid GC pressure
-const RESULT_POOL: { x: number, y: number, rotY: number }[] = [];
-for (let i = 0; i < 200; i++) {
-    RESULT_POOL.push({ x: 0, y: 0, rotY: 0 });
-}
+const CURVE_CACHE = new Map<number, CurveSample>();
+const CACHE_STEP = 2;
+const MAX_CACHE_SIZE = 1000;
+
+// Fixed-size result pool. getCurveAt never creates a result object on a cache miss.
+const RESULT_POOL: CurveSample[] = Array.from(
+    { length: 200 },
+    () => ({ x: 0, y: 0, rotY: 0 })
+);
 let poolIndex = 0;
+
+function calculateCurveSample(z: number): CurveSample {
+    return {
+        x: Math.sin(z * CURVE_FREQ) * CURVE_AMP,
+        y: 0,
+        rotY: Math.atan(CURVE_AMP * CURVE_FREQ * Math.cos(z * CURVE_FREQ))
+    };
+}
 
 export class CurveHelper {
     /**
-     * Returns the X/Y offset and Y rotation for any given Z position in the world.
-     * Use this to sync player, obstacles, and the tunnel segments.
-     * 
-     * NOTE: The returned object is from a pool. Do not store it; use its values immediately.
-     * 
-     * @param z - The generic "World Z" (Distance travelled + local Z)
-     * @returns Object with x, y offsets and rotation Y
+     * Returns X/Y offset and Y rotation for a world Z position.
+     * The pooled result must not be retained after the next pool cycle.
      */
-    static getCurveAt(z: number): { x: number, y: number, rotY: number } {
-        // 🔥 OPTIMIZATION: Use cache with interpolation
+    static getCurveAt(z: number): CurveSample {
         const cacheKey = Math.floor(z / CACHE_STEP) * CACHE_STEP;
-        let cached = CURVE_CACHE.get(cacheKey);
+        const cached = CURVE_CACHE.get(cacheKey);
+        const cachedX = cached?.x ?? Math.sin(cacheKey * CURVE_FREQ) * CURVE_AMP;
+        const cachedRotY = cached?.rotY ?? Math.atan(CURVE_AMP * CURVE_FREQ * Math.cos(cacheKey * CURVE_FREQ));
 
-        if (!cached) {
-            // Calculate and cache
-            const x = Math.sin(cacheKey * CURVE_FREQ) * CURVE_AMP;
-            const rotY = Math.atan(CURVE_AMP * CURVE_FREQ * Math.cos(cacheKey * CURVE_FREQ));
-            cached = { x, y: 0, rotY };
-
-            // Limit cache size
-            if (CURVE_CACHE.size < MAX_CACHE_SIZE) {
-                CURVE_CACHE.set(cacheKey, cached);
-            }
+        // Cache only while below the fixed bound. When full, compute scalar values
+        // directly instead of allocating temporary sample objects on every miss.
+        if (!cached && CURVE_CACHE.size < MAX_CACHE_SIZE) {
+            CURVE_CACHE.set(cacheKey, { x: cachedX, y: 0, rotY: cachedRotY });
         }
 
-        // Pool result
-        const res = RESULT_POOL[poolIndex];
-        if (!res) {
-            // Fallback if pool is somehow empty
-            return { x: cached.x, y: 0, rotY: cached.rotY };
-        }
-        poolIndex = (poolIndex + 1) % RESULT_POOL.length;
-
-        // Simple linear interpolation for smoothness between cache steps
         const nextKey = cacheKey + CACHE_STEP;
-        let next = CURVE_CACHE.get(nextKey);
-        if (!next) {
-            const x = Math.sin(nextKey * CURVE_FREQ) * CURVE_AMP;
-            const rotY = Math.atan(CURVE_AMP * CURVE_FREQ * Math.cos(nextKey * CURVE_FREQ));
-            next = { x, y: 0, rotY };
+        const next = CURVE_CACHE.get(nextKey);
+        const nextX = next?.x ?? Math.sin(nextKey * CURVE_FREQ) * CURVE_AMP;
+        const nextRotY = next?.rotY ?? Math.atan(CURVE_AMP * CURVE_FREQ * Math.cos(nextKey * CURVE_FREQ));
+
+        if (!next && CURVE_CACHE.size < MAX_CACHE_SIZE) {
+            CURVE_CACHE.set(nextKey, { x: nextX, y: 0, rotY: nextRotY });
         }
 
         const t = (z - cacheKey) / CACHE_STEP;
-        const nextX = next.x;
-        const nextRotY = next.rotY;
+        const result = RESULT_POOL[poolIndex];
+        poolIndex = (poolIndex + 1) % RESULT_POOL.length;
 
-        res.x = cached.x + (nextX - cached.x) * t;
-        res.y = 0;
-        res.rotY = cached.rotY + (nextRotY - cached.rotY) * t;
-
-        return res;
+        result.x = cachedX + (nextX - cachedX) * t;
+        result.y = 0;
+        result.rotY = cachedRotY + (nextRotY - cachedRotY) * t;
+        return result;
     }
 
-    /**
-     * Очищает кэш кривизны
-     * Полезно при смене уровня или рестарте игры
-     */
+    /** Clears cached curve samples. */
     static clearCache(): void {
         CURVE_CACHE.clear();
     }
 
-    /**
-     * Returns only the rotation Y for a given Z position
-     * @param z - The generic "World Z"
-     * @returns Rotation in radians
-     */
+    /** Returns only the Y rotation for a world Z position. */
     static getRotationAt(z: number): number {
         return Math.atan(CURVE_AMP * CURVE_FREQ * Math.cos(z * CURVE_FREQ));
     }
