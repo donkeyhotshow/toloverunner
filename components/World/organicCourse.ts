@@ -3,27 +3,71 @@ import { RUNNER_HAZARDS } from '../../core/physics/runnerHazards';
 /** Art scale only. The egg is not part of the collision system or win condition. */
 export const EGG_START_DISTANCE = 113;
 export const EGG_HEIGHT = 7.0;
+export const EGG_HORIZON_SCALE = 0.6;
 
-/** World-Z of the egg on the horizon until the real finish distance. */
-export function distantEggZ(distance: number, startAt = EGG_START_DISTANCE): number {
-  if (!Number.isFinite(distance)) return -EGG_START_DISTANCE;
-  // Stay parked on the horizon; FinishDirector takes over at the real end.
+/** Grow from 0.6 to 1.0 as remaining distance closes from 3,000 m to 250 m. */
+export function horizonEggScale(remainingDistance: number, totalDistance = 3000): number {
+  const goal = Math.max(250, Number.isFinite(totalDistance) ? totalDistance : 3000);
+  if (goal === 250) return 1;
+  const remaining = Number.isFinite(remainingDistance) ? remainingDistance : goal;
+  const progress = Math.max(0, Math.min(1, (goal - remaining) / (goal - 250)));
+  const eased = progress * progress * (3 - 2 * progress);
+  return 0.6 + eased * 0.4;
+}
+
+/** Minimum visible vertical size for the distant finish landmark, in CSS pixels. */
+export const EGG_MIN_SCREEN_HEIGHT_PX = 42;
+export const EGG_MAX_SCREEN_SCALE = 1.65;
+const EGG_VISUAL_RADIUS = 3.3;
+
+/**
+ * Return the minimum world scale needed to keep the egg readable in a perspective
+ * camera. Inputs are CSS pixels and camera-space distance; callers blend this
+ * floor with the distance-driven art scale. A finite cap prevents small viewports
+ * or extreme camera states from making the landmark dominate the scene.
+ */
+export function screenSpaceEggScale(
+  cameraDistance: number,
+  viewportHeight: number,
+  verticalFovDegrees: number,
+  minScreenHeight = EGG_MIN_SCREEN_HEIGHT_PX,
+): number {
+  if (
+    !Number.isFinite(cameraDistance) || cameraDistance <= 0 ||
+    !Number.isFinite(viewportHeight) || viewportHeight <= 0 ||
+    !Number.isFinite(verticalFovDegrees) || verticalFovDegrees <= 0 || verticalFovDegrees >= 180 ||
+    !Number.isFinite(minScreenHeight) || minScreenHeight <= 0
+  ) return 0;
+
+  const halfFovRadians = verticalFovDegrees * Math.PI / 360;
+  const requiredScale = minScreenHeight * cameraDistance * Math.tan(halfFovRadians)
+    / (EGG_VISUAL_RADIUS * viewportHeight);
+  return Math.min(EGG_MAX_SCREEN_SCALE, Math.max(0, requiredScale));
+}
+
+/** Smoothly collapse the horizon gap during the final 250 m. */
+export function finishEggApproachProgress(remainingDistance: number): number {
+  const t = Math.max(0, Math.min(1, (250 - remainingDistance) / 250));
+  return t * t * (3 - 2 * t);
+}
+
+/** Fixed horizon landmark. It never advances toward the runner during gameplay. */
+export function distantEggZ(_runDistance = 0, _goal = 3000): number {
   return -EGG_START_DISTANCE;
 }
 
 /**
- * Visual-only scale for comic hazards.
- * Physics/hitboxes never read this value.
+ * Visual-only perspective cap: near hazards must not fill the chase-camera frame.
+ * Collision bounds are untouched. The floor is high enough that close enemies stay
+ * chunky instead of shrinking into flat stickers just before the player reaches them.
  */
 export function hazardVisualScale(distanceAhead: number): number {
   // Visual-only. Physics/hitboxes never read this.
-  // Far: approach 1. Near the camera plane (z → 0 from below): shrink silhouette
-  // so jump/slide crowns do not fill a 390×844 frame.
+  // Far: approach 1. Near the camera plane: shrink so crowns do not fill 390×844.
   const distance = Number.isFinite(distanceAhead) ? Math.max(0, -distanceAhead) : 0;
   const far = Math.min(1, 0.86 + distance * 0.007);
-  // Extra near taper when the hazard is within ~10–18 units of the camera plane.
   const nearT = Math.max(0, Math.min(1, (18 - distance) / 10));
-  const nearFactor = 1 - nearT * 0.22; // down to ~0.78 at z≈0
+  const nearFactor = 1 - nearT * 0.22; // ~0.78 at z≈0
   return far * nearFactor;
 }
 
@@ -59,6 +103,7 @@ export type VirusStyle = keyof typeof VIRUS_STYLES;
 export function hazardBreath(kind: VirusStyle, time: number, seed: number, reducedMotion: boolean) {
   if (reducedMotion) return 1;
   const rate = { jump: 4.5, slide: 3.1, dodge: 1.55, weak: 7.2 }[kind];
-  const amp = { jump: 0.045, slide: 0.03, dodge: 0.055, weak: 0.06 }[kind];
-  return 1 + Math.sin(time * rate + seed) * amp;
+  const amount = { jump: .028, slide: .060, dodge: .042, weak: .14 }[kind];
+  const wave = .5 + .5 * Math.cos(time * rate + seed);
+  return 1 - amount * (kind === 'weak' ? wave ** 3 : wave);
 }
