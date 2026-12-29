@@ -26,14 +26,6 @@ const RESULT_POOL: CurveSample[] = Array.from(
 );
 let poolIndex = 0;
 
-function calculateCurveSample(z: number): CurveSample {
-    return {
-        x: Math.sin(z * CURVE_FREQ) * CURVE_AMP,
-        y: 0,
-        rotY: Math.atan(CURVE_AMP * CURVE_FREQ * Math.cos(z * CURVE_FREQ))
-    };
-}
-
 export class CurveHelper {
     /**
      * Returns X/Y offset and Y rotation for a world Z position.
@@ -61,7 +53,7 @@ export class CurveHelper {
         }
 
         const t = (z - cacheKey) / CACHE_STEP;
-        const result = RESULT_POOL[poolIndex];
+        const result = RESULT_POOL[poolIndex]!;
         poolIndex = (poolIndex + 1) % RESULT_POOL.length;
 
         result.x = cachedX + (nextX - cachedX) * t;
