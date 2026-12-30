@@ -25,7 +25,10 @@ test('captures all eight live biome render states', async ({ page }, info) => {
   const initial = await page.evaluate(() => {
     const store = (window as any).__TOLOVERUNNER_STORE__;
     const state = store.getState();
-    store.setState({ status: 'COUNTDOWN', speed: 30 });
+    // The player controller calls startGameplay() once the runner pose is ready, which resets
+    // status, distance and speed. Stub it so the COUNTDOWN freeze (and the distance jumps below)
+    // are not undone mid-test; this was the cause of the 8 s biome-change timeout.
+    store.setState({ status: 'COUNTDOWN', speed: 30, startGameplay: () => undefined });
     return state.biome as string;
   });
 
