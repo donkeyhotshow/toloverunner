@@ -15,12 +15,11 @@ interface TexturePreloaderProps {
   onProgress?: (loaded: number, total: number) => void;
 }
 
-const CRITICAL_TEXTURES: TextureType[] = [
-  TextureType.ENEMY_VIRUS_PURPLE,
-  TextureType.ENEMY_VIRUS_GREEN,
+// Only textures that a live renderer actually samples (ParticleSystem uses
+// FX_PARTICLE). Enemies are procedural/instanced; the virus/glow/sparkle PNGs
+// were preloaded (~6.5 MB per cold start) without any consumer.
+export const CRITICAL_TEXTURES: TextureType[] = [
   TextureType.FX_PARTICLE,
-  TextureType.FX_GLOW,
-  TextureType.FX_SPARKLE,
 ];
 
 export const TexturePreloader: React.FC<TexturePreloaderProps> = ({
