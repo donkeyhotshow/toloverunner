@@ -1,3 +1,6 @@
+> **LEGACY DESIGN DOCUMENT — NOT THE CURRENT RUNTIME SPEC.**  
+> The `EnemyFactory` described below is not present in the current `main` runtime. The examples, 15-type count, spawn weights, and implementation status are historical and must not be used to infer which enemies are currently spawned. For the current source inventory and verification limits, see [WORLD_ASSET_INVENTORY.md](WORLD_ASSET_INVENTORY.md) and [BIOME_CATALOGUE_INTEGRATION.md](BIOME_CATALOGUE_INTEGRATION.md).
+
 # 🦠 Enemy System Documentation
 
 > **Статус (аудит 2026-12-29): описанная здесь система НЕ подключена к рантайму.** `core/enemies/EnemyTypes.ts` и `ProceduralGeometry.ts` не импортируются ни игровым кодом, ни тестами; `core/enemies/EnemyFactory.ts` в репозитории отсутствует. Живая генерация использует `TYPE_MAP_KEYS` (`components/System/PatternDefinitions.ts`) → `ID_TO_TYPE_MAP` (`useChunkSystem.ts`) → `BiologicEnemiesRenderer` / `NewObstaclesRenderer`; охват проверяет `tests/core/world/LiveHazardCoverage.test.ts`. Файлы оставлены как задел под Bioverse (`docs/BIOVERSE_IMPLEMENTATION_PLAN.md`), а не удалены.
