@@ -63,7 +63,7 @@ function getDebugNamespace(): ToLoveRunnerDebugGlobals {
  * Регистрация WebGL renderer для отладки
  */
 export function registerDebugRenderer(gl: WebGLRenderer): void {
-    if (!isDevMode()) return;
+    if (!canInspectScene()) return;
 
     const ns = getDebugNamespace();
     ns.GL = gl;
