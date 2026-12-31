@@ -10,6 +10,7 @@ import { ShieldAlert, RotateCcw, Download, FileJson } from 'lucide-react';
 import { downloadDebugData, downloadRawDebugData } from '../../infrastructure/debug/DebugRecorder';
 import { canRetryModuleLoad, errorDetails, freshRunnerURL, isModuleLoadError } from '../../utils/runnerRecovery';
 import * as Sentry from '@sentry/browser';
+import { logger } from '../../utils/logger';
 
 interface Props {
     children?: ReactNode;
@@ -35,7 +36,7 @@ export class UIErrorBoundary extends React.Component<Props, State> {
     public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
         const details = errorDetails(error);
         window.__TOLOVERUNNER_RECORDER__?.captureError(error);
-        console.error("UI Error:", error, errorInfo);
+        logger.error("UI Error:", error, errorInfo);
 
         if (canRetryModuleLoad(details.message, window.location.href, navigator.onLine !== false)) {
             this.handleReload();

@@ -61,6 +61,7 @@ import { useCursorHide } from './hooks/useCursorHide';
 import { eventBus } from './utils/eventBus';
 import { DebugRecorder } from './infrastructure/debug/DebugRecorder';
 import { getGeometryPool } from './infrastructure/rendering/GeometryPool';
+import { logger } from './utils/logger';
 
 const LazyAssetInspectorRoom = React.lazy(() => import('./components/Debug/AssetInspectorRoom').then(m => ({ default: m.AssetInspectorRoom })));
 
@@ -93,7 +94,7 @@ const AppContent: React.FC = () => {
           tracesSampleRate: 0.1,
         });
       }).catch((err) => {
-        console.warn('Failed to load Sentry:', err);
+        logger.warn('Failed to load Sentry:', err);
       });
     }
 

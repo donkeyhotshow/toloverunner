@@ -10,6 +10,7 @@
 
 import { CharacterType } from '../../types';
 import { STORAGE_KEY, PLAYER_COLORS } from '../../constants';
+import { logger } from '../../utils/logger';
 
 // Текущая версия схемы сохранений
 export const CURRENT_SAVE_VERSION = 5;
@@ -262,12 +263,12 @@ class SaveManager {
             const migration = MIGRATIONS[currentVersion];
             if (migration) {
                 if (import.meta.env.DEV) {
-                    console.log(`📦 Migrating save data from v${currentVersion} to v${currentVersion + 1}`);
+                    logger.log(`📦 Migrating save data from v${currentVersion} to v${currentVersion + 1}`);
                 }
                 currentData = migration(currentData) as Record<string, unknown>;
                 currentVersion++;
             } else {
-                console.warn(`No migration found for version ${currentVersion}`);
+                logger.warn(`No migration found for version ${currentVersion}`);
                 break;
             }
         }
@@ -357,7 +358,7 @@ class SaveManager {
                             localStorage.removeItem(oldKey);
                         } catch { /* Preserve readable legacy data even when writes fail. */ }
                         if (import.meta.env.DEV) {
-                            console.log(`📦 Migrated save data from old key "${oldKey}" to "${STORAGE_KEY}"`);
+                            logger.log(`📦 Migrated save data from old key "${oldKey}" to "${STORAGE_KEY}"`);
                         }
                         break;
                     }
@@ -366,7 +367,7 @@ class SaveManager {
 
             if (!stored) {
                 if (import.meta.env.DEV) {
-                    console.log('📦 No save data found, creating new save');
+                    logger.log('📦 No save data found, creating new save');
                 }
                 this.currentData = this.createDefaultSave();
                 this.isLoaded = true;
@@ -379,7 +380,7 @@ class SaveManager {
             const version = data.version ?? data.schemaVersion ?? 1;
             if (version < CURRENT_SAVE_VERSION) {
                 if (import.meta.env.DEV) {
-                    console.log(`📦 Save data version ${version} is outdated, migrating...`);
+                    logger.log(`📦 Save data version ${version} is outdated, migrating...`);
                 }
                 data = this.migrateData(data);
                 // Сохраняем мигрированные данные
@@ -391,13 +392,13 @@ class SaveManager {
 
             // Валидация
             if (!this.validateSaveData(data)) {
-                console.warn('📦 Invalid save data, creating new save');
+                logger.warn('📦 Invalid save data, creating new save');
                 this.currentData = this.createDefaultSave();
             } else {
                 // Проверка контрольной суммы
                 const expectedChecksum = this.generateChecksum(data);
                 if (data.checksum && data.checksum !== expectedChecksum) {
-                    console.warn('📦 Save data checksum mismatch, data may be corrupted');
+                    logger.warn('📦 Save data checksum mismatch, data may be corrupted');
                     // Продолжаем с данными, но логируем предупреждение
                 }
                 this.currentData = data;
@@ -405,12 +406,12 @@ class SaveManager {
 
             this.isLoaded = true;
             if (import.meta.env.DEV) {
-                console.log('📦 Save data loaded successfully');
+                logger.log('📦 Save data loaded successfully');
             }
             return this.currentData;
 
         } catch (error) {
-            console.error('📦 Failed to load save data:', error);
+            logger.error('📦 Failed to load save data:', error);
             this.currentData = this.createDefaultSave();
             this.isLoaded = true;
             return this.currentData;
@@ -430,10 +431,10 @@ class SaveManager {
             this.currentData = data;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
             if (import.meta.env.DEV) {
-                console.log('📦 Save data saved successfully');
+                logger.log('📦 Save data saved successfully');
             }
         } catch (error) {
-            console.error('📦 Failed to save data:', error);
+            logger.error('📦 Failed to save data:', error);
         }
     }
 
@@ -547,7 +548,7 @@ class SaveManager {
         this.isLoaded = false;
 
         if (import.meta.env.DEV) {
-            console.log('📦 Save data cleared');
+            logger.log('📦 Save data cleared');
         }
     }
 
@@ -567,7 +568,7 @@ class SaveManager {
 
     public import(jsonString: string): boolean {
         if (typeof jsonString !== 'string' || jsonString.length > SaveManager.MAX_IMPORT_SIZE) {
-            console.error('📦 Import data too large or invalid');
+            logger.error('📦 Import data too large or invalid');
             return false;
         }
         try {
@@ -577,14 +578,14 @@ class SaveManager {
             const migratedData = this.migrateData(data);
 
             if (!this.validateSaveData(migratedData)) {
-                console.error('📦 Invalid import data');
+                logger.error('📦 Invalid import data');
                 return false;
             }
 
             this.saveImmediate(migratedData);
             return true;
         } catch (error) {
-            console.error('📦 Failed to import data:', error);
+            logger.error('📦 Failed to import data:', error);
             return false;
         }
     }

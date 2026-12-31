@@ -10,6 +10,7 @@ import { RUN_SPEED_BASE } from '../../constants';
 import { eventBus } from '../../utils/eventBus';
 import { DynamicAudioManager, DynamicSoundManifest } from './DynamicAudioManager';
 import { AudioCacheConfig } from './DynamicAudioCache';
+import { logger } from '../../utils/logger';
 
 // Типы звуковых эффектов
 export type SFXType =
@@ -180,11 +181,11 @@ class UnifiedAudioManager {
                 window.addEventListener('touchstart', this.recoverAudioFromGesture, { passive: true });
             }
             if (import.meta.env.DEV) {
-                console.log('🎵 Unified Audio Manager initialized');
+                logger.log('🎵 Unified Audio Manager initialized');
             }
             return true;
         } catch (error) {
-            console.warn('Failed to initialize audio:', error);
+            logger.warn('Failed to initialize audio:', error);
             return false;
         }
     }
@@ -381,7 +382,7 @@ class UnifiedAudioManager {
             this.lowPassFilter.frequency.cancelScheduledValues(t);
             this.lowPassFilter.frequency.exponentialRampToValueAtTime(targetFreq, t + 0.5);
         } catch (e) {
-            console.warn('Audio: setMuffled failed', e);
+            logger.warn('Audio: setMuffled failed', e);
         }
     }
 
@@ -522,7 +523,7 @@ class UnifiedAudioManager {
                 gain.disconnect();
             };
         } catch (e) {
-            console.warn('Audio: playClick failed', e);
+            logger.warn('Audio: playClick failed', e);
         }
     }
 
@@ -569,7 +570,7 @@ class UnifiedAudioManager {
             osc.start(t);
             osc.stop(t + 0.15);
         } catch (e) {
-            console.warn('Audio: playJump failed', e);
+            logger.warn('Audio: playJump failed', e);
         }
     }
 
@@ -599,7 +600,7 @@ class UnifiedAudioManager {
             gain.connect(this.sfxGain);
             noise.start(t);
         } catch (e) {
-            console.warn('Audio: playSwipe failed', e);
+            logger.warn('Audio: playSwipe failed', e);
         }
     }
 
@@ -630,7 +631,7 @@ class UnifiedAudioManager {
             osc.start(t);
             osc.stop(t + 0.3);
         } catch (e) {
-            console.warn('Audio: playDash failed', e);
+            logger.warn('Audio: playDash failed', e);
         }
     }
 
@@ -693,7 +694,7 @@ class UnifiedAudioManager {
             osc.start(t);
             osc.stop(t + 1.5);
         } catch (e) {
-            console.warn('Audio: playGameOver failed', e);
+            logger.warn('Audio: playGameOver failed', e);
         }
     }
 
@@ -717,7 +718,7 @@ class UnifiedAudioManager {
             osc.start(t);
             osc.stop(t + 0.5);
         } catch (e) {
-            console.warn('Audio: playRespawn failed', e);
+            logger.warn('Audio: playRespawn failed', e);
         }
     }
 
@@ -748,7 +749,7 @@ class UnifiedAudioManager {
                 osc.stop(noteTime + 0.15);
             });
         } catch (e) {
-            console.warn('Audio: playComboTrigger failed', e);
+            logger.warn('Audio: playComboTrigger failed', e);
         }
     }
 
@@ -778,7 +779,7 @@ class UnifiedAudioManager {
                 osc.stop(noteTime + 0.1);
             }
         } catch (e) {
-            console.warn('Audio: playPerfectTiming failed', e);
+            logger.warn('Audio: playPerfectTiming failed', e);
         }
     }
 
@@ -801,7 +802,7 @@ class UnifiedAudioManager {
             osc.start(t);
             osc.stop(t + 0.1);
         } catch (e) {
-            console.warn('Audio: playGenericSFX failed', e);
+            logger.warn('Audio: playGenericSFX failed', e);
         }
     }
 
@@ -944,7 +945,7 @@ class UnifiedAudioManager {
             osc.start(time);
             osc.stop(time + 0.4);
         } catch (e) {
-            console.warn('Audio: playKick failed', e);
+            logger.warn('Audio: playKick failed', e);
         }
     }
 
@@ -969,7 +970,7 @@ class UnifiedAudioManager {
             gain.connect(this.musicGain);
             noise.start(time);
         } catch (e) {
-            console.warn('Audio: playSnare failed', e);
+            logger.warn('Audio: playSnare failed', e);
         }
     }
 
@@ -991,7 +992,7 @@ class UnifiedAudioManager {
             osc.start(time);
             osc.stop(time + 0.1);
         } catch (e) {
-            console.warn('Audio: playHat failed', e);
+            logger.warn('Audio: playHat failed', e);
         }
     }
 
@@ -1013,7 +1014,7 @@ class UnifiedAudioManager {
             osc.start(time);
             osc.stop(time + 0.2);
         } catch (e) {
-            console.warn('Audio: playBass failed', e);
+            logger.warn('Audio: playBass failed', e);
         }
     }
 
@@ -1039,7 +1040,7 @@ class UnifiedAudioManager {
             osc.start(time);
             osc.stop(time + 0.1);
         } catch (e) {
-            console.warn('Audio: playArp failed', e);
+            logger.warn('Audio: playArp failed', e);
         }
     }
 
@@ -1073,7 +1074,7 @@ class UnifiedAudioManager {
         this.dynamicAudioManager.init(this.ctx, this.masterGain);
         
         if (import.meta.env.DEV) {
-            console.log('🎵 Dynamic Audio Manager integrated');
+            logger.log('🎵 Dynamic Audio Manager integrated');
         }
     }
 
@@ -1082,7 +1083,7 @@ class UnifiedAudioManager {
      */
     public registerDynamicSounds(manifest: DynamicSoundManifest[]): void {
         if (!this.dynamicAudioManager) {
-            console.warn('[UnifiedAudio] DynamicAudioManager not initialized');
+            logger.warn('[UnifiedAudio] DynamicAudioManager not initialized');
             return;
         }
         this.dynamicAudioManager.registerManifest(manifest);
@@ -1096,7 +1097,7 @@ class UnifiedAudioManager {
         options?: { volume?: number; rate?: number; loop?: boolean }
     ): void {
         if (!this.dynamicAudioManager) {
-            console.warn('[UnifiedAudio] DynamicAudioManager not initialized');
+            logger.warn('[UnifiedAudio] DynamicAudioManager not initialized');
             return;
         }
         this.dynamicAudioManager.play(soundId, options);

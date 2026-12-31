@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 /**
  * @license SPDX-License-Identifier: Apache-2.0
  *
@@ -273,7 +274,7 @@ export class DynamicAudioCache {
       this.remove(idToEvict);
       this.stats.evictions++;
       if (import.meta.env.DEV) {
-        console.log(`[AudioCache] Evicted: ${idToEvict}, Policy: ${this.config.evictionPolicy}`);
+        logger.log(`[AudioCache] Evicted: ${idToEvict}, Policy: ${this.config.evictionPolicy}`);
       }
     }
   }

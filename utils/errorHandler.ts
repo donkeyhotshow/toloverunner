@@ -6,6 +6,7 @@
  */
 
 import * as React from 'react';
+import { logger } from './logger';
 
 /**
  * Безопасное выполнение функции с обработкой ошибок
@@ -19,7 +20,7 @@ export const safeExecute = <T>(
         return fn();
     } catch (error) {
         if (import.meta.env.DEV && errorMessage) {
-            console.warn(errorMessage, error);
+            logger.warn(errorMessage, error);
         }
         return fallback;
     }
@@ -37,7 +38,7 @@ export const safeExecuteAsync = async <T>(
         return await fn();
     } catch (error) {
         if (import.meta.env.DEV && errorMessage) {
-            console.warn(errorMessage, error);
+            logger.warn(errorMessage, error);
         }
         return fallback;
     }
@@ -56,7 +57,7 @@ export const safeRefUpdate = <T>(
             return true;
         } catch (error) {
             if (import.meta.env.DEV) {
-                console.warn('Error updating ref:', error);
+                logger.warn('Error updating ref:', error);
             }
             return false;
         }
@@ -73,7 +74,7 @@ export const safeDispose = (obj: { dispose?: () => void } | null | undefined): v
         obj.dispose();
     } catch (error) {
         if (import.meta.env.DEV) {
-            console.warn('Error disposing object:', error);
+            logger.warn('Error disposing object:', error);
         }
     }
 };
