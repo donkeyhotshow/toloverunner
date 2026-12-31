@@ -165,9 +165,8 @@ export default defineConfig(({ mode }) => {
             if (id.includes('@react-three/fiber')) {
               return 'r3f-fiber';
             }
-            if (id.includes('@react-three/drei')) {
-              return 'r3f-drei';
-            }
+            // Drei is intentionally not forced into one vendor chunk.
+            // Lazy feature boundaries below let Rollup tree-shake and defer its helpers.
             if (id.includes('@react-three/postprocessing') || id.includes('postprocessing')) {
               return 'r3f-postprocessing';
             }
