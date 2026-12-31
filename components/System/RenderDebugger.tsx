@@ -17,6 +17,7 @@ import { RootState, useThree } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from '../System/GameLoopRegistry';
 import { UI_LAYERS } from '../../constants';
+import { logger } from '../../utils/logger';
 
 interface RenderStats {
   // Render info
@@ -84,11 +85,11 @@ export const RenderDebugger: React.FC<{ visible?: boolean }> = ({ visible = true
         getStats: () => stats,
         forceRender: () => {
           gl.render(scene, camera);
-          console.log('Manual render triggered');
+          logger.log('Manual render triggered');
         },
         invalidate: () => {
           invalidate();
-          console.log('Invalidate called');
+          logger.log('Invalidate called');
         },
         getRendererInfo: () => gl.info,
         getScene: () => scene,
@@ -121,7 +122,7 @@ export const RenderDebugger: React.FC<{ visible?: boolean }> = ({ visible = true
 
       if (isRendering && !renderingDetectedRef.current) {
         renderingDetectedRef.current = true;
-        console.log('✅ R3F rendering detected! Frame:', currentFrame);
+        logger.log('✅ R3F rendering detected! Frame:', currentFrame);
       }
 
       setStats({

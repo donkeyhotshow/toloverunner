@@ -9,6 +9,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import { TextureType, textureManager } from '../../core/assets/TextureLoader';
+import { logger } from '../../utils/logger';
 
 interface TexturePreloaderProps {
   onComplete?: () => void;
@@ -49,7 +50,7 @@ export const TexturePreloader: React.FC<TexturePreloaderProps> = ({
 
         await loadPromise;
       } catch (error) {
-        console.warn('Texture preload failed:', error);
+        logger.warn('Texture preload failed:', error);
       } finally {
         if (progressInterval) clearInterval(progressInterval);
         if (!cancelled) onCompleteRef.current?.();

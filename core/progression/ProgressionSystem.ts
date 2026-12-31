@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -41,7 +42,7 @@ export class ProgressionSystem {
                 return JSON.parse(stored);
             }
         } catch (e) {
-            console.warn('Failed to load progression:', e);
+            logger.warn('Failed to load progression:', e);
         }
         // Default clean state
         return {
@@ -56,7 +57,7 @@ export class ProgressionSystem {
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
         } catch (e) {
-            console.error('Failed to save progression:', e);
+            logger.error('Failed to save progression:', e);
         }
     }
 

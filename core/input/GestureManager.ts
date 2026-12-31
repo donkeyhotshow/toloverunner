@@ -9,6 +9,7 @@
  */
 
 import { unifiedAudio, HAPTIC_PATTERNS } from '../audio/UnifiedAudioManager';
+import { logger } from '../../utils/logger';
 
 // Типы жестов
 export type GestureType =
@@ -121,7 +122,7 @@ class GestureManager {
                 return { ...DEFAULT_SETTINGS, ...JSON.parse(saved) };
             }
         } catch (e) {
-            console.warn('Failed to load gesture settings:', e);
+            logger.warn('Failed to load gesture settings:', e);
         }
         return { ...DEFAULT_SETTINGS };
     }
@@ -130,7 +131,7 @@ class GestureManager {
         try {
             localStorage.setItem('gesture_settings', JSON.stringify(this.settings));
         } catch (e) {
-            console.warn('Failed to save gesture settings:', e);
+            logger.warn('Failed to save gesture settings:', e);
         }
     }
 
@@ -155,7 +156,7 @@ class GestureManager {
 
         this.isInitialized = true;
         if (import.meta.env.DEV) {
-            console.log('🎮 Gesture Manager initialized');
+            logger.log('🎮 Gesture Manager initialized');
         }
     }
 

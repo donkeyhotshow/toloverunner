@@ -5,6 +5,7 @@
  */
 
 import type { BioWorldEvent } from '../core/events/BioEventDirector';
+import { logger } from './logger';
 
 type GameEvents = {
     // Player events
@@ -128,7 +129,7 @@ class EventBus {
                 try {
                     handler(data);
                 } catch (e) {
-                    console.error(`[EventBus] Error in handler for ${event}:`, e);
+                    logger.error(`[EventBus] Error in handler for ${event}:`, e);
                 }
             });
         }

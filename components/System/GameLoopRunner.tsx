@@ -18,6 +18,7 @@ import { getPhysicsStabilizer } from '../../core/physics/PhysicsStabilizer';
 import { SAFETY_CONFIG } from '../../constants';
 import type { RootState } from '@react-three/fiber';
 import type { GameLoopCallback } from './GameLoopRegistry';
+import { logger } from '../../utils/logger';
 
 /** Safe callback executor: isolates errors so one bad callback cannot break the loop. */
 function runCallbacks(
@@ -32,7 +33,7 @@ function runCallbacks(
             cb(delta, time, state);
         } catch (e) {
             if (typeof __DEBUG__ !== 'undefined' && __DEBUG__) {
-                console.error(`[GameLoop] ${phase} callback error:`, e);
+                logger.error(`[GameLoop] ${phase} callback error:`, e);
             }
         }
     });

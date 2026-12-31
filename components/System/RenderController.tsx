@@ -12,6 +12,7 @@ import { GameStatus } from '../../types';
 import { getPerformanceManager } from '../../infrastructure/performance/PerformanceManager';
 import { getQualityPixelRatio } from '../../core/performance/qualityRenderScale';
 import { registerGameLoopCallback, unregisterGameLoopCallback } from './GameLoopRegistry';
+import { logger } from '../../utils/logger';
 
 export const RenderController: React.FC = () => {
   const { gl } = useThree();
@@ -23,7 +24,7 @@ export const RenderController: React.FC = () => {
     perfManager.setRenderer(gl);
     perfManager.start();
     gl.info.autoReset = true;
-    if (isDev) console.log('🎮 RenderController initialized');
+    if (isDev) logger.log('🎮 RenderController initialized');
     return () => {
       perfManager.stop();
       perfManager.setRenderer(null);

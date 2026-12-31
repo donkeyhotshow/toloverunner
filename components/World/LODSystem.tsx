@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { getGeometryPool } from '../../infrastructure/rendering/GeometryPool';
 import { getPerformanceManager } from '../../infrastructure/performance/PerformanceManager';
 import { safeDispose } from '../../utils/errorHandler';
+import { logger } from '../../utils/logger';
 
 // LOD Level configurations
 export interface LODLevel {
@@ -386,7 +387,7 @@ export const withLOD = <P extends object>(
             : lodConfig;
 
         if (!config) {
-            console.warn(`[LOD] Unknown LOD config: ${lodConfig}`);
+            logger.warn(`[LOD] Unknown LOD config: ${lodConfig}`);
             return <Component {...props} />;
         }
 

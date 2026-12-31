@@ -8,6 +8,7 @@
 
 import { LevelDifficulty, DIFFICULTY_DISTANCES } from './LevelSeedSystem';
 import { PLAYER_PHYSICS } from './PhysicsPassability';
+import { logger } from '../../utils/logger';
 
 // === ПАРАМЕТРИ ПРОГРЕСІЇ ===
 
@@ -378,7 +379,7 @@ export class DifficultyProgression {
         return true;
       }
     } catch (e) {
-      console.error('Failed to deserialize difficulty progression:', e);
+      logger.error('Failed to deserialize difficulty progression:', e);
     }
     return false;
   }

@@ -8,6 +8,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { Wrapping, Texture } from 'three';
 import { textureManager, TextureType } from '../../core/assets/TextureLoader';
+import { logger } from '../../utils/logger';
 
 // Re-export TextureType for convenience
 export { TextureType };
@@ -70,7 +71,7 @@ export function useTexture(
         }
       })
       .catch((error) => {
-        console.warn(`Failed to load texture ${type}:`, error);
+        logger.warn(`Failed to load texture ${type}:`, error);
         if (mounted) {
           setTexture(null);
         }

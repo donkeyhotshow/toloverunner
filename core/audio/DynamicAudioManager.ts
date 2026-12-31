@@ -6,6 +6,7 @@
  */
 
 import { DynamicAudioCache, AudioCacheConfig } from './DynamicAudioCache';
+import { logger } from '../../utils/logger';
 
 export interface DynamicSoundManifest {
   id: string;
@@ -77,7 +78,7 @@ export class DynamicAudioManager {
     this.initialized = true;
     
     if (import.meta.env.DEV) {
-      console.log('🎵 Dynamic Audio Manager initialized');
+      logger.log('🎵 Dynamic Audio Manager initialized');
     }
   }
 
@@ -91,13 +92,13 @@ export class DynamicAudioManager {
       // Якщо preload = true, завантажуємо одразу
       if (sound.preload) {
         this.preload(sound.id).catch(err => {
-          console.warn(`[DynamicAudio] Failed to preload ${sound.id}:`, err);
+          logger.warn(`[DynamicAudio] Failed to preload ${sound.id}:`, err);
         });
       }
     }
     
     if (import.meta.env.DEV) {
-      console.log(`[DynamicAudio] Registered ${manifest.length} sounds`);
+      logger.log(`[DynamicAudio] Registered ${manifest.length} sounds`);
     }
   }
 
@@ -125,13 +126,13 @@ export class DynamicAudioManager {
    */
   public play(soundId: string, options: DynamicAudioOptions = {}): string | null {
     if (!this.initialized || !this.audioContext || this.audioContext.state === 'closed' || !this.masterGain) {
-      console.warn('[DynamicAudio] Not initialized');
+      logger.warn('[DynamicAudio] Not initialized');
       return null;
     }
 
     const buffer = this.cache.get(soundId);
     if (!buffer) {
-      console.warn(`[DynamicAudio] Sound not in cache: ${soundId}`);
+      logger.warn(`[DynamicAudio] Sound not in cache: ${soundId}`);
       // Спробувати завантажити
       this.loadAndPlay(soundId, options);
       return null;
@@ -203,7 +204,7 @@ export class DynamicAudioManager {
 
       const manifestEntry = this.manifest.get(soundId);
       if (!manifestEntry) {
-        console.error(`[DynamicAudio] Sound not in manifest: ${soundId}`);
+        logger.error(`[DynamicAudio] Sound not in manifest: ${soundId}`);
         return;
       }
 
@@ -211,7 +212,7 @@ export class DynamicAudioManager {
       if (lifecycleVersion === this.lifecycleVersion && this.initialized) this.playBuffer(buffer, options);
     } catch (err) {
       // Lazy playback is fire-and-forget; failures must never become unhandled rejections.
-      console.warn(`[DynamicAudio] Failed to load ${soundId}:`, err);
+      logger.warn(`[DynamicAudio] Failed to load ${soundId}:`, err);
     }
   }
 
@@ -273,7 +274,7 @@ export class DynamicAudioManager {
   public clearCache(): void {
     this.cache.clear();
     if (import.meta.env.DEV) {
-      console.log('[DynamicAudio] Cache cleared');
+      logger.log('[DynamicAudio] Cache cleared');
     }
   }
 
@@ -321,7 +322,7 @@ export class DynamicAudioManager {
     this.masterGain = null;
 
     if (import.meta.env.DEV) {
-      console.log('🎵 Dynamic Audio Manager disposed');
+      logger.log('🎵 Dynamic Audio Manager disposed');
     }
   }
 }

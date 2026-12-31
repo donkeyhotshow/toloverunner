@@ -1,3 +1,4 @@
+import { logger } from '../../utils/logger';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -243,7 +244,7 @@ export class LevelSeedManager {
         return true;
       }
     } catch (e) {
-      console.error('Failed to deserialize seed:', e);
+      logger.error('Failed to deserialize seed:', e);
     }
     return false;
   }

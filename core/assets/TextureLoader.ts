@@ -7,6 +7,7 @@
 
 import * as THREE from 'three';
 import { TextureLoader as ThreeTextureLoader } from 'three';
+import { logger } from '../../utils/logger';
 
 /**
  * Типы текстур в игре
@@ -162,7 +163,7 @@ export class TextureManager {
         },
         undefined,
         (error) => {
-          console.warn(`Failed to load texture ${type}:`, error);
+          logger.warn(`Failed to load texture ${type}:`, error);
           // Fallback кэшируется и освобождается через dispose() (IMPROVEMENTS_BACKLOG 4.3)
           const fallback = this.createFallbackTexture(type);
           this.cache.set(type, fallback);
