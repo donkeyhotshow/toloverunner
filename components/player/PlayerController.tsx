@@ -272,12 +272,17 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
 
   return (
     <group ref={groupRef} name="PlayerController" frustumCulled={false}>
-      {!isHidden('shadow') && (
-      <mesh name="RunnerContactShadow" ref={shadowRef} position={[0, ROAD_SURFACE_Y + 0.009, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={4}>
+      <mesh
+        name="RunnerContactShadow"
+        ref={shadowRef}
+        visible={!isHidden('shadow')}
+        position={[0, ROAD_SURFACE_Y + 0.009, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        renderOrder={4}
+      >
         <planeGeometry args={[1.52, 1.9]} />
         <shaderMaterial {...SHADOW_SHADER} uniforms={shadowUniforms.current} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
       </mesh>
-      )}
       <group ref={costumeRef} name="RunnerComicPose">
       <group ref={powerupAuraRef} name="RunnerPowerupAuras" position={[0, 0.62, 0]} visible={false} renderOrder={6}>
         {/* Transparent auras: depthWrite false + renderOrder above body so rings do not slice the runner. */}
