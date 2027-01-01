@@ -303,3 +303,34 @@ test('start card respects the top safe-area inset', async ({ page }) => {
     });
     expect(top).toBeGreaterThanOrEqual(184);
 });
+
+
+test('mobile callout stays in the left half at 320px and 390px', async ({ page }) => {
+    await openRunner(page);
+    await startRun(page);
+
+    for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+        await page.setViewportSize(viewport);
+        const metrics = await page.evaluate(() => {
+            const panel = document.createElement('div');
+            panel.className = 'strip-callout-slot';
+            panel.innerHTML = '<div class="strip-quip strip-paper">Турбо активовано!</div>';
+            document.body.appendChild(panel);
+            const rect = panel.getBoundingClientRect();
+            const result = {
+                left: rect.left,
+                right: rect.right,
+                width: rect.width,
+                centerline: window.innerWidth / 2,
+                top: rect.top,
+            };
+            panel.remove();
+            return result;
+        });
+
+        expect(metrics.left).toBeGreaterThanOrEqual(0);
+        expect(metrics.right, `callout crosses centerline at ${viewport.width}px`).toBeLessThanOrEqual(metrics.centerline);
+        expect(metrics.width).toBeLessThanOrEqual(viewport.width / 2 - 20);
+        expect(metrics.top).toBeGreaterThanOrEqual(136);
+    }
+});
