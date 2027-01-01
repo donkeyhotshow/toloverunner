@@ -22,13 +22,15 @@ export function parseDebugHideFlags(search: string): ReadonlySet<DebugHideFlag> 
 
 /** DEV or Vercel preview — never production deployment. */
 export function isDebugHideAllowed(
-    env: { DEV?: boolean; PROD?: boolean; VITE_VERCEL_ENV?: string } = import.meta.env,
+    env: { DEV?: boolean; PROD?: boolean; VITE_VERCEL_ENV?: string; VITE_VQA_EXPOSE_STORE?: string } = import.meta.env,
     hostname = typeof window !== 'undefined' ? window.location.hostname : '',
 ): boolean {
     const normalizedHostname = hostname.toLowerCase().replace(/\.$/, '');
     // Never enable diagnostics on the known production deployment, even if env is misconfigured.
     if (normalizedHostname === 'toloverunner-delta.vercel.app') return false;
     if (env.DEV) return true;
+    // CI serves the explicitly enabled QA build on loopback; never expose this on a public host.
+    if (env.VITE_VQA_EXPOSE_STORE === '1' && ['localhost', '127.0.0.1', '[::1]'].includes(normalizedHostname)) return true;
     const vercelEnv = (env.VITE_VERCEL_ENV || '').toLowerCase();
     if (vercelEnv) return vercelEnv === 'preview' || vercelEnv === 'development';
     // Fallback for Vercel branch aliases when VITE_VERCEL_ENV is not exposed to the client.
