@@ -16,6 +16,7 @@ import { createNetworkSlice } from './store/networkSlice';
 import { unifiedAudio } from './core/audio/UnifiedAudioManager';
 import { GameStatus } from './types';
 import { eventBus } from './utils/eventBus';
+import { subscribeToStatus } from './store/statusSubscription';
 
 let audioRafId: number | null = null;
 // Guard flag: prevents duplicate loop start when subscription fires
@@ -67,11 +68,8 @@ export const useStore = createWithEqualityFn<GameState>((...a) => {
         audioLoopRunning = false;
     };
 
-    // Vanilla Zustand subscribe receives the full current and previous state.
-    // Compare status explicitly; selector subscriptions require subscribeWithSelector.
-    api.subscribe((state, previousState) => {
-        if (state.status === previousState.status) return;
-        if (state.status === GameStatus.PLAYING) {
+    subscribeToStatus(api, state => state.status, status => {
+        if (status === GameStatus.PLAYING) {
             startAudioLoop();
         } else {
             stopAudioLoop();
