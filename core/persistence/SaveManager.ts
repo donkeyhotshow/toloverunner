@@ -341,7 +341,9 @@ class SaveManager {
         const o = this.isRecord(data) ? data : {};
         const rawPreferences = this.isRecord(o.preferences) ? o.preferences : {};
         const ownedSkins = Array.isArray(rawPreferences.ownedSkins)
-            ? rawPreferences.ownedSkins.filter((skin): skin is string => typeof skin === 'string')
+            ? Array.from(new Set(rawPreferences.ownedSkins.filter(
+                (skin): skin is string => typeof skin === 'string' && skin.length > 0 && skin.length <= 64
+            )))
             : ['default'];
         if (!ownedSkins.includes('default')) ownedSkins.unshift('default');
         const currentSkin = typeof rawPreferences.currentSkin === 'string' && ownedSkins.includes(rawPreferences.currentSkin)
@@ -366,7 +368,11 @@ class SaveManager {
             },
             genesCollected: (o.genesCollected as number | undefined) ?? 0,
             seed: (o.seed as string | undefined) ?? Math.random().toString(36).substring(2, 15),
-            achievements: (o.achievements as string[] | undefined) ?? []
+            achievements: Array.isArray(o.achievements)
+                ? Array.from(new Set(o.achievements.filter(
+                    (id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 128
+                )))
+                : []
         };
     }
 
