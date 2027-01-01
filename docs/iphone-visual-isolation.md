@@ -1,10 +1,13 @@
-# Изоляция визуальных артефактов на iPhone (`?hide=`)
+# iPhone visual isolation (`?hide=`)
 
-Диагностический параметр URL; без него поведение не меняется. Только скрытие слоя, без правки шейдеров/физики.
-Ключи: `shadow` (RunnerContactShadow), `ink` (RunnerHeadInk/TailInk), `egg` (EggMouthDisk), `cues` (VirusRoadCue-*).
-Записи на iPhone Safari, Preview URL ветки (защищён SSO — войти аккаунтом):
-- A: `?hide=shadow` — пропало ли чёрное пятно возле игрока?
-- B: `?hide=ink` — пропал ли белый силуэт героя на 8–14 с?
-- C: `?hide=egg` — пропал ли тёмный овал на яйце?
-- D: `?hide=shadow,ink,egg` — контроль.
-После записей — отдельный PR с точечным фиксом только доказанного слоя.
+Diagnostic flags for Preview / local DEV only (disabled on production host).
+
+| Query | Hides |
+|-------|--------|
+| `?hide=shadow` | `RunnerContactShadow` (still mounted; `visible=false`) |
+| `?hide=ink` | `RunnerHeadInk` / `RunnerTailInk` |
+| `?hide=egg` | `EggMouthDisk` only (mouth group kept) |
+| `?hide=cues` | `VirusRoadCue-*` |
+| `?hide=shadow,ink,egg` | Combined control |
+
+Record on physical iPhone Safari against the **isolate** Preview URL, not production.
