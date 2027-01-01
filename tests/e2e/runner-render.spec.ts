@@ -103,6 +103,7 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
     const road = scene?.getObjectByName('RunnerRoad') as Mesh<never, ShaderMaterial> | undefined;
     const head = scene?.getObjectByName('RunnerHead');
     const shade = scene?.getObjectByName('RunnerContactShadow');
+    const shadowMaterial = (shade as Mesh<never, ShaderMaterial> | undefined)?.material;
     const face = scene?.getObjectByName('RunnerFaceForward');
     const tail = scene?.getObjectByName('RunnerTail');
     if (!road || !head || !shade || !face || !tail || !camera) return null;
@@ -126,6 +127,8 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
       squash: head.parent?.scale.y ?? 0,
       height: head.getWorldPosition(head.position.clone()).y,
       shadow: shade.getWorldPosition(shade.position.clone()).y,
+      shadowDepthWrite: shadowMaterial?.depthWrite ?? null,
+      shadowHasSoftFalloff: shadowMaterial?.fragmentShader.includes('smoothstep(0.08, 0.50') ?? false,
       facePointsForward: forward.z < -0.80,
       cameraBehindFace: forward.dot(faceToCamera) < 0,
       faceVisible: face.visible,
@@ -139,6 +142,7 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
   expect(standing!.leftWall).toBeLessThan(-2);
   expect(standing!.rightWall).toBeGreaterThan(2);
   expect(standing).toMatchObject({ headInk: true, tailInk: true, rearMarkings: true });
+  expect(standing).toMatchObject({ shadowDepthWrite: false, shadowHasSoftFalloff: true });
   expect(standing!.rearSpan).toBeGreaterThan(1);
   await expect.poll(async () => (await model())?.coinInk).toBeGreaterThan(0);
   expect(standing).toMatchObject({ facePointsForward: true, cameraBehindFace: true, faceVisible: false });
