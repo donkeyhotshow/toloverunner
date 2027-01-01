@@ -33,7 +33,9 @@ interface PlayerControllerProps {
 const SHADOW_SHADER = {
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `varying vec2 vUv; uniform float uOpacity; void main() {
-    float alpha = 1.0 - smoothstep(0.13, 0.49, length(vUv - 0.5));
+    float radius = length((vUv - 0.5) * vec2(1.0, 0.82));
+    float falloff = 1.0 - smoothstep(0.08, 0.50, radius);
+    float alpha = falloff * falloff * (3.0 - 2.0 * falloff);
     gl_FragColor = vec4(0.021, 0.009, 0.024, alpha * uOpacity);
   }`,
 };
