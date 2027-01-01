@@ -20,6 +20,10 @@ import type { RootState } from '@react-three/fiber';
 import type { GameLoopCallback } from './GameLoopRegistry';
 import { logger } from '../../utils/logger';
 
+/** Prevent a broken callback from flooding production logs while retaining diagnostics. */
+const callbackErrorLogAt = new WeakMap<GameLoopCallback, number>();
+const CALLBACK_ERROR_LOG_INTERVAL_MS = 5000;
+
 /** Safe callback executor: isolates errors so one bad callback cannot break the loop. */
 function runCallbacks(
     set: Set<GameLoopCallback>,
@@ -31,9 +35,12 @@ function runCallbacks(
     set.forEach(cb => {
         try {
             cb(delta, time, state);
-        } catch (e) {
-            if (typeof __DEBUG__ !== 'undefined' && __DEBUG__) {
-                logger.error(`[GameLoop] ${phase} callback error:`, e);
+        } catch (error) {
+            const now = Date.now();
+            const lastLoggedAt = callbackErrorLogAt.get(cb) ?? 0;
+            if (now - lastLoggedAt >= CALLBACK_ERROR_LOG_INTERVAL_MS) {
+                callbackErrorLogAt.set(cb, now);
+                logger.error(`[GameLoop] ${phase} callback "${cb.name || 'anonymous'}" failed:`, error);
             }
         }
     });
