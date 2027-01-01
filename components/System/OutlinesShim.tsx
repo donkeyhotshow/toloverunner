@@ -9,7 +9,7 @@ export const Outlines: React.FC<OutlinesProps> = (props) => {
 
   React.useEffect(() => {
     let mounted = true;
-    import('@react-three/drei')
+    import('@react-three/drei/core/Outlines.js')
       .then(mod => {
         const C = (mod as { Outlines?: React.ComponentType<OutlinesProps> }).Outlines;
         if (mounted && C) setComp(() => C);
