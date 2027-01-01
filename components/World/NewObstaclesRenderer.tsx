@@ -14,6 +14,7 @@ import { applyCellInk } from './shaders/inkTexture';
 import { hazardMotion } from '../../core/visual/hazardMotion';
 import { HAZARD_VISUAL_BULK, hazardBreath, hazardVisualScale, JUMP_SPIKE_COLOR, VIRUS_STYLES, type VirusStyle } from './organicCourse';
 import { getLODManager } from './LODSystem';
+import { isHidden } from '../../utils/debugHideFlags';
 
 interface Props {
   objectsRef: React.MutableRefObject<GameObject[]>;
@@ -241,7 +242,7 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
           <InkOutline name={`ComicVirusInk-${kind}`} pixels={1.2} inkColor="#21172A" />
         </instancedMesh>
         <instancedMesh ref={mesh => { footprints.current[i] = mesh; }} name={`VirusRoadCue-${kind}`}
-          args={[cueGeometry, cueMaterial, MAX_COUNT]} count={0} frustumCulled={false} renderOrder={3} />
+          args={[cueGeometry, cueMaterial, MAX_COUNT]} count={0} frustumCulled={false} renderOrder={3} visible={!isHidden('cues')} />
       </React.Fragment>
     ))}
   </group>;
