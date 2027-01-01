@@ -1179,3 +1179,22 @@
     font-size: 12px;
   }
 }
+
+
+/* Final mobile callout layout override: keep the panel entirely in the left half. */
+@media (max-width: 619px) {
+  .strip-callout-slot {
+    box-sizing: border-box !important;
+    top: calc(max(136px, env(safe-area-inset-top, 0px) + 124px)) !important;
+    left: max(12px, env(safe-area-inset-left, 0px)) !important;
+    right: auto !important;
+    width: min(calc(50vw - 20px), 176px) !important;
+    max-width: min(calc(50vw - 20px), 176px) !important;
+    transform: none !important;
+    text-align: left !important;
+  }
+
+  .strip-quip::after {
+    left: 18px !important;
+  }
+}
