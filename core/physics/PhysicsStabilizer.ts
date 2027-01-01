@@ -53,7 +53,30 @@ export class PhysicsStabilizer {
     private subStepHistory: number[] = [];
 
     constructor(config: Partial<PhysicsConfig> = {}) {
-        this.config = { ...DEFAULT_CONFIG, ...config };
+        const nextConfig = { ...DEFAULT_CONFIG, ...config };
+        this.validateConfig(nextConfig);
+        this.config = nextConfig;
+    }
+
+    private validateConfig(config: PhysicsConfig): void {
+        if (!Number.isFinite(config.fixedTimeStep) || config.fixedTimeStep <= 0) {
+            throw new RangeError('Physics fixedTimeStep must be a finite number greater than zero');
+        }
+        if (!Number.isSafeInteger(config.maxSubSteps) || config.maxSubSteps < 1) {
+            throw new RangeError('Physics maxSubSteps must be a positive safe integer');
+        }
+        if (!Number.isFinite(config.velocityClamp) || config.velocityClamp <= 0) {
+            throw new RangeError('Physics velocityClamp must be a finite number greater than zero');
+        }
+        if (!Number.isFinite(config.positionClamp) || config.positionClamp <= 0) {
+            throw new RangeError('Physics positionClamp must be a finite number greater than zero');
+        }
+        if (typeof config.interpolation !== 'boolean') {
+            throw new TypeError('Physics interpolation must be a boolean');
+        }
+        if (!Number.isFinite(config.gravityScale) || config.gravityScale < 0) {
+            throw new RangeError('Physics gravityScale must be a finite non-negative number');
+        }
     }
 
     /**
@@ -64,6 +87,12 @@ export class PhysicsStabilizer {
      * @returns Количество выполненных физических шагов
      */
     update(deltaTime: number, updateCallback: (dt: number, index: number, count: number) => void): number {
+        // Invalid frame deltas must not poison the accumulator and permanently stop physics.
+        if (!Number.isFinite(deltaTime) || deltaTime <= 0) {
+            this.physicsUpdatesThisFrame = 0;
+            return 0;
+        }
+
         // Защита от слишком большого deltaTime
         const clampedDelta = Math.min(deltaTime, this.config.fixedTimeStep * this.config.maxSubSteps);
 
@@ -164,6 +193,8 @@ export class PhysicsStabilizer {
         if (!this.isValidNumber(state.velocity.x)) state.velocity.x = 0;
         if (!this.isValidNumber(state.velocity.y)) state.velocity.y = 0;
         if (!this.isValidNumber(state.velocity.z)) state.velocity.z = 0;
+        if (!this.isValidNumber(state.rotation)) state.rotation = 0;
+        if (typeof state.isGrounded !== 'boolean') state.isGrounded = false;
     }
 
     /**
@@ -179,7 +210,11 @@ export class PhysicsStabilizer {
      * Изменение конфигурации
      */
     setConfig(config: Partial<PhysicsConfig>): void {
-        this.config = { ...this.config, ...config };
+        const nextConfig = { ...this.config, ...config };
+        this.validateConfig(nextConfig);
+        this.config = nextConfig;
+        // Keep the accumulator valid when the fixed step changes.
+        this.accumulator = Math.min(this.accumulator, nextConfig.fixedTimeStep * nextConfig.maxSubSteps);
     }
 
     /**

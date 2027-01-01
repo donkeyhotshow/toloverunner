@@ -142,4 +142,41 @@ describe('PhysicsStabilizer', () => {
             expect(steps).toBeLessThanOrEqual(10);
         });
     });
+
+    describe('Input and configuration validation', () => {
+        it('ignores non-finite and negative frame deltas without poisoning later updates', () => {
+            expect(stabilizer.update(Number.NaN, () => {
+                throw new Error('Invalid delta must not advance physics');
+            })).toBe(0);
+            expect(stabilizer.update(Number.POSITIVE_INFINITY, () => {
+                throw new Error('Invalid delta must not advance physics');
+            })).toBe(0);
+            expect(stabilizer.update(-FIXED_STEP, () => {
+                throw new Error('Negative delta must not advance physics');
+            })).toBe(0);
+
+            let steps = 0;
+            expect(stabilizer.update(FIXED_STEP, () => { steps++; })).toBe(1);
+            expect(steps).toBe(1);
+        });
+
+        it('rejects invalid physics configuration at construction and update', () => {
+            expect(() => new PhysicsStabilizer({ fixedTimeStep: 0 })).toThrow(RangeError);
+            expect(() => new PhysicsStabilizer({ maxSubSteps: 1.5 })).toThrow(RangeError);
+            expect(() => stabilizer.setConfig({ velocityClamp: Number.NaN })).toThrow(RangeError);
+            expect(() => stabilizer.setConfig({ gravityScale: -1 })).toThrow(RangeError);
+            expect(stabilizer.getConfig().velocityClamp).toBeGreaterThan(0);
+        });
+
+        it('sanitizes non-finite rotation in externally supplied state', () => {
+            stabilizer.setCurrentState({
+                position: { x: 0, y: 1, z: 0 },
+                velocity: { x: 0, y: 0, z: 0 },
+                rotation: Number.NaN,
+                isGrounded: true,
+            });
+            expect(stabilizer.getInterpolatedState()?.rotation).toBe(0);
+        });
+    });
+
 });
