@@ -121,7 +121,7 @@ export class DynamicAudioCache {
       if (generation !== this.generation) return buffer;
 
       const sizeBytes = this.calculateBufferSize(buffer);
-      await this.ensureSpace(sizeBytes);
+      this.ensureSpace(sizeBytes);
       if (generation !== this.generation) return buffer;
       // Keep oversized one-off assets playable without retaining them beyond
       // the configured cache budget.
