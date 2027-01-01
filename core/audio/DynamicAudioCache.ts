@@ -178,7 +178,7 @@ export class DynamicAudioCache {
       throw new RangeError('Audio cache max size must be a finite number greater than zero');
     }
     this.config.maxCacheSizeMB = mb;
-    void this.ensureSpace(0); // Примусове витіснення якщо потрібно
+    this.ensureSpace(0); // Примусове витіснення якщо потрібно
   }
 
   /**
@@ -219,11 +219,11 @@ export class DynamicAudioCache {
   /**
    * Забезпечити достатньо місця в кеші
    */
-  private async ensureSpace(requiredBytes: number): Promise<void> {
+  private ensureSpace(requiredBytes: number): void {
     const maxBytes = this.config.maxCacheSizeMB * 1024 * 1024;
     
     while (this.getCurrentBytes() + requiredBytes > maxBytes && this.cache.size > 0) {
-      await this.evict();
+      this.evict();
     }
   }
 
@@ -241,7 +241,7 @@ export class DynamicAudioCache {
   /**
    * Витіснити найменш використовуваний елемент
    */
-  private async evict(): Promise<void> {
+  private evict(): void {
     let idToEvict: string | null = null;
 
     if (this.config.evictionPolicy === 'LRU') {
