@@ -35,6 +35,10 @@ describe('isDebugHideAllowed', () => {
         expect(isDebugHideAllowed({ DEV: false, PROD: true, VITE_VERCEL_ENV: 'production' }, 'toloverunner.vercel.app')).toBe(false));
     it('allows branch preview hostname', () =>
         expect(isDebugHideAllowed({ DEV: false, PROD: true }, 'toloverunner-git-fix-xxx.vercel.app')).toBe(true));
+    it('allows the explicitly enabled QA build on loopback for CI E2E', () =>
+        expect(isDebugHideAllowed({ DEV: false, PROD: true, VITE_VQA_EXPOSE_STORE: '1' }, 'localhost')).toBe(true));
+    it('does not allow the QA flag to enable diagnostics on a public production host', () =>
+        expect(isDebugHideAllowed({ DEV: false, PROD: true, VITE_VQA_EXPOSE_STORE: '1' }, 'toloverunner.example.com')).toBe(false));
 });
 
 describe('isHidden cache + URL change', () => {
