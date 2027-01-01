@@ -88,6 +88,7 @@ jobs:
         run: npm run build:prod
         env:
           VITE_VQA_EXPOSE_STORE: "1"
+          VITE_VERCEL_ENV: "preview"
 
       - name: Run E2E tests
         run: npm run test:e2e
