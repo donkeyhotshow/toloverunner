@@ -25,7 +25,7 @@ let audioLoopRunning = false;
 export { initialPlayerState };
 
 export const useStore = createWithEqualityFn<GameState>((...a) => {
-    const [set, get, api] = a as [typeof a[0], typeof a[1], { subscribe?: (_selector: (state: GameState) => unknown, _callback: (value: unknown) => void) => void }];
+    const [set, get, api] = a;
 
     const startAudioLoop = () => {
         // Prevent duplicate loops from concurrent status changes / init() race
@@ -67,18 +67,16 @@ export const useStore = createWithEqualityFn<GameState>((...a) => {
         audioLoopRunning = false;
     };
 
-    // Subscribe to status to manage long-lived loops predictably
-    api?.subscribe?.(
-        (state: GameState) => state.status,
-        (value: unknown) => {
-            const status = value as GameStatus;
-            if (status === GameStatus.PLAYING) {
-                startAudioLoop();
-            } else {
-                stopAudioLoop();
-            }
+    // Vanilla Zustand subscribe receives the full current and previous state.
+    // Compare status explicitly; selector subscriptions require subscribeWithSelector.
+    api.subscribe((state, previousState) => {
+        if (state.status === previousState.status) return;
+        if (state.status === GameStatus.PLAYING) {
+            startAudioLoop();
+        } else {
+            stopAudioLoop();
         }
-    );
+    });
 
     return {
         ...createSessionSlice(...a),
