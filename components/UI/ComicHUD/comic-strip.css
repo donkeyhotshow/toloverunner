@@ -729,12 +729,12 @@
 /* Mobile HUD separation: keep event callouts below the complete top-bar row. */
 @media (max-width: 619px) {
   .strip-callout-slot {
-    top: calc(max(136px, env(safe-area-inset-top, 0px) + 124px));
-    left: max(12px, env(safe-area-inset-left, 0px));
-    right: auto;
-    width: min( calc(50vw - 20px), 176px);
-    max-width: min(calc(50vw - 20px), 176px);
-    transform: none;
+    top: calc(max(136px, env(safe-area-inset-top, 0px) + 124px)) !important;
+    left: max(12px, env(safe-area-inset-left, 0px)) !important;
+    right: auto !important;
+    width: min(calc(50vw - 20px), 176px) !important;
+    max-width: min(calc(50vw - 20px), 176px) !important;
+    transform: none !important;
     text-align: left;
   }
   .strip-quip::after {
@@ -754,7 +754,6 @@
 }
 @media (max-width: 360px) {
   .strip-coin-count { font-size: 11px; }
-  .strip-coin-feedback { font-size: 12px; }
 }
 
 /* Keep collection feedback anchored to the currency counter on narrow screens. */
