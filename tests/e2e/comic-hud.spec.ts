@@ -173,6 +173,41 @@ test('mobile callouts stay left of the runner centerline and coin feedback remai
     }
 });
 
+test('mobile callouts stay left of center and coin feedback remains readable', async ({ page }) => {
+    await openRunner(page);
+    await startRun(page);
+    for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+        await page.setViewportSize(viewport);
+        const metrics = await page.evaluate(() => {
+            const panel = document.createElement('div');
+            panel.className = 'strip-callout-slot';
+            panel.innerHTML = '<div class="strip-quip strip-paper">Турбо активовано!</div>';
+            document.body.appendChild(panel);
+            const coin = document.createElement('span');
+            coin.className = 'strip-coin-count';
+            coin.textContent = '1234';
+            document.body.appendChild(coin);
+            const feedback = document.createElement('span');
+            feedback.className = 'strip-coin-feedback';
+            feedback.textContent = '+120';
+            coin.appendChild(feedback);
+            const rect = panel.getBoundingClientRect();
+            const result = {
+                panelRight: rect.right, centerline: window.innerWidth / 2, panelWidth: rect.width,
+                coinFont: Number.parseFloat(getComputedStyle(coin).fontSize),
+                feedbackFont: Number.parseFloat(getComputedStyle(feedback).fontSize),
+                top: rect.top,
+            };
+            panel.remove(); coin.remove(); return result;
+        });
+        expect(metrics.panelRight).toBeLessThanOrEqual(metrics.centerline);
+        expect(metrics.panelWidth).toBeLessThanOrEqual(viewport.width / 2 - 20);
+        expect(metrics.coinFont).toBeGreaterThanOrEqual(11);
+        expect(metrics.feedbackFont).toBeGreaterThanOrEqual(12);
+        expect(metrics.top).toBeGreaterThanOrEqual(136);
+    }
+});
+
 test('zen mode toggle has an accessible name matching its visible label', async ({ page }) => {
     await openRunner(page);
     const toggle = page.getByRole('button', { name: 'Без інтерфейсу' });
