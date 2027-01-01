@@ -36,7 +36,7 @@ describe('SaveManager import validation', () => {
         }))).toBe(false);
     });
 
-    it('rejects duplicate cosmetic ownership and invalid equipped skins', () => {
+    it('normalizes duplicate cosmetic ownership without losing the save', () => {
         const baseline = saveManager.getData();
         const duplicateSkins = {
             ...baseline,
@@ -47,7 +47,8 @@ describe('SaveManager import validation', () => {
             }
         };
 
-        expect(saveManager.import(JSON.stringify(duplicateSkins))).toBe(false);
+        expect(saveManager.import(JSON.stringify(duplicateSkins))).toBe(true);
+        expect(saveManager.getData().preferences.ownedSkins).toEqual(['default']);
     });
 
     it('rejects unsupported future save versions instead of downgrading them', () => {
