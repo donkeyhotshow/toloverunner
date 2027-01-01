@@ -59,6 +59,7 @@ export class StabilityManager {
     private metrics: StabilityMetrics;
     private isEmergencyMode = false;
     private checkInterval: number | null = null;
+    private stopped = false;
 
     // Event handlers for GL
     private boundGLContextLost: (event: Event) => void;
@@ -150,12 +151,14 @@ export class StabilityManager {
     }
 
     private initialize() {
+        this.stopped = false;
         this.initializeGLChecks();
         window.addEventListener('tolove:renderer-ready', this.handleRendererReady);
         this.startPeriodicChecks();
     }
 
     private initializeGLChecks() {
+        if (this.stopped) return;
         const canvas = document.querySelector('canvas');
         if (canvas) {
             if (this.canvasElement === canvas) return;
@@ -164,6 +167,10 @@ export class StabilityManager {
             this.addGLListeners(canvas);
         } else {
             this.retryCanvasTimeoutId = window.setTimeout(() => {
+                if (this.stopped) {
+                    this.retryCanvasTimeoutId = null;
+                    return;
+                }
                 const retryCanvas = document.querySelector('canvas');
                 if (retryCanvas) {
                     this.canvasElement = retryCanvas;
@@ -338,6 +345,12 @@ export class StabilityManager {
     }
 
     public stop() {
+        if (this.stopped) return;
+        this.stopped = true;
+
+        // Prevent stale renderer-ready events from reattaching GL listeners.
+        window.removeEventListener('tolove:renderer-ready', this.handleRendererReady);
+
         // Stop all monitors
         this.faultMonitor.stop();
         this.ramMonitor.stop();
