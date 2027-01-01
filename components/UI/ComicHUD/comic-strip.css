@@ -730,9 +730,31 @@
 @media (max-width: 619px) {
   .strip-callout-slot {
     top: calc(max(136px, env(safe-area-inset-top, 0px) + 124px));
-    width: min(calc(100vw - 28px), 420px);
-    max-width: min(calc(100vw - 28px), 420px);
+    left: max(12px, env(safe-area-inset-left, 0px));
+    right: auto;
+    width: min( calc(50vw - 20px), 176px);
+    max-width: min(calc(50vw - 20px), 176px);
+    transform: none;
+    text-align: left;
   }
+  .strip-quip::after {
+    left: 18px;
+  }
+}
+
+/* Keep the coin total and transient reward legible on narrow phones. */
+.strip-coin-count {
+  font-size: 12px;
+  min-height: 19px;
+}
+.strip-coin-feedback {
+  left: 20px;
+  font-size: 12px;
+  line-height: 1.15;
+}
+@media (max-width: 360px) {
+  .strip-coin-count { font-size: 11px; }
+  .strip-coin-feedback { font-size: 12px; }
 }
 
 /* Keep collection feedback anchored to the currency counter on narrow screens. */
