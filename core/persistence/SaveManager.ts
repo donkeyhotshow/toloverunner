@@ -201,6 +201,8 @@ class SaveManager {
     private pendingSave: SaveData | null = null;
     private isLoaded = false;
     private currentData: SaveData | null = null;
+    /** Prevent an older app build from overwriting a save created by a newer schema. */
+    private persistenceBlocked = false;
 
     private constructor() {}
 
@@ -234,18 +236,68 @@ class SaveManager {
         return Math.abs(hash).toString(36);
     }
 
+    private isRecord(value: unknown): value is Record<string, unknown> {
+        return typeof value === 'object' && value !== null && !Array.isArray(value);
+    }
+
+    private isNonNegativeNumber(value: unknown): value is number {
+        return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+    }
+
+    private isNonNegativeInteger(value: unknown): value is number {
+        return this.isNonNegativeNumber(value) && Number.isSafeInteger(value);
+    }
+
     /**
-     * Валидация данных сохранения
+     * Validate the complete persisted shape after defaults and migrations.
+     * Unknown properties remain forward-compatible, but known fields must be safe.
      */
     private validateSaveData(data: unknown): data is SaveData {
-        const o = data as Record<string, unknown>;
-        if (!o || typeof o !== 'object') return false;
-        if (typeof o.version !== 'number') return false;
-        if (!o.stats || typeof o.stats !== 'object') return false;
-        if (!o.upgrades || typeof o.upgrades !== 'object') return false;
-        if (!o.preferences || typeof o.preferences !== 'object') return false;
-        if (typeof o.genesCollected !== 'number') return false;
-        if (o.gems !== undefined && (typeof o.gems !== 'number' || !Number.isSafeInteger(o.gems) || o.gems < 0)) return false;
+        if (!this.isRecord(data)) return false;
+        const o = data;
+        if (o.version !== CURRENT_SAVE_VERSION) return false;
+        if (!this.isNonNegativeNumber(o.timestamp)) return false;
+        if (typeof o.checksum !== 'string' || o.checksum.length > 64) return false;
+        if (!this.isRecord(o.stats) || !this.isRecord(o.upgrades) || !this.isRecord(o.preferences)) return false;
+
+        const stats = o.stats;
+        const requiredStats = [
+            'wins', 'losses', 'gamesPlayed', 'bestScore', 'totalScore', 'totalPlayTime',
+            'totalCoinsCollected', 'totalEnemiesAvoided', 'longestCombo', 'perfectTimings'
+        ];
+        if (!requiredStats.every(key => this.isNonNegativeNumber(stats[key]))) return false;
+        const optionalStats = [
+            'bestRunDistance', 'classicBestScore', 'classicBestRunDistance',
+            'endlessBestScore', 'endlessBestRunDistance', 'classicBestCombo', 'endlessBestCombo'
+        ];
+        if (!optionalStats.every(key => stats[key] === undefined || this.isNonNegativeNumber(stats[key]))) return false;
+        if (!['wins', 'losses', 'gamesPlayed', 'totalCoinsCollected', 'totalEnemiesAvoided', 'longestCombo', 'perfectTimings']
+            .every(key => Number.isSafeInteger(stats[key]))) return false;
+
+        const upgrades = o.upgrades;
+        if (typeof upgrades.hasDoubleJump !== 'boolean' || typeof upgrades.hasImmortality !== 'boolean') return false;
+        if (!this.isNonNegativeInteger(upgrades.magnetLevel) || upgrades.magnetLevel > 5) return false;
+        if (!this.isNonNegativeInteger(upgrades.luckLevel) || upgrades.luckLevel > 3) return false;
+        if (!this.isNonNegativeInteger(upgrades.maxLives) || upgrades.maxLives < 1 || upgrades.maxLives > 5) return false;
+
+        const preferences = o.preferences;
+        if (typeof preferences.playerColor !== 'string' || preferences.playerColor.length === 0 || preferences.playerColor.length > 32) return false;
+        if (!Object.values(CharacterType).includes(preferences.characterType as CharacterType)) return false;
+        if (!this.isNonNegativeNumber(preferences.musicVolume) || preferences.musicVolume > 1) return false;
+        if (!this.isNonNegativeNumber(preferences.sfxVolume) || preferences.sfxVolume > 1) return false;
+        if (typeof preferences.hapticEnabled !== 'boolean' || typeof preferences.showPopups !== 'boolean') return false;
+        if (typeof preferences.language !== 'string' || preferences.language.length < 2 || preferences.language.length > 16) return false;
+        if (!Array.isArray(preferences.ownedSkins) || preferences.ownedSkins.length > 100) return false;
+        if (!preferences.ownedSkins.every((skin): skin is string => typeof skin === 'string' && skin.length > 0 && skin.length <= 64)) return false;
+        if (new Set(preferences.ownedSkins).size !== preferences.ownedSkins.length) return false;
+        if (typeof preferences.currentSkin !== 'string' || !preferences.ownedSkins.includes(preferences.currentSkin)) return false;
+
+        if (!this.isNonNegativeInteger(o.genesCollected)) return false;
+        if (o.gems !== undefined && !this.isNonNegativeInteger(o.gems)) return false;
+        if (typeof o.seed !== 'string' || o.seed.length === 0 || o.seed.length > 128) return false;
+        if (!Array.isArray(o.achievements) || o.achievements.length > 1000) return false;
+        if (!o.achievements.every((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 128)) return false;
+        if (new Set(o.achievements).size !== o.achievements.length) return false;
 
         return true;
     }
@@ -254,9 +306,14 @@ class SaveManager {
      * Применение миграций для обновления данных до текущей версии
      */
     private migrateData(data: unknown): SaveData {
-        const d = data as Record<string, unknown>;
+        if (!this.isRecord(data)) throw new Error('Save data must be a JSON object');
+        const d = data;
         let currentData: Record<string, unknown> = { ...d };
-        let currentVersion = (d.version ?? d.schemaVersion ?? 1) as number;
+        const rawVersion = d.version ?? d.schemaVersion ?? 1;
+        if (!this.isNonNegativeInteger(rawVersion) || rawVersion < 1 || rawVersion > CURRENT_SAVE_VERSION) {
+            throw new Error(`Unsupported save schema version: ${String(rawVersion)}`);
+        }
+        let currentVersion = rawVersion;
 
         // Применяем миграции последовательно
         while (currentVersion < CURRENT_SAVE_VERSION) {
@@ -281,11 +338,12 @@ class SaveManager {
      * Заполнение отсутствующих полей значениями по умолчанию
      */
     private ensureDefaults(data: unknown): SaveData {
-        const o = data as Record<string, unknown>;
-        const rawPreferences = (o.preferences && typeof o.preferences === 'object'
-            ? o.preferences : {}) as Record<string, unknown>;
+        const o = this.isRecord(data) ? data : {};
+        const rawPreferences = this.isRecord(o.preferences) ? o.preferences : {};
         const ownedSkins = Array.isArray(rawPreferences.ownedSkins)
-            ? rawPreferences.ownedSkins.filter((skin): skin is string => typeof skin === 'string')
+            ? Array.from(new Set(rawPreferences.ownedSkins.filter(
+                (skin): skin is string => typeof skin === 'string' && skin.length > 0 && skin.length <= 64
+            )))
             : ['default'];
         if (!ownedSkins.includes('default')) ownedSkins.unshift('default');
         const currentSkin = typeof rawPreferences.currentSkin === 'string' && ownedSkins.includes(rawPreferences.currentSkin)
@@ -310,7 +368,11 @@ class SaveManager {
             },
             genesCollected: (o.genesCollected as number | undefined) ?? 0,
             seed: (o.seed as string | undefined) ?? Math.random().toString(36).substring(2, 15),
-            achievements: (o.achievements as string[] | undefined) ?? []
+            achievements: Array.isArray(o.achievements)
+                ? Array.from(new Set(o.achievements.filter(
+                    (id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 128
+                )))
+                : []
         };
     }
 
@@ -374,34 +436,36 @@ class SaveManager {
                 return this.currentData;
             }
 
-            let data = JSON.parse(stored);
+            const parsed: unknown = JSON.parse(stored);
+            if (!this.isRecord(parsed)) throw new Error('Stored save data must be a JSON object');
 
-            // Проверяем версию и мигрируем при необходимости
-            const version = data.version ?? data.schemaVersion ?? 1;
-            if (version < CURRENT_SAVE_VERSION) {
-                if (import.meta.env.DEV) {
-                    logger.log(`📦 Save data version ${version} is outdated, migrating...`);
-                }
-                data = this.migrateData(data);
-                // Сохраняем мигрированные данные
-                this.saveImmediate(data);
-            } else {
-                // Normalize current-version optional fields too, without discarding unrelated progress.
-                data = this.ensureDefaults(data);
+            const rawVersion = parsed.version ?? parsed.schemaVersion ?? 1;
+            if (this.isNonNegativeInteger(rawVersion) && rawVersion > CURRENT_SAVE_VERSION) {
+                this.persistenceBlocked = true;
+                logger.error(`📦 Save schema v${rawVersion} is newer than this app supports; persistence is read-only to protect existing progress`);
+                this.currentData = this.createDefaultSave();
+                this.isLoaded = true;
+                return this.currentData;
+            }
+            if (!this.isNonNegativeInteger(rawVersion) || rawVersion < 1) {
+                throw new Error(`Unsupported save schema version: ${String(rawVersion)}`);
             }
 
-            // Валидация
+            let data = rawVersion < CURRENT_SAVE_VERSION
+                ? this.migrateData(parsed)
+                : this.ensureDefaults(parsed);
+
             if (!this.validateSaveData(data)) {
-                logger.warn('📦 Invalid save data, creating new save');
+                logger.warn('📦 Invalid save data, creating a new in-memory save');
                 this.currentData = this.createDefaultSave();
             } else {
-                // Проверка контрольной суммы
                 const expectedChecksum = this.generateChecksum(data);
                 if (data.checksum && data.checksum !== expectedChecksum) {
-                    logger.warn('📦 Save data checksum mismatch, data may be corrupted');
-                    // Продолжаем с данными, но логируем предупреждение
+                    logger.warn('📦 Save data checksum mismatch; validated fields will be retained');
                 }
                 this.currentData = data;
+                // Persist migrations only after the migrated payload passes validation.
+                if (rawVersion < CURRENT_SAVE_VERSION) this.saveImmediate(data);
             }
 
             this.isLoaded = true;
@@ -429,6 +493,10 @@ class SaveManager {
 
             // Keep the session authoritative even when storage is blocked or full.
             this.currentData = data;
+            if (this.persistenceBlocked) {
+                logger.warn('📦 Save not persisted because a newer save schema was detected');
+                return;
+            }
             localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
             if (import.meta.env.DEV) {
                 logger.log('📦 Save data saved successfully');
@@ -546,6 +614,7 @@ class SaveManager {
         this.currentData = null;
         this.pendingSave = null;
         this.isLoaded = false;
+        this.persistenceBlocked = false;
 
         if (import.meta.env.DEV) {
             logger.log('📦 Save data cleared');
@@ -572,11 +641,10 @@ class SaveManager {
             return false;
         }
         try {
-            const data = JSON.parse(jsonString);
+            const data: unknown = JSON.parse(jsonString);
 
-            // Мигрируем если нужно
+            // Reject unsupported future versions instead of silently downgrading them.
             const migratedData = this.migrateData(data);
-
             if (!this.validateSaveData(migratedData)) {
                 logger.error('📦 Invalid import data');
                 return false;
