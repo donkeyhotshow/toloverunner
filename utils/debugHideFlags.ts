@@ -25,7 +25,7 @@ export function isDebugHideAllowed(
     env: { DEV?: boolean; PROD?: boolean; VITE_VERCEL_ENV?: string } = import.meta.env,
     hostname = typeof window !== 'undefined' ? window.location.hostname : '',
 ): boolean {
-    const normalizedHostname = hostname.toLowerCase().replace(/\\.$/, '');
+    const normalizedHostname = hostname.toLowerCase().replace(/\.$/, '');
     // Never enable diagnostics on the known production deployment, even if env is misconfigured.
     if (normalizedHostname === 'toloverunner-delta.vercel.app') return false;
     if (env.DEV) return true;
