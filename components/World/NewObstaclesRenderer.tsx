@@ -106,11 +106,12 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
             }
             float actionMark = 1.0 - smoothstep(.018, .048, markDistance);
             float actionInk = 1.0 - smoothstep(.055, .09, markDistance);
-            float alpha = fade * (border * .82 + inside * (.10 + stripe * .24 + actionMark * .96));
-            vec3 cueColor = mix(uTint, vec3(0.02, 0.01, 0.03), border * 0.78);
-            cueColor = mix(cueColor, vec3(0.025, 0.01, 0.03), actionInk * .94);
-            cueColor = mix(cueColor, vec3(1.0, 0.20, 0.035), actionMark);
-            gl_FragColor = vec4(cueColor, clamp(alpha, 0.0, .98));
+            float alpha = fade * (border * .48 + inside * (.07 + stripe * .18 + actionMark * .78));
+            // Keep road cues readable without a solid black rectangle on mobile GPUs (iPhone 00:05+).
+            vec3 cueColor = mix(uTint, vec3(0.06, 0.03, 0.07), border * 0.55);
+            cueColor = mix(cueColor, vec3(0.05, 0.025, 0.06), actionInk * .72);
+            cueColor = mix(cueColor, vec3(1.0, 0.28, 0.08), actionMark);
+            gl_FragColor = vec4(cueColor, clamp(alpha, 0.0, .72));
             #include <colorspace_fragment>
           }`,
       }),
@@ -154,9 +155,6 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         const kind = getKind(obj.type);
         if (!kind || counts[kind] >= MAX_COUNT) continue;
         const z = obj.position[2] + distance;
-        // One short, deterministic slow-motion window at the first special hazard.
-        // The matching high-contrast road glyph teaches the required swipe without
-        // pausing input or changing collision timing.
         if (
           !tutorialTriggeredRef.current &&
           kind !== 'weak' &&
@@ -177,14 +175,9 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
         const style = VIRUS_STYLES[kind];
         const width = obj.width && obj.width > 0 ? obj.width : style.width;
         const height = obj.height && obj.height > 0 ? obj.height : style.height;
-        // All four models use a true road-contact pivot. The blue phage's six
-        // legs reach the floor; its elevated central body creates the slide tunnel.
-        // Keep that arch rigid so its visual opening cannot pulse into the runner.
         const isSlideArch = kind === 'slide';
         const phase = obj.id.length * 0.23 + obj.position[2] * 0.31;
         const breath = isSlideArch ? 1 : hazardBreath(kind, time, obj.id.length * .23 + obj.position[2] * .31, motion.matches);
-        // The blue model has legs reaching the floor; give its raised body extra
-        // art-only height so the central tunnel clears the sliding runner safely.
         const visualHeight = height * HAZARD_VISUAL_BULK.height * (isSlideArch ? 1.25 : 1);
         const baseY = 0;
         const pose = hazardMotion(kind, time, phase, motion.matches);
@@ -194,8 +187,6 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
           z - style.halfDepth * (HAZARD_VISUAL_BULK.depth - 1)
         );
         const perspectiveScale = hazardVisualScale(z);
-        // Keep one coherent motion source per axis: authored hazard pose plus
-        // restrained breathing. Remove stacked legacy pulse and secondary squash.
         dummy.scale.set(
           width * HAZARD_VISUAL_BULK.width * pose.scaleX * perspectiveScale,
           visualHeight * breath * pose.scaleY * perspectiveScale,
@@ -222,7 +213,6 @@ export const NewObstaclesRenderer: React.FC<Props> = React.memo(({ objectsRef, t
           mesh.count = count;
           if (count) scheduleMatrixUpdate(mesh);
         }
-        // Clear pooled road cues on the zero-count transition as well.
         if (cue) {
           cue.count = count;
           if (count) scheduleMatrixUpdate(cue);

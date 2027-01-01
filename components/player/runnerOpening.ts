@@ -13,13 +13,14 @@ export function runnerOpeningPose(seconds: number, reduced = false) {
     return {
         yaw: Math.PI * (1 - turn),
         ready,
-        // Small lateral drift adds depth without crossing the player's viewing axis.
-        cameraX: blend(.12, 0, pullBack),
-        cameraY: blend(.68, RUNNER_CHASE.y, pullBack),
-        cameraZ: blend(3.0, RUNNER_CHASE.z, pullBack),
-        fov: blend(39, RUNNER_CHASE.fov, pullBack),
-        targetY: blend(.51, RUNNER_CHASE.targetY, pullBack),
-        targetZ: blend(0, RUNNER_CHASE.z - RUNNER_CHASE.aimDepth, pullBack),
-        brace: Math.sin(turn * Math.PI) ** 2,
+        // Face beat stays readable but never fills the frame as a flat white disk (iPhone 00:01).
+        cameraX: blend(.08, 0, pullBack),
+        cameraY: blend(1.35, RUNNER_CHASE.y, pullBack),
+        cameraZ: blend(5.15, RUNNER_CHASE.z, pullBack),
+        fov: blend(48, RUNNER_CHASE.fov, pullBack),
+        targetY: blend(.72, RUNNER_CHASE.targetY, pullBack),
+        targetZ: blend(-0.6, RUNNER_CHASE.z - RUNNER_CHASE.aimDepth, pullBack),
+        // Milder brace so НА СТАРТ! does not inflate the mesh (iPhone 00:02).
+        brace: 0.55 * (Math.sin(turn * Math.PI) ** 2),
     };
 }
