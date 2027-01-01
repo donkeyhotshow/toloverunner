@@ -7,6 +7,7 @@ import { damp } from '../../utils/damp';
 import { visualDelta } from '../../utils/visualTime';
 import { InkOutline } from '../World/InkOutline';
 import { SKIN_CONFIGS, SkinType } from '../../core/skins/SkinSystem';
+import { isHidden } from '../../utils/debugHideFlags';
 
 export interface ToonSpermProps {
   speed?: number;
@@ -285,7 +286,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
 
       <group ref={bodyRef} position={[0, HEAD_RADIUS * HEAD_OUTLINE_SCALE + 0.026, 0]}>
         <mesh ref={headRef} name="RunnerHead" geometry={headGeo} material={bodyMat} position={[0, 0, -0.015]} renderOrder={11} frustumCulled={false}>
-          <InkOutline name="RunnerHeadInk" pixels={1.25} inkColor="#21172A" />
+          {!isHidden('ink') && <InkOutline name="RunnerHeadInk" pixels={1.25} inkColor="#21172A" />}
           {/* Rounded rear markings read from the chase camera without exposing eyes. */}
           <group name="RunnerRearMarkings">
             <mesh geometry={stripeGeo} material={membraneMat} position={[.236,-.23,.484]}
@@ -322,7 +323,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
           </group>
         </mesh>
         <mesh name="RunnerTail" geometry={tailGeo} material={tailMat} frustumCulled={false}>
-          <InkOutline name="RunnerTailInk" pixels={1.15} inkColor="#21172A" />
+          {!isHidden('ink') && <InkOutline name="RunnerTailInk" pixels={1.15} inkColor="#21172A" />}
         </mesh>
       </group>
     </group>

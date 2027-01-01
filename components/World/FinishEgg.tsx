@@ -11,6 +11,7 @@ import { useStore } from '../../store';
 import { InkOutline } from './InkOutline';
 import { distantEggZ, EGG_HEIGHT, EGG_HORIZON_SCALE, finishEggApproachProgress, horizonEggScale, screenSpaceEggScale } from './organicCourse';
 import { EGG_MOUTH_Y, EGG_MOUTH_Z } from './finishChoreography';
+import { isHidden } from '../../utils/debugHideFlags';
 
 const profile = [
     [0, -3.05], [1.02, -2.88], [1.9, -2.45], [2.52, -1.8], [2.78, -0.94],
@@ -115,9 +116,12 @@ export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<numbe
                 </group>
             ))}
             <group name="EggMouth" position={[0, EGG_MOUTH_Y, EGG_MOUTH_Z]}>
-                <mesh scale={[.80, .61, .12]}>
-                    <sphereGeometry args={[1, 20, 12]} /><meshBasicMaterial color="#30162a" toneMapped={false} fog={false} />
-                </mesh>
+                {!isHidden('egg') && (
+                    <mesh name="EggMouthDisk" scale={[.80, .61, .12]}>
+                        <sphereGeometry args={[1, 20, 12]} />
+                        <meshBasicMaterial color="#30162a" toneMapped={false} fog={false} />
+                    </mesh>
+                )}
                 <mesh position={[.12, -.26, .104]} scale={[.39, .20, .036]}>
                     <sphereGeometry args={[1, 13, 8]} /><meshBasicMaterial color="#ec796c" toneMapped={false} fog={false} />
                 </mesh>

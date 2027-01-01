@@ -23,6 +23,7 @@ import { runnerOpeningPose } from './runnerOpening';
 import { visualDelta } from '../../utils/visualTime';
 import { applyShieldFresnel, powerupAuraOpacity, shieldFresnelProgramKey } from '../World/powerupAura';
 import { shouldRefreshRunnerMaterials } from '../../core/visual/runnerMaterialRefresh';
+import { isHidden } from '../../utils/debugHideFlags';
 
 interface PlayerControllerProps {
   visible?: boolean;
@@ -271,7 +272,14 @@ export const PlayerController: React.FC<PlayerControllerProps> = ({
 
   return (
     <group ref={groupRef} name="PlayerController" frustumCulled={false}>
-      <mesh name="RunnerContactShadow" ref={shadowRef} position={[0, ROAD_SURFACE_Y + 0.009, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={4}>
+      <mesh
+        name="RunnerContactShadow"
+        ref={shadowRef}
+        visible={!isHidden('shadow')}
+        position={[0, ROAD_SURFACE_Y + 0.009, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        renderOrder={4}
+      >
         <planeGeometry args={[1.52, 1.9]} />
         <shaderMaterial {...SHADOW_SHADER} uniforms={shadowUniforms.current} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
       </mesh>
