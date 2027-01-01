@@ -72,4 +72,19 @@ describe('DynamicAudioCache lifecycle', () => {
     expect(cache.get('effect')).toBe(freshBuffer);
     expect(cache.getLoadingPromise('effect')).toBeNull();
   });
+  it('keeps the cache within budget when multiple assets finish loading concurrently', async () => {
+    const cache = new DynamicAudioCache({ maxCacheSizeMB: 32 });
+    const first = audioBuffer(5 * 1024 * 1024); // 20 MiB
+    const second = audioBuffer(5 * 1024 * 1024); // 20 MiB
+
+    const [firstResult, secondResult] = await Promise.all([
+      cache.load('first', async () => first),
+      cache.load('second', async () => second),
+    ]);
+
+    expect(firstResult).toBe(first);
+    expect(secondResult).toBe(second);
+    expect(cache.getStats().currentSizeMB).toBeLessThanOrEqual(32);
+    expect(cache.getStats().itemCount).toBe(1);
+  });
 });
