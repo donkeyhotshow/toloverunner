@@ -1,5 +1,5 @@
 import { devices, expect, test } from '@playwright/test';
-import type { Camera, InstancedMesh, Mesh, Scene, ShaderMaterial } from 'three';
+import type { Camera, InstancedMesh, Mesh, MeshToonMaterial, Scene, ShaderMaterial } from 'three';
 import { openRunner, startRun, state } from './support';
 import { setupTouches } from './swipes';
 
@@ -102,6 +102,7 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
     const camera = debug.__TOLOVERUNNER_CAMERA__;
     const road = scene?.getObjectByName('RunnerRoad') as Mesh<never, ShaderMaterial> | undefined;
     const head = scene?.getObjectByName('RunnerHead');
+    const headMaterial = (head as Mesh<never, MeshToonMaterial> | undefined)?.material;
     const shade = scene?.getObjectByName('RunnerContactShadow');
     const face = scene?.getObjectByName('RunnerFaceForward');
     const tail = scene?.getObjectByName('RunnerTail');
@@ -117,6 +118,8 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
       pitch: road.rotation.x,
       textureDistance: Number(road.material.uniforms.uOffset?.value),
       headInk: Boolean(scene?.getObjectByName('RunnerHeadInk')),
+      headEmissiveIntensity: headMaterial?.emissiveIntensity ?? null,
+      headInkColor: (scene?.getObjectByName('RunnerHeadInk') as Mesh<never, ShaderMaterial> | undefined)?.material.uniforms.uInk?.value?.getHexString?.() ?? null,
       tailInk: Boolean(scene?.getObjectByName('RunnerTailInk')),
       rearSpan,
       rearMarkings: Boolean(scene?.getObjectByName('RunnerRearMarkings')),
@@ -139,6 +142,8 @@ test('chase camera stays behind the forward-facing runner through lane changes, 
   expect(standing!.leftWall).toBeLessThan(-2);
   expect(standing!.rightWall).toBeGreaterThan(2);
   expect(standing).toMatchObject({ headInk: true, tailInk: true, rearMarkings: true });
+  expect(standing!.headEmissiveIntensity).toBeCloseTo(0.12, 3);
+  expect(standing!.headInkColor).toBe('21122e');
   expect(standing!.rearSpan).toBeGreaterThan(1);
   await expect.poll(async () => (await model())?.coinInk).toBeGreaterThan(0);
   expect(standing).toMatchObject({ facePointsForward: true, cameraBehindFace: true, faceVisible: false });
