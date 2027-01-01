@@ -29,7 +29,7 @@ test('blocked storage does not stop play, repeated restarts or pause/resume', as
     expect(exceptions).toEqual([]);
 });
 
-test('coarse pointer renderer stays near CSS-pixel resolution despite high device DPR', async ({ page }) => {
+test('coarse pointer renderer respects the HIGH-tier pixel-ratio cap despite high device DPR', async ({ page }) => {
     await openRunner(page);
     await startRun(page);
     const dimensions = await gameCanvas(page).evaluate((canvas: HTMLCanvasElement) => {
@@ -37,7 +37,9 @@ test('coarse pointer renderer stays near CSS-pixel resolution despite high devic
         return { effectiveDpr: canvas.width / box.width, nativeDpr: window.devicePixelRatio };
     });
     expect(dimensions.nativeDpr).toBeGreaterThan(1);
-    expect(dimensions.effectiveDpr).toBeLessThanOrEqual(1.1);
+    // HIGH is intentionally capped at 1.25x on coarse-pointer devices.
+    // Keep a small tolerance for fractional CSS-pixel rounding.
+    expect(dimensions.effectiveDpr).toBeLessThanOrEqual(1.26);
 });
 
 test('a hidden run remains paused when the page becomes visible', async ({ page }) => {
