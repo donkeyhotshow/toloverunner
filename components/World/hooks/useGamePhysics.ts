@@ -1,4 +1,4 @@
-import React, { useMemo, useEffect, useRef } from 'react';
+import React, { useCallback, useMemo, useEffect, useRef } from 'react';
 import { Vector3 } from 'three';
 import PhysicsEngine from '../../../core/physics/PhysicsEngine';
 import { activeHitProtection } from '../../../core/physics/runnerProtection';
@@ -70,7 +70,7 @@ export const useGamePhysics = () => {
         };
     }, [physicsEngine]);
 
-    const updatePhysics = (
+    const updatePhysics = useCallback((
         delta: number,
         objects: GameObject[],
         totalDistanceRef: React.MutableRefObject<number>,
@@ -460,7 +460,17 @@ export const useGamePhysics = () => {
                 eventBus.emit('player:collect-strong', { position: [pos.x, pos.y, pos.z] });
             }
         }
-    };
+    }, [
+        physicsEngine,
+        touchedPickups,
+        touchedObstacles,
+        fatalWalls,
+        slideKnockouts,
+        touchedObjects,
+        combat.isAttacking,
+        combat.checkAttackHit,
+        combat.destroyEnemy,
+    ]);
 
     return {
         physicsEngine,
