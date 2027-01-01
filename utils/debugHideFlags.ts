@@ -25,13 +25,14 @@ export function isDebugHideAllowed(
     env: { DEV?: boolean; PROD?: boolean; VITE_VERCEL_ENV?: string } = import.meta.env,
     hostname = typeof window !== 'undefined' ? window.location.hostname : '',
 ): boolean {
+    const normalizedHostname = hostname.toLowerCase().replace(/\\.$/, '');
+    // Never enable diagnostics on the known production deployment, even if env is misconfigured.
+    if (normalizedHostname === 'toloverunner-delta.vercel.app') return false;
     if (env.DEV) return true;
     const vercelEnv = (env.VITE_VERCEL_ENV || '').toLowerCase();
-    if (vercelEnv === 'preview' || vercelEnv === 'development') return true;
-    // Preview hostnames (vercel.app branch previews); exclude known production host if present
-    if (hostname.endsWith('.vercel.app') && !hostname.startsWith('toloverunner.vercel.app')) return true;
-    if (hostname.includes('toloverunner-delta') || hostname.includes('-git-')) return true;
-    return false;
+    if (vercelEnv) return vercelEnv === 'preview' || vercelEnv === 'development';
+    // Fallback for Vercel branch aliases when VITE_VERCEL_ENV is not exposed to the client.
+    return normalizedHostname.endsWith('.vercel.app') && normalizedHostname.includes('-git-');
 }
 
 let cachedSearch: string | null = null;
