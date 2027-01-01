@@ -174,7 +174,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     }
     const sparklePulse = skinConfig.effect === 'sparkle' && !motion.matches ? (0.5 + 0.5 * Math.sin(timeRef.current * 5.2)) * 0.09 : 0;
     // Cap peak emissive so the head does not flatten to a white disk on bright horizon (iPhone ~00:12 jump).
-    const emissiveBase = skinConfig.effect === 'glow' ? 0.40 : 0.24 + sparklePulse;
+    const emissiveBase = skinConfig.effect === 'glow' ? 0.40 : 0.12 + sparklePulse;
     const bodyTarget = Math.min(0.52, emissiveBase + 0.42 * flash);
     const tailTarget = Math.min(0.48, (skinConfig.effect === 'glow' ? 0.28 : 0.14) + 0.50 * flash + sparklePulse);
     bodyMat.emissiveIntensity = damp(bodyMat.emissiveIntensity, bodyTarget, 16, dt);
