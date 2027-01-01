@@ -1158,3 +1158,21 @@
     font-size: 12px;
   }
 }
+
+
+/* Final mobile override: keep callouts in the left half after all HUD variants. */
+@media (max-width: 619px) {
+  .strip-callout-slot {
+    top: calc(max(136px, env(safe-area-inset-top, 0px) + 124px));
+    left: max(12px, env(safe-area-inset-left, 0px));
+    right: auto;
+    width: min(calc(50vw - 20px), 176px);
+    max-width: min(calc(50vw - 20px), 176px);
+    transform: none;
+    text-align: left;
+  }
+
+  .strip-quip::after {
+    left: 18px;
+  }
+}
