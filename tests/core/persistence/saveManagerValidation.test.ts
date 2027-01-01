@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CURRENT_SAVE_VERSION, saveManager } from '../../../core/persistence/SaveManager';
+import { STORAGE_KEY } from '../../../constants';
 
 describe('SaveManager import validation', () => {
     beforeEach(() => {
@@ -56,6 +57,20 @@ describe('SaveManager import validation', () => {
             ...baseline,
             version: CURRENT_SAVE_VERSION + 1
         }))).toBe(false);
+    });
+
+
+    it('does not overwrite a save created by a newer app version', () => {
+        const futureSave = JSON.stringify({
+            version: CURRENT_SAVE_VERSION + 1,
+            marker: 'preserve-newer-data'
+        });
+        localStorage.setItem(STORAGE_KEY, futureSave);
+
+        expect(saveManager.load().genesCollected).toBe(0);
+        saveManager.save({ genesCollected: 12 }, true);
+
+        expect(localStorage.getItem(STORAGE_KEY)).toBe(futureSave);
     });
 
     it('continues to accept valid version 4 saves through migration', () => {
