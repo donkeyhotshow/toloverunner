@@ -4,19 +4,36 @@ import { openRunner, startRun } from './support';
 
 test.use({ ...devices['iPhone 13'], defaultBrowserType: 'chromium', video: 'off', deviceScaleFactor: 1 });
 
-type Found = { shadow: number; headInk: number; tailInk: number; eggMouth: number; eggDisk: number; cues: number; cuesVisible: number };
+type Found = {
+  shadow: number;
+  shadowVisible: number;
+  headInk: number;
+  tailInk: number;
+  eggMouth: number;
+  eggDisk: number;
+  cues: number;
+  cuesVisible: number;
+};
 
 const inspect = (page: import('@playwright/test').Page) => page.evaluate((): Found | null => {
   const scene = (window as Window & { __TOLOVERUNNER_SCENE__?: Scene }).__TOLOVERUNNER_SCENE__;
   if (!scene) return null;
-  const f: Found = { shadow: 0, headInk: 0, tailInk: 0, eggMouth: 0, eggDisk: 0, cues: 0, cuesVisible: 0 };
+  const f: Found = {
+    shadow: 0, shadowVisible: 0, headInk: 0, tailInk: 0,
+    eggMouth: 0, eggDisk: 0, cues: 0, cuesVisible: 0,
+  };
   scene.traverse((o: Object3D) => {
-    if (o.name === 'RunnerContactShadow') f.shadow++;
-    else if (o.name === 'RunnerHeadInk') f.headInk++;
+    if (o.name === 'RunnerContactShadow') {
+      f.shadow++;
+      if (o.visible) f.shadowVisible++;
+    } else if (o.name === 'RunnerHeadInk') f.headInk++;
     else if (o.name === 'RunnerTailInk') f.tailInk++;
     else if (o.name === 'EggMouth') f.eggMouth++;
     else if (o.name === 'EggMouthDisk') f.eggDisk++;
-    else if (o.name.startsWith('VirusRoadCue-')) { f.cues++; if (o.visible) f.cuesVisible++; }
+    else if (o.name.startsWith('VirusRoadCue-')) {
+      f.cues++;
+      if (o.visible) f.cuesVisible++;
+    }
   });
   return f;
 });
@@ -32,6 +49,7 @@ async function load(page: import('@playwright/test').Page, query: string) {
 test('baseline without ?hide= has every diagnostic target', async ({ page }) => {
   const f = await load(page, '');
   expect(f.shadow).toBe(1);
+  expect(f.shadowVisible).toBe(1);
   expect(f.headInk).toBe(1);
   expect(f.tailInk).toBe(1);
   expect(f.eggDisk).toBe(1);
@@ -39,9 +57,10 @@ test('baseline without ?hide= has every diagnostic target', async ({ page }) => 
   expect(f.cuesVisible).toBe(f.cues);
 });
 
-test('?hide=shadow removes only the contact shadow', async ({ page }) => {
+test('?hide=shadow keeps mesh mounted but invisible (shadowRef safe)', async ({ page }) => {
   const f = await load(page, '?hide=shadow');
-  expect(f.shadow).toBe(0);
+  expect(f.shadow).toBe(1);
+  expect(f.shadowVisible).toBe(0);
   expect(f.headInk).toBe(1);
   expect(f.eggDisk).toBe(1);
 });
