@@ -31,7 +31,6 @@ import { BrowserStabilityController } from './components/System/BrowserStability
 import { GameStatus } from './types';
 import { DebugOverlay } from './components/UI/DebugOverlay';
 import { RenderController } from './components/System/RenderController';
-import { RenderDebugger } from './components/System/RenderDebugger';
 import SceneController from './components/World/SceneController';
 
 const SceneMountMarker: React.FC = () => {
@@ -52,7 +51,6 @@ const SceneMountMarker: React.FC = () => {
 };
 
 import { EnhancedControls } from './components/Input/EnhancedControls';
-import { AssetShowcase } from './components/Debug/AssetShowcase';
 import { VintageOverlay } from './components/UI/VintageOverlay';
 import { TutorialHint } from './components/UI/TutorialHint';
 import { UIStack } from './components/UI/UIStack';
@@ -64,6 +62,8 @@ import { getGeometryPool } from './infrastructure/rendering/GeometryPool';
 import { logger } from './utils/logger';
 
 const LazyAssetInspectorRoom = React.lazy(() => import('./components/Debug/AssetInspectorRoom').then(m => ({ default: m.AssetInspectorRoom })));
+const LazyRenderDebugger = React.lazy(() => import('./components/System/RenderDebugger').then(m => ({ default: m.RenderDebugger })));
+const LazyAssetShowcase = React.lazy(() => import('./components/Debug/AssetShowcase').then(m => ({ default: m.AssetShowcase })));
 
 const AppContent: React.FC = () => {
   const init = useStore((s) => s.init);
@@ -240,7 +240,7 @@ const AppContent: React.FC = () => {
                 registerAllDebugGlobals({ gl, scene, camera });
               }}
             >
-              {debugToolsEnabled && showDebug && <RenderDebugger visible={true} />}
+              {debugToolsEnabled && showDebug && <LazyRenderDebugger visible={true} />}
 
               {debugToolsEnabled && <DebugRecorder />}
 
@@ -276,7 +276,7 @@ const AppContent: React.FC = () => {
                 camera={{ position: [0, 2, 10], fov: 50 }}
                 style={{ position: 'absolute', top: 0, left: 0, zIndex: 20 }}
               >
-                <AssetShowcase />
+                <LazyAssetShowcase />
               </Canvas>
             </Suspense>
           )}

@@ -25,16 +25,17 @@ import { PostProcessing } from './PostProcessing';
 import SpeedLinesEffect from '../Effects/SpeedLinesEffect';
 import { LocalLeaderboardRecorder } from '../System/LocalLeaderboardRecorder';
 import { ParticleSystem } from './ParticleSystem';
-import { ComicPopupSystem } from '../Effects/ComicPopupSystem';
-import ComicVFX from '../Effects/ComicVFX';
 import { CurvedWorldEffect } from '../Effects/CurvedWorldEffect';
 import { DNABackground } from './DNABackground';
+const LazyComicPopupSystem = React.lazy(() => import('../Effects/ComicPopupSystem').then(m => ({ default: m.ComicPopupSystem })));
+const LazyComicVFX = React.lazy(() => import('../Effects/ComicVFX').then(m => ({ default: m.default })));
 
 export const SceneController: React.FC = () => {
   const status = useStore(s => s.status);
   const runKey = useStore(s => s.sessionStartTime);
   const speed = useStore(s => s.speed || 1.0);
   const showWorld = status !== GameStatus.MENU;
+  const isCoarsePointer = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 
   useEffect(() => {
     if (showWorld) performance.mark('tolove:world-ready');
@@ -48,8 +49,8 @@ export const SceneController: React.FC = () => {
       {showWorld && <Suspense fallback={null}><PostProcessing /></Suspense>}
       {showWorld && <SpeedLinesEffect />}
       {showWorld && <Suspense fallback={null}><ParticleSystem /></Suspense>}
-      {showWorld && <ComicPopupSystem />}
-      {showWorld && <ComicVFX />}
+      {!isCoarsePointer && showWorld && <Suspense fallback={null}><LazyComicPopupSystem /></Suspense>}
+      {!isCoarsePointer && showWorld && <Suspense fallback={null}><LazyComicVFX /></Suspense>}
       {showWorld && <GameLoopRunner />}
       {/* Keep the scene controller and its frame-driven systems mounted even if
           an environment, enemy, or remote-player asset suspends while loading. */}
