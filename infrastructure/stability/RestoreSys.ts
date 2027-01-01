@@ -108,8 +108,7 @@ export class RestoreSys {
         const perfManager = getPerformanceManager();
         perfManager.setQuality(QualityLevel.LOW);
 
-        // 3. Clear caches
-        this.clearCaches();
+        // 3. Preserve browser storage. Recovery must never delete player data.
 
         // 4. Restart critical systems
         this.restartCriticalSystems();
@@ -139,30 +138,6 @@ export class RestoreSys {
             console.log('🔄 RestoreSys: Ram cleared');
         } catch (error) {
             console.warn('⚠️ RestoreSys: Ram clear failed:', error);
-        }
-    }
-
-    /**
-     * Очистка кэшей
-     */
-    private clearCaches() {
-        try {
-            const keysToKeep = ['toloverunner:settings', 'toloverunner:progress'];
-            const keysToRemove: string[] = [];
-
-            for (let i = 0; i < localStorage.length; i++) {
-                const key = localStorage.key(i);
-                if (key && !keysToKeep.includes(key)) {
-                    keysToRemove.push(key);
-                }
-            }
-
-            keysToRemove.forEach(key => localStorage.removeItem(key));
-            sessionStorage.clear();
-
-            console.log('🔄 RestoreSys: Caches cleared');
-        } catch (error) {
-            console.warn('⚠️ RestoreSys: Cache clear failed:', error);
         }
     }
 
