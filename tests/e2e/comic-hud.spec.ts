@@ -97,10 +97,10 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     }, { timeout: 5000, intervals: [16, 16, 32, 50] }).toBe(true);
     const comicPanel = captured as unknown as { text: string; x: number; width: number };
     expect(comicPanel.text).toMatch(/Турбо|обмеження швидкості|форсаж|Гальма|біохімічний|Вчасно!|поцілунок|промахнувся|волосинку|в титри|Антитіла|Броня|Імунітет|аргумент|Гени|тяжіння|Колекція|Магнітний|перешкод/i);
-    expect(comicPanel.width).toBeLessThanOrEqual(280);
-    expect(comicPanel.width).toBeGreaterThan(200);
+    expect(comicPanel.width).toBeLessThanOrEqual(140);
+    expect(comicPanel.width).toBeGreaterThan(100);
     expect(comicPanel.x).toBeGreaterThanOrEqual(0);
-    expect(comicPanel.x + comicPanel.width).toBeLessThanOrEqual(320);
+    expect(comicPanel.x + comicPanel.width).toBeLessThanOrEqual(160);
 
     const result = await page.evaluate(() => new Promise<{ content: string; duration: string; endsHidden: boolean }>((resolve, reject) => {
         const store = (window as unknown as QAWindow).__TOLOVERUNNER_STORE__;
@@ -132,6 +132,45 @@ test('comic HUD fits a small screen, keeps bonus stickers apart and replaces mom
     expect(result.duration).toBe('0.78s');
     // The visual deadline is 0.78s; removal can wait for a busy main thread.
     expect(result.endsHidden).toBe(true);
+});
+
+test('mobile callouts stay left of the runner centerline and coin feedback remains readable', async ({ page }) => {
+    await openRunner(page);
+    await startRun(page);
+    for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+        await page.setViewportSize(viewport);
+        const metrics = await page.evaluate(() => {
+            const panel = document.createElement('div');
+            panel.className = 'strip-callout-slot';
+            panel.innerHTML = '<div class="strip-quip strip-paper">Турбо активовано!</div>';
+            document.body.appendChild(panel);
+            const coin = document.createElement('span');
+            coin.className = 'strip-coin-count';
+            coin.textContent = '1234';
+            document.body.appendChild(coin);
+            const feedback = document.createElement('span');
+            feedback.className = 'strip-coin-feedback';
+            feedback.textContent = '+120';
+            coin.appendChild(feedback);
+            const panelRect = panel.getBoundingClientRect();
+            const result = {
+                panelRight: panelRect.right,
+                centerline: window.innerWidth / 2,
+                panelWidth: panelRect.width,
+                coinFont: Number.parseFloat(getComputedStyle(coin).fontSize),
+                feedbackFont: Number.parseFloat(getComputedStyle(feedback).fontSize),
+                top: panelRect.top,
+            };
+            panel.remove();
+            coin.remove();
+            return result;
+        });
+        expect(metrics.panelRight, `callout crosses centerline at ${viewport.width}px`).toBeLessThanOrEqual(metrics.centerline);
+        expect(metrics.panelWidth).toBeLessThanOrEqual(viewport.width / 2 - 20);
+        expect(metrics.coinFont).toBeGreaterThanOrEqual(11);
+        expect(metrics.feedbackFont).toBeGreaterThanOrEqual(12);
+        expect(metrics.top).toBeGreaterThanOrEqual(136);
+    }
 });
 
 test('zen mode toggle has an accessible name matching its visible label', async ({ page }) => {
