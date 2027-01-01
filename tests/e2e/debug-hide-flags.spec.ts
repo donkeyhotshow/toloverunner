@@ -10,7 +10,9 @@ type Found = {
   headInk: number;
   tailInk: number;
   eggMouth: number;
+  eggMouthChildren: number;
   eggDisk: number;
+  fogColor: string | null;
   cues: number;
   cuesVisible: number;
 };
@@ -20,7 +22,7 @@ const inspect = (page: import('@playwright/test').Page) => page.evaluate((): Fou
   if (!scene) return null;
   const f: Found = {
     shadow: 0, shadowVisible: 0, headInk: 0, tailInk: 0,
-    eggMouth: 0, eggDisk: 0, cues: 0, cuesVisible: 0,
+    eggMouth: 0, eggMouthChildren: 0, eggDisk: 0, fogColor: scene.fog?.color.getHexString() ?? null, cues: 0, cuesVisible: 0,
   };
   scene.traverse((o: Object3D) => {
     if (o.name === 'RunnerContactShadow') {
@@ -28,7 +30,7 @@ const inspect = (page: import('@playwright/test').Page) => page.evaluate((): Fou
       if (o.visible) f.shadowVisible++;
     } else if (o.name === 'RunnerHeadInk') f.headInk++;
     else if (o.name === 'RunnerTailInk') f.tailInk++;
-    else if (o.name === 'EggMouth') f.eggMouth++;
+    else if (o.name === 'EggMouth') { f.eggMouth++; f.eggMouthChildren = o.children.length; }
     else if (o.name === 'EggMouthDisk') f.eggDisk++;
     else if (o.name.startsWith('VirusRoadCue-')) {
       f.cues++;
@@ -53,6 +55,8 @@ test('baseline without ?hide= has every diagnostic target', async ({ page }) => 
   expect(f.headInk).toBe(1);
   expect(f.tailInk).toBe(1);
   expect(f.eggDisk).toBe(1);
+  expect(f.eggMouthChildren).toBe(3);
+  expect(f.fogColor).toBe('3d0000');
   expect(f.cues).toBeGreaterThan(0);
   expect(f.cuesVisible).toBe(f.cues);
 });
@@ -76,6 +80,8 @@ test('?hide=egg removes EggMouthDisk but keeps EggMouth', async ({ page }) => {
   const f = await load(page, '?hide=EGG');
   expect(f.eggDisk).toBe(0);
   expect(f.eggMouth).toBe(1);
+  expect(f.eggMouthChildren).toBe(2);
+  expect(f.fogColor).toBe('3d0000');
   expect(f.shadow).toBe(1);
 });
 
