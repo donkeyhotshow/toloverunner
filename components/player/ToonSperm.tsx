@@ -120,7 +120,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
     color: '#FFFFFF',
     gradientMap: toonGradient,
     emissive: '#B7D8E8',
-    emissiveIntensity: 0.24,
+    emissiveIntensity: 0.12,
   }), [toonGradient]);
 
   const stripeGeo = useMemo(() => new THREE.SphereGeometry(1, 16, 10), []);
@@ -286,7 +286,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
 
       <group ref={bodyRef} position={[0, HEAD_RADIUS * HEAD_OUTLINE_SCALE + 0.026, 0]}>
         <mesh ref={headRef} name="RunnerHead" geometry={headGeo} material={bodyMat} position={[0, 0, -0.015]} renderOrder={11} frustumCulled={false}>
-          {!isHidden('ink') && <InkOutline name="RunnerHeadInk" pixels={1.25} inkColor="#21172A" />}
+          {!isHidden('ink') && <InkOutline name="RunnerHeadInk" pixels={1.25} inkColor="#21122E" />}
           {/* Rounded rear markings read from the chase camera without exposing eyes. */}
           <group name="RunnerRearMarkings">
             <mesh geometry={stripeGeo} material={membraneMat} position={[.236,-.23,.484]}
@@ -323,7 +323,7 @@ export const ToonSperm: React.FC<ToonSpermProps> = ({
           </group>
         </mesh>
         <mesh name="RunnerTail" geometry={tailGeo} material={tailMat} frustumCulled={false}>
-          {!isHidden('ink') && <InkOutline name="RunnerTailInk" pixels={1.15} inkColor="#21172A" />}
+          {!isHidden('ink') && <InkOutline name="RunnerTailInk" pixels={1.15} inkColor="#21122E" />}
         </mesh>
       </group>
     </group>
