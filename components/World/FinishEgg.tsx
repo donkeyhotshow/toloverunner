@@ -117,9 +117,10 @@ export function FinishEgg({ distanceRef }: { distanceRef: MutableRefObject<numbe
             ))}
             <group name="EggMouth" position={[0, EGG_MOUTH_Y, EGG_MOUTH_Z]}>
                 {!isHidden('egg') && (
-                <mesh name="EggMouthDisk" scale={[.80, .61, .12]}>
-                    <sphereGeometry args={[1, 20, 12]} /><meshBasicMaterial color="#30162a" toneMapped={false} fog={false} />
-                </mesh>
+                    <mesh name="EggMouthDisk" scale={[.80, .61, .12]}>
+                        <sphereGeometry args={[1, 20, 12]} />
+                        <meshBasicMaterial color="#30162a" toneMapped={false} fog={false} />
+                    </mesh>
                 )}
                 <mesh position={[.12, -.26, .104]} scale={[.39, .20, .036]}>
                     <sphereGeometry args={[1, 13, 8]} /><meshBasicMaterial color="#ec796c" toneMapped={false} fog={false} />
