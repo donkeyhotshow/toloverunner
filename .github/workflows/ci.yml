@@ -42,7 +42,6 @@ jobs:
 
   test:
     name: Unit & Integration tests
-    needs: quality
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -63,9 +62,13 @@ jobs:
       - name: Integration tests
         run: npm run test:integration
 
-  e2e:
-    name: E2E tests
+  e2e-shard:
+    name: E2E shard ${{ matrix.shard }}
     needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     timeout-minutes: 45
     runs-on: ubuntu-24.04
     permissions:
@@ -81,32 +84,60 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Playwright browsers (Chromium only)
-        run: npx playwright install --with-deps chromium
+      - name: Cache Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}-${{ matrix.shard }}
+
+      - name: Install Playwright system dependencies
+        run: npx playwright install-deps chromium
+
+      - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
 
       - name: Production build (required by playwright webServer)
         run: npm run build:prod
         env:
           VITE_VQA_EXPOSE_STORE: "1"
 
-      - name: Run E2E tests
-        run: npm run test:e2e
+      - name: Run E2E shard
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
         timeout-minutes: 35
 
       - name: Upload Playwright diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-diagnostics-${{ github.sha }}
+          name: playwright-diagnostics-${{ github.sha }}-shard-${{ matrix.shard }}
           path: |
             test-results/
             playwright-report/
           if-no-files-found: warn
           retention-days: 7
 
+  e2e:
+    name: E2E tests
+    needs: e2e-shard
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Require both E2E shards to pass
+        env:
+          SHARD_RESULT: ${{ needs.e2e-shard.result }}
+        run: |
+          if [ "$SHARD_RESULT" != "success" ]; then
+            echo "One or more E2E shards failed or were cancelled."
+            exit 1
+          fi
+          echo "Both E2E shards passed."
+
   build:
     name: Production build
-    needs: e2e
     runs-on: ubuntu-latest
     permissions:
       contents: read
