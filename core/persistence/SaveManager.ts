@@ -201,6 +201,8 @@ class SaveManager {
     private pendingSave: SaveData | null = null;
     private isLoaded = false;
     private currentData: SaveData | null = null;
+    /** Prevent an older app build from overwriting a save created by a newer schema. */
+    private persistenceBlocked = false;
 
     private constructor() {}
 
@@ -432,7 +434,14 @@ class SaveManager {
             if (!this.isRecord(parsed)) throw new Error('Stored save data must be a JSON object');
 
             const rawVersion = parsed.version ?? parsed.schemaVersion ?? 1;
-            if (!this.isNonNegativeInteger(rawVersion) || rawVersion < 1 || rawVersion > CURRENT_SAVE_VERSION) {
+            if (this.isNonNegativeInteger(rawVersion) && rawVersion > CURRENT_SAVE_VERSION) {
+                this.persistenceBlocked = true;
+                logger.error(`📦 Save schema v${rawVersion} is newer than this app supports; persistence is read-only to protect existing progress`);
+                this.currentData = this.createDefaultSave();
+                this.isLoaded = true;
+                return this.currentData;
+            }
+            if (!this.isNonNegativeInteger(rawVersion) || rawVersion < 1) {
                 throw new Error(`Unsupported save schema version: ${String(rawVersion)}`);
             }
 
@@ -478,6 +487,10 @@ class SaveManager {
 
             // Keep the session authoritative even when storage is blocked or full.
             this.currentData = data;
+            if (this.persistenceBlocked) {
+                logger.warn('📦 Save not persisted because a newer save schema was detected');
+                return;
+            }
             localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
             if (import.meta.env.DEV) {
                 logger.log('📦 Save data saved successfully');
@@ -595,6 +608,7 @@ class SaveManager {
         this.currentData = null;
         this.pendingSave = null;
         this.isLoaded = false;
+        this.persistenceBlocked = false;
 
         if (import.meta.env.DEV) {
             logger.log('📦 Save data cleared');
