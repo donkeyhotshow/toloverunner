@@ -56,7 +56,7 @@ test('baseline without ?hide= has every diagnostic target', async ({ page }) => 
   expect(f.tailInk).toBe(1);
   expect(f.eggDisk).toBe(1);
   expect(f.eggMouthChildren).toBe(3);
-  expect(f.fogColor).toBe('3a253c');
+  expect(f.fogColor).toBe('3d0000');
   expect(f.cues).toBeGreaterThan(0);
   expect(f.cuesVisible).toBe(f.cues);
 });
@@ -81,7 +81,7 @@ test('?hide=egg removes EggMouthDisk but keeps EggMouth', async ({ page }) => {
   expect(f.eggDisk).toBe(0);
   expect(f.eggMouth).toBe(1);
   expect(f.eggMouthChildren).toBe(2);
-  expect(f.fogColor).toBe('3a253c');
+  expect(f.fogColor).toBe('3d0000');
   expect(f.shadow).toBe(1);
 });
 
