@@ -41,6 +41,7 @@ export default defineConfig(({ mode }) => {
         includeAssets: ['favicon.svg', 'robots.txt'],
         manifest: {
           name: 'ToLOVERunner',
+          lang: 'uk',
           short_name: 'ToLOVE',
           description: 'Тривимірний раннер: стрибай, ковзай та збирай гени.',
           theme_color: '#1a0b2e',
