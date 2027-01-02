@@ -45,9 +45,6 @@ export class PhysicsEngine {
         );
     }
 
-    insertObject(_obj: GameObject) { }
-    removeObject(_obj: GameObject) { }
-
     getPlayerPhysics() {
         return this.playerPhysics;
     }
