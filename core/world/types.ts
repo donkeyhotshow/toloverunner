@@ -96,8 +96,6 @@ export interface IWorldCollisionSystem {
         _previousDistance: number,
         _deltaTime: number
     ): CollisionCheckResult;
-    insertObject(_obj: GameObject): void;
-    removeObject(_obj: GameObject): void;
     reset(): void;
     dispose(): void;
 }
