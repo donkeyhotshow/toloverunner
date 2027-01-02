@@ -72,6 +72,8 @@ export class TextureManager {
   private loader: ThreeTextureLoader;
   private cache: Map<TextureType, THREE.Texture> = new Map();
   private loadingPromises: Map<TextureType, Promise<THREE.Texture>> = new Map();
+  /** Bumped by dispose(): loads started before it must not touch the cache or the in-flight map. */
+  private generation = 0;
 
   private constructor() {
     this.loader = new ThreeTextureLoader();
@@ -122,6 +124,7 @@ export class TextureManager {
       throw new Error(`Texture path not found for type: ${type}`);
     }
 
+    const generation = this.generation;
     const promise = new Promise<THREE.Texture>((resolve, _reject) => {
       this.loader.load(
         path,
@@ -157,8 +160,10 @@ export class TextureManager {
           }
 
           texture.colorSpace = THREE.SRGBColorSpace;
-          this.cache.set(type, texture);
-          this.loadingPromises.delete(type);
+          if (generation === this.generation) {
+            this.cache.set(type, texture);
+            this.loadingPromises.delete(type);
+          }
           resolve(texture);
         },
         undefined,
@@ -166,8 +171,10 @@ export class TextureManager {
           logger.warn(`Failed to load texture ${type}:`, error);
           // Fallback кэшируется и освобождается через dispose() (IMPROVEMENTS_BACKLOG 4.3)
           const fallback = this.createFallbackTexture(type);
-          this.cache.set(type, fallback);
-          this.loadingPromises.delete(type);
+          if (generation === this.generation) {
+            this.cache.set(type, fallback);
+            this.loadingPromises.delete(type);
+          }
           resolve(fallback);
         }
       );
@@ -226,6 +233,7 @@ export class TextureManager {
    * Очистить кэш и освободить память (в т.ч. fallback-текстуры, созданные при ошибке загрузки).
    */
   dispose(): void {
+    this.generation++;
     this.cache.forEach(texture => texture.dispose());
     this.cache.clear();
     this.loadingPromises.clear();
