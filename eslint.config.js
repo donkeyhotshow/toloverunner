@@ -8,7 +8,8 @@ import globals from 'globals';
 export default [
     js.configs.recommended,
     {
-        ignores: ['dist', 'node_modules', 'server', 'scripts', 'test-*.mjs', 'src/App.tsx'],
+        // TS under server/ and scripts/ is not part of tsconfig (type-aware lint cannot parse it): keep it ignored.
+        ignores: ['dist', 'node_modules', 'server/**/*.ts', 'scripts/**/*.ts', 'test-*.mjs'],
     },
     // Main App Logic (TS/TSX)
     {
@@ -96,6 +97,15 @@ export default [
         rules: {
             '@typescript-eslint/no-var-requires': 'off',
             'no-undef': 'off' // Globals handled by languageOptions
+        }
+    },
+    // Node scripts and the health server
+    {
+        files: ['server/**/*.{js,mjs}', 'scripts/**/*.{js,mjs}'],
+        languageOptions: {
+            ecmaVersion: 2022,
+            sourceType: 'module',
+            globals: { ...globals.node }
         }
     },
     // Service Worker
