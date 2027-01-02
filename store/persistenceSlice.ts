@@ -156,6 +156,10 @@ export const createPersistenceSlice: StateCreator<GameState, [], [], Persistence
                 globalThis.localStorage?.removeItem('tlr_daily_challenge_progress_v1');
                 globalThis.localStorage?.removeItem('tlr_achievements_v1');
                 globalThis.localStorage?.removeItem('tlr_endless_diagnostics_v1');
+                // Progression (level/XP) and the local leaderboard are game progress too.
+                // Gesture and graphics-quality preferences are user settings and are intentionally kept.
+                globalThis.localStorage?.removeItem('toloverunner_progression_v1');
+                globalThis.localStorage?.removeItem('tlr_leaderboard_v1');
             } catch { /* Ignore unavailable storage during explicit reset. */ }
             saveManager.clear();
             window.location.reload();
